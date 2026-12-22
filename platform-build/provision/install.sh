@@ -67,6 +67,7 @@ case "${1:-}" in
       [[ -f /etc/ripple/ripple.env ]] || { echo "RIPPLE isn't on this server yet. To install only some of it, use: $0 --only $*" >&2; exit 1; }
       # What depends on which components are here: front page, control panel's lists, open ports
       steps+=(45 75)
+      if [[ " $* " != *" presentation "* ]]; then switch presentation 0; fi   # if it's installed, it stays
       if [[ -f /opt/ripple/control-panel/.ripple-installed ]]; then steps+=(80); fi
       if ufw status 2>/dev/null | grep -q '^Status: active'; then steps+=(85); fi
       if [[ " $* " == *" control-panel "* && ! -f /etc/dovecot/dovecot.conf.dist && " $* " != *" mail "* ]]; then

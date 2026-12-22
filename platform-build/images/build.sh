@@ -88,10 +88,9 @@ fetch_debs() {  # fetch_debs <arch> <manifest>...  offline apt repo, cached by i
   fi
   ensure_arch "$arch"
   log "Downloading Ubuntu packages for $arch"
-  docker run --rm --platform "linux/$arch" -e ARCH="$arch" -e MANIFESTS="$*" \
+  docker run --rm --platform "linux/$arch" -e ARCH="$arch" -e MANIFESTS="$*" -e STAMP="$stamp" \
     -v "$RIPPLE:/src:ro" -v "$OUT:/out" \
     "$BUILDER_IMAGE" bash /src/images/lib/fetch-debs.sh
-  echo "$stamp" > "$repo/.stamp"
 }
 
 log "RIPPLE $RIPPLE_VERSION on Ubuntu Server $UBUNTU_VERSION — targets: ${targets[*]}"
