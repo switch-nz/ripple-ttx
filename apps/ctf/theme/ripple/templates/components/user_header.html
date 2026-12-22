@@ -1,0 +1,23 @@
+{% import "macros/ripple.html" as r with context %}
+<header class="r-page-header r-profile-head">
+  {{ r.rings("r-page-header__rings") }}
+  <div class="container">
+    <div class="r-profile-head__inner">
+      <span class="r-avatar r-avatar--xl" aria-hidden="true">{{ user.name[:1] | upper }}</span>
+      <div class="r-profile-head__text">
+        <h1>{{ user.name }}</h1>
+        <div class="r-profile-head__chips">
+          {% if user.team_id %}
+            <a class="r-chip r-chip--link" href="{{ url_for('teams.public', team_id=user.team_id) }}"><i class="fas fa-users" aria-hidden="true"></i>{{ user.team.name }}</a>
+          {% endif %}
+          {% if user.affiliation %}<span class="r-chip"><i class="fas fa-building" aria-hidden="true"></i>{{ user.affiliation }}</span>{% endif %}
+          {% if user.country %}<span class="r-chip"><i class="flag-{{ user.country.lower() }}"></i>{{ lookup_country_code(user.country) }}</span>{% endif %}
+          {% if user.bracket_id %}<span class="r-chip">{{ user.bracket.name }}</span>{% endif %}
+          {% if user.website %}<a class="r-chip r-chip--link" href="{{ user.website }}" target="_blank" rel="noopener"><i class="fas fa-link" aria-hidden="true"></i>{% trans %}Website{% endtrans %}</a>{% endif %}
+          {% for field in user.fields %}<span class="r-chip"><b>{{ field.name }}</b>&nbsp;{{ field.value }}</span>{% endfor %}
+        </div>
+      </div>
+      {% if caller %}<div class="r-page-header__aside">{{ caller() }}</div>{% endif %}
+    </div>
+  </div>
+</header>

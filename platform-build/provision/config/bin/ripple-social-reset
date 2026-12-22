@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# ripple-social-reset
+# Puts why, fakebook and linkup back to their starting point: everything
+# participants posted is removed, then the demo accounts and any loaded
+# scenario are restored. Administrator accounts are never touched. Sites that
+# aren't installed are skipped. The news site isn't touched, because
+# facilitators write its stories.
+set -euo pipefail
+[[ -r /etc/ripple/social.env ]] || { echo "No social sites installed"; exit 0; }
+# shellcheck disable=SC1091
+source /etc/ripple/social.env
+fail=0
+for app in why fakebook linkup; do
+  root="/var/www/${app}"
+  [[ -f "$root/reset-exercise.php" ]] || continue
+  if (cd "$root" && runuser -u www-data -- env DB_USER="$SOCIAL_DB_USER" DB_PASS="$SOCIAL_DB_PASS" php reset-exercise.php --yes --seed >/dev/null); then
+    echo "${app}: reset"
+  else
+    echo "${app}: reset FAILED" >&2; fail=1
+  fi
+done
+exit "$fail"

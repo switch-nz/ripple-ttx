@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% import "macros/ripple.html" as r with context %}
+
+{% block body_class %}r-page-challenges{% endblock %}
+
+{% block content %}
+<div
+  x-data="ChallengeBoard"
+  @load-challenges.window="loadChallenges()"
+  @load-challenge.window="loadChallenge($event.detail)"
+>
+  <header class="r-page-header">
+    {{ r.rings("r-page-header__rings") }}
+    <div class="container">
+      <div class="r-page-header__inner">
+        <div class="r-page-header__text">
+          <h1>{% trans %}Challenges{% endtrans %}</h1>
+          <p class="r-page-header__lede">
+            {% if authed() %}
+              {% trans %}Pick a challenge, find the flag and submit it to score.{% endtrans %}
+            {% else %}
+              {% trans %}Log in to submit flags and score points.{% endtrans %}
+            {% endif %}
+          </p>
+        </div>
+
+        {% if authed() %}
+        <div class="r-page-header__aside" x-show="loaded && challenges.length" x-cloak>
+          <div class="r-progress-card" role="group" aria-label="{% trans %}Your progress{% endtrans %}">
+            <svg class="r-progress-ring" viewBox="0 0 44 44" aria-hidden="true">
+              <rect class="r-progress-ring__track" x="3" y="3" width="38" height="38" rx="12" pathLength="100"/>
+              <rect class="r-progress-ring__fill" x="3" y="3" width="38" height="38" rx="12" pathLength="100"
+                    :style="`stroke-dasharray: ${progress()} 100`"/>
+            </svg>
+            <div class="r-progress-card__figures">
+              <span class="r-progress-card__big"><span x-text="solvedCount()"></span><span class="r-progress-card__of">/<span x-text="totalCount()"></span></span></span>
+              <span class="r-progress-card__small">{% trans %}solved{% endtrans %}</span>
+            </div>
+            <div class="r-progress-card__figures">
+              <span class="r-progress-card__big" x-text="solvedPoints()"></span>
+              <span class="r-progress-card__small">{% trans %}points{% endtrans %}</span>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    {% include "components/errors.html" %}
+
+    <div
+        x-ref="challengeWindow" id="challenge-window" class="modal fade r-challenge-modal" tabindex="-1" role="dialog" x-data=""
+        x-html="$store.challenge.data.view"
+    ></div>
+
+    <div x-show="!loaded" class="r-loading" aria-live="polite">
+      {{ r.mark(56) }}
+      <span class="visually-hidden">{% trans %}Loading challenges{% endtrans %}</span>
+    </div>
+
+    <div x-show="loaded" x-cloak>
+      <template x-if="loaded && !challenges.length">
+        <div class="r-empty">
+          {{ r.mark(48) }}
+          <h2>{% trans %}No challenges yet{% endtrans %}</h2>
+          <p>{% trans %}Challenges appear here when the facilitator opens them. This page updates when you reload it.{% endtrans %}</p>
+        </div>
+      </template>
+
+      <template x-if="challenges.length">
+        <div class="r-board-tools">
+          <label class="r-switch">
+            <input type="checkbox" x-model="hideSolved">
+            <span class="r-switch__track" aria-hidden="true"><span class="r-switch__thumb"></span></span>
+            <span>{% trans %}Hide solved{% endtrans %}</span>
+          </label>
+        </div>
+      </template>
+
+      <template x-for="(category, idx) in getCategories()" :key="idx">
+        <section class="r-category" x-show="visibleChallenges(category).length" :aria-label="category">
+          <div class="category-header r-category__head">
+            <h2 class="r-category__title" x-text="category"></h2>
+            <div class="r-category__meta">
+              <span class="r-category__count">
+                <span x-text="solvedCount(category)"></span> {% trans %}of{% endtrans %} <span x-text="totalCount(category)"></span>
+              </span>
+              <span class="r-category__bar" aria-hidden="true"><span :style="`width: ${progress(category)}%`"></span></span>
+            </div>
+          </div>
+
+          <div class="category-challenges r-tiles">
+            <template x-for="(c, idx) in visibleChallenges(category)" :key="c.id">
+              <button
+                  type="button"
+                  class="challenge-button r-tile"
+                  :class="[
+                    c.solved_by_me ? 'challenge-solved r-tile--solved' : '',
+                    c.type === 'hidden' ? 'r-tile--locked' : '',
+                    ...c.tags.map((tag) => `tag-${tag.value.replace(/ /g, '-')}`),
+                  ]"
+                  :value="c.id"
+                  :disabled="c.type === 'hidden'"
+                  :aria-label="`${c.name}, ${c.value} points${c.solved_by_me ? ', solved' : ''}`"
+                  @click="loadChallenge(c.id)"
+              >
+                <span class="challenge-inner r-tile__inner">
+                  <span class="r-tile__top">
+                    <span class="r-tile__value"><span x-text="c.value"></span><small>{% trans %}pts{% endtrans %}</small></span>
+                    <span class="r-tile__state" aria-hidden="true">
+                      <template x-if="c.solved_by_me"><i class="fas fa-check"></i></template>
+                      <template x-if="c.type === 'hidden'"><i class="fas fa-lock"></i></template>
+                    </span>
+                  </span>
+                  <span class="r-tile__name" x-text="c.name"></span>
+                  <span class="r-tile__foot">
+                    <span x-text="c.type === 'hidden' ? '{% trans %}Locked{% endtrans %}' : solveLabel(c)"></span>
+                  </span>
+                </span>
+              </button>
+            </template>
+          </div>
+        </section>
+      </template>
+
+      <template x-if="challenges.length && hideSolved && solvedCount() === totalCount()">
+        <div class="r-empty">
+          {{ r.mark(48) }}
+          <h2>{% trans %}Every challenge solved{% endtrans %}</h2>
+          <p>{% trans %}Turn off “Hide solved” to see them again.{% endtrans %}</p>
+        </div>
+      </template>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  {{ Assets.js("assets/js/challenges.js") }}
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% import "macros/ripple.html" as r with context %}
+
+{#- The index page CTFd writes during setup is a CTFd advert. When it is still
+    the stock text (or empty), show the RIPPLE welcome instead. As soon as an
+    admin edits the index page in Admin > Pages, their content is shown. -#}
+{% set is_index = request.path in ["/", request.script_root ~ "/", "/index", request.script_root ~ "/index"] %}
+{% set stock_index = is_index and ((content | striptags | trim) == "" or "A cool CTF platform from" in content) %}
+
+{% block body_class %}{% if stock_index %}r-page-home{% else %}r-page-content{% endif %}{% endblock %}
+
+{% block content %}
+  {% if stock_index %}
+    {% include "components/home.html" %}
+  {% else %}
+    <div class="container r-page-body">
+      <div class="r-prose">
+        {{ content | safe }}
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}
+
+{% block scripts %}
+  {{ Assets.js("assets/js/page.js") }}
+{% endblock %}

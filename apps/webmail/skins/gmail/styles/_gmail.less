@@ -1,0 +1,1549 @@
+/**
+ * Gmail-style skin — structural and component overrides on top of Elastic
+ */
+
+// ---------------------------------------------------------------------------
+// Theme tokens (CSS custom properties so light/dark share one set of rules)
+// ---------------------------------------------------------------------------
+
+:root {
+    --gm-primary: @gm-primary;
+    --gm-primary-hover: @gm-primary-hover;
+    --gm-on-primary: @gm-on-primary;
+    --gm-link: @gm-primary;
+    --gm-canvas: @gm-canvas;
+    --gm-surface: @gm-surface;
+    --gm-unread-row: @gm-surface;
+    --gm-read-row: @gm-read-row;
+    --gm-hover: @gm-hover;
+    --gm-pressed: @gm-pressed;
+    --gm-nav-selected: @gm-nav-selected;
+    --gm-on-selected: @gm-on-selected;
+    --gm-row-selected: @gm-row-selected;
+    --gm-compose: @gm-compose;
+    --gm-on-compose: @gm-on-compose;
+    --gm-search: @gm-search;
+    --gm-outline: @gm-outline;
+    --gm-divider: @gm-divider;
+    --gm-text: @gm-text;
+    --gm-text-2: @gm-text-2;
+    --gm-text-3: @gm-text-3;
+    --gm-star: @gm-star;
+    --gm-snackbar: #303030;
+    --gm-row-hover-shadow: inset 1px 0 0 #dadce0, inset -1px 0 0 #dadce0, 0 1px 2px 0 rgba(60, 64, 67, .3), 0 1px 3px 1px rgba(60, 64, 67, .15);
+    --gm-elev-1: 0 1px 2px 0 rgba(60, 64, 67, .3), 0 1px 3px 1px rgba(60, 64, 67, .15);
+    --gm-elev-2: 0 1px 3px 0 rgba(60, 64, 67, .3), 0 4px 8px 3px rgba(60, 64, 67, .15);
+}
+
+html.dark-mode {
+    --gm-primary: @gm-d-primary;
+    --gm-primary-hover: #d3e3fd;
+    --gm-on-primary: #062e6f;
+    --gm-link: @gm-d-primary;
+    --gm-canvas: @gm-d-canvas;
+    --gm-surface: @gm-d-surface;
+    --gm-unread-row: @gm-d-unread-row;
+    --gm-read-row: @gm-d-read-row;
+    --gm-hover: @gm-d-hover;
+    --gm-pressed: rgba(227, 227, 227, .12);
+    --gm-nav-selected: @gm-d-nav-selected;
+    --gm-on-selected: #c2e7ff;
+    --gm-row-selected: @gm-d-row-selected;
+    --gm-compose: @gm-d-compose;
+    --gm-on-compose: @gm-d-on-compose;
+    --gm-search: @gm-d-search;
+    --gm-outline: @gm-d-outline;
+    --gm-divider: @gm-d-divider;
+    --gm-text: @gm-d-text;
+    --gm-text-2: @gm-d-text-2;
+    --gm-text-3: @gm-d-text-3;
+    --gm-star: #fdd663;
+    --gm-snackbar: #e3e3e3;
+    --gm-row-hover-shadow: inset 1px 0 0 #5f6368, inset -1px 0 0 #5f6368, 0 1px 3px 0 rgba(0, 0, 0, .6);
+    --gm-elev-1: 0 1px 2px 0 rgba(0, 0, 0, .6), 0 1px 3px 1px rgba(0, 0, 0, .3);
+    --gm-elev-2: 0 1px 3px 0 rgba(0, 0, 0, .6), 0 4px 8px 3px rgba(0, 0, 0, .3);
+}
+
+@gm-font: "Google Sans Text", "Google Sans", Roboto, Arial, sans-serif;
+@gm-font-display: "Google Sans", Roboto, Arial, sans-serif;
+@gm-desktop: ~"screen and (min-width: 769px)";
+@gm-wide: ~"screen and (min-width: 1025px)";
+
+.gm-icon(@icon) {
+    font-family: 'Icons';
+    font-style: normal;
+    font-weight: 900;
+    content: @icon;
+    -webkit-font-smoothing: antialiased;
+}
+
+// ---------------------------------------------------------------------------
+// Typography
+// ---------------------------------------------------------------------------
+
+.font-family {
+    font-family: @gm-font;
+}
+
+body,
+.popover,
+.ui-dialog,
+.form-control,
+.btn,
+input,
+select,
+textarea,
+button {
+    font-family: @gm-font;
+}
+
+body {
+    color: var(--gm-text);
+}
+
+// ---------------------------------------------------------------------------
+// Frame: top bar + canvas
+// ---------------------------------------------------------------------------
+
+#gm-appbar {
+    display: none;
+}
+
+@media @{gm-desktop} {
+    html:not(.iframe) body:not(.task-login):not(.task-logout):not(.action-print) {
+        display: flex;
+        flex-direction: column;
+        background-color: var(--gm-canvas);
+
+        #layout {
+            flex: 1;
+            height: auto;
+            min-height: 0;
+            padding: 0 16px 16px 0;
+            background-color: var(--gm-canvas);
+        }
+    }
+
+    #gm-appbar {
+        display: flex;
+        align-items: center;
+        flex: none;
+        height: @gm-appbar-height;
+        padding: 8px 16px 8px 0;
+        background: var(--gm-canvas);
+        color: var(--gm-text-2);
+
+        a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .gm-icon {
+            width: 48px;
+            height: 48px;
+            flex: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+
+            &:before {
+                font-size: 18px;
+            }
+
+            &:hover {
+                background: var(--gm-hover);
+            }
+
+            &:active {
+                background: var(--gm-pressed);
+            }
+        }
+
+        .gm-menu {
+            margin: 0 12px;
+
+            &:before {
+                .gm-icon(@fa-var-bars);
+            }
+        }
+
+        .gm-settings:before {
+            .gm-icon(@fa-var-cog);
+        }
+
+        .gm-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 232px;
+            flex: none;
+            padding-right: 16px;
+            min-width: 0;
+        }
+
+        // Neutral envelope mark (no third-party logos)
+        .gm-brand-mark {
+            width: 36px;
+            height: 28px;
+            flex: none;
+            border-radius: 6px;
+            background: var(--gm-primary);
+            position: relative;
+
+            &:before {
+                content: "";
+                position: absolute;
+                inset: 5px 6px;
+                border: 2px solid var(--gm-on-primary);
+                border-radius: 2px;
+            }
+
+            &:after {
+                content: "";
+                position: absolute;
+                left: 10px;
+                top: 3px;
+                width: 12px;
+                height: 12px;
+                border: solid var(--gm-on-primary);
+                border-width: 0 2px 2px 0;
+                transform: rotate(45deg);
+            }
+        }
+
+        .gm-brand-name {
+            font-family: @gm-font-display;
+            font-size: 22px;
+            line-height: 24px;
+            color: var(--gm-text-2);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .gm-search {
+            flex: 1;
+            min-width: 0;
+            max-width: 720px;
+            display: flex;
+
+            .searchbar {
+                width: 100%;
+                height: 48px;
+                min-height: 48px;
+                line-height: 48px;
+                border: 0 !important;
+                border-radius: 24px;
+                background: var(--gm-search) !important;
+                padding: 0 8px 0 4px;
+                overflow: hidden;
+                transition: background-color .15s, box-shadow .15s;
+
+                &:focus-within {
+                    background: var(--gm-surface) !important;
+                    box-shadow: var(--gm-elev-1);
+                }
+
+                form:before {
+                    width: 48px;
+                    height: 48px !important;
+                    line-height: 48px;
+                    margin: 0;
+                    font-size: 17px;
+                    color: var(--gm-text-2) !important;
+                }
+
+                input {
+                    height: 48px;
+                    font-size: 16px;
+                    color: var(--gm-text) !important;
+                    padding: 0 8px 0 4px;
+
+                    &::placeholder {
+                        color: var(--gm-text-2);
+                        opacity: 1;
+                    }
+                }
+
+                a.button {
+                    width: 40px;
+                    height: 40px;
+                    margin: 4px 0;
+                    border-radius: 50%;
+                    color: var(--gm-text-2) !important;
+                    display: none;
+
+                    &.options,
+                    &.unread {
+                        display: flex;
+                    }
+                }
+
+                &.active a.button.reset {
+                    display: flex;
+                }
+
+                a.button {
+                    align-items: center;
+                    justify-content: center;
+
+                    &:before {
+                        width: auto;
+                        height: auto;
+                        line-height: 1;
+                        font-size: 16px;
+                    }
+
+                    &:hover {
+                        background: var(--gm-hover);
+                    }
+
+                    &.selected {
+                        color: var(--gm-primary) !important;
+                    }
+
+                    &.options:before {
+                        content: @fa-var-sliders-h;
+                    }
+                }
+
+                &.open a.options:before {
+                    content: @fa-var-sliders-h;
+                }
+            }
+        }
+
+        .gm-actions {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin-left: auto;
+            padding-left: 16px;
+        }
+
+        .gm-avatar {
+            width: 32px;
+            height: 32px;
+            margin: 0 8px 0 4px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: @gm-font-display;
+            font-size: 15px;
+            font-weight: 500;
+            color: #fff;
+            background: #1a73e8;
+            cursor: default;
+            user-select: none;
+        }
+    }
+
+    // Search dropdown (options panel) opens as a card under the pill
+    #gm-search-slot .searchbar.open {
+        border-radius: 24px 24px 0 0;
+    }
+
+    // ---- Main panel: list + reading pane share one rounded white card ------
+
+    #layout {
+        & > #layout-sidebar,
+        & > #layout-list,
+        & > #layout-content {
+            border: 0 !important;
+        }
+
+        & > #layout-sidebar {
+            background: transparent;
+        }
+
+        & > #layout-list,
+        & > #layout-content {
+            background-color: var(--gm-surface);
+        }
+
+        & > #layout-list {
+            border-radius: @gm-radius 0 0 @gm-radius;
+            border-right: 1px solid var(--gm-divider) !important;
+            overflow: hidden;
+        }
+
+        & > #layout-content {
+            border-radius: 0 @gm-radius @gm-radius 0;
+            overflow: hidden;
+        }
+
+        & > #layout-content.only,
+        & > #layout-sidebar + #layout-content,
+        & > #layout-menu + #layout-content {
+            border-radius: @gm-radius;
+        }
+
+        & > div > .header,
+        & > div > .footer {
+            background-color: transparent;
+            border-color: var(--gm-divider);
+        }
+
+        & > #layout-sidebar > .header,
+        & > #layout-sidebar > .footer {
+            border: 0;
+        }
+    }
+
+    #layout-menu .popover-header {
+        display: none !important;
+    }
+}
+
+@media @{gm-wide} {
+    #layout > #layout-sidebar {
+        flex: none;
+        width: 256px !important;
+        min-width: 0;
+        max-width: none;
+    }
+
+    html.gm-nav-collapsed #layout > #layout-sidebar {
+        display: none !important;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// App rail (task menu) — Gmail's Mail / Chat / Meet style rail
+// ---------------------------------------------------------------------------
+
+@media screen and (min-width: (@screen-width-xs + 1px)) {
+    #layout-menu {
+        background-color: var(--gm-canvas) !important;
+        border-right: 0 !important;
+        width: @gm-rail-width;
+        min-width: @gm-rail-width;
+        position: relative;
+        overflow: visible !important;
+    }
+
+    #taskmenu {
+        overflow: visible !important;
+        padding-top: 4px;
+
+        a {
+            position: relative;
+            width: @gm-rail-width !important;
+            height: 64px;
+            padding: 4px 0 0 !important;
+            display: flex !important;
+            flex-direction: column;
+            align-items: center;
+            color: var(--gm-text-2) !important;
+            background: transparent !important;
+            font-size: 12px;
+            line-height: 16px;
+
+            &:before {
+                font-size: 17px;
+                width: 56px !important;
+                height: 32px !important;
+                line-height: 32px !important;
+                margin: 0 0 4px !important;
+                border-radius: 16px;
+                transition: background-color .15s;
+            }
+
+            span.inner {
+                display: block !important;
+                font-size: 12px;
+                font-weight: 500;
+                letter-spacing: .1px;
+                padding: 0 2px;
+                max-width: @gm-rail-width;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            &:hover:before,
+            &:focus:before {
+                background: var(--gm-hover);
+            }
+
+            &.selected {
+                color: var(--gm-text) !important;
+                font-weight: 700;
+
+                &:before {
+                    background: var(--gm-nav-selected);
+                    color: var(--gm-on-selected);
+                }
+
+                span.inner {
+                    font-weight: 700;
+                }
+            }
+
+            &.logout:hover {
+                color: @gm-red !important;
+            }
+        }
+
+        .special-buttons {
+            background: transparent !important;
+            width: @gm-rail-width;
+
+            a:not(:focus) {
+                background: transparent !important;
+            }
+        }
+
+        .action-buttons a.compose {
+            display: none !important;
+        }
+    }
+}
+
+@media screen and (min-width: (@screen-width-xs + 1px)) and (max-width: @screen-width-medium) {
+    #taskmenu a {
+        height: 52px;
+        padding-top: 10px !important;
+
+        span.inner {
+            display: none !important;
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Compose button (big pastel "Compose" at the top of the folder pane)
+// ---------------------------------------------------------------------------
+
+.gm-compose-button() {
+    display: flex !important;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    height: 56px;
+    padding: 0 24px 0 18px !important;
+    border-radius: 16px;
+    background: var(--gm-compose) !important;
+    color: var(--gm-on-compose) !important;
+    font-family: @gm-font-display;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: .25px;
+    box-shadow: none;
+    transition: box-shadow .15s;
+
+    &:before {
+        content: @fa-var-pencil-alt;
+        color: var(--gm-on-compose) !important;
+        font-size: 17px;
+        width: auto !important;
+        height: auto !important;
+        line-height: 1 !important;
+        margin: 0 !important;
+        background: transparent !important;
+    }
+
+    span.inner {
+        display: inline !important;
+        font-size: 14px;
+        font-weight: 500;
+        max-width: none;
+        padding: 0;
+    }
+
+    &:hover {
+        box-shadow: var(--gm-elev-1);
+    }
+}
+
+@media @{gm-desktop} {
+    body.task-mail.action-none {
+        #taskmenu .action-buttons a.compose {
+            .gm-compose-button();
+            position: absolute;
+            z-index: 3;
+            top: 8px;
+            left: calc(100% + 8px);
+            width: auto !important;
+            min-width: 140px;
+            max-width: none !important;
+            overflow: visible;
+        }
+
+        #layout-sidebar > .header {
+            height: 72px;
+            min-height: 72px;
+            line-height: 72px;
+            justify-content: flex-end;
+
+            .header-title {
+                visibility: hidden;
+            }
+        }
+    }
+}
+
+// Collapsed nav: Compose becomes a square FAB at the top of the rail
+@media @{gm-wide} {
+    html.gm-nav-collapsed body.task-mail.action-none #taskmenu .action-buttons a.compose {
+        position: static;
+        min-width: 0;
+        width: 56px !important;
+        height: 56px;
+        margin: 4px 8px 8px;
+        padding: 0 !important;
+        justify-content: center;
+
+        span.inner {
+            display: none !important;
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Headers & toolbars (round icon buttons, like Gmail's action bar)
+// ---------------------------------------------------------------------------
+
+#layout > div > .header {
+    font-family: @gm-font-display;
+    font-weight: 400;
+    font-size: 18px;
+    color: var(--gm-text);
+}
+
+@media @{gm-desktop} {
+    #layout > #layout-sidebar > .header {
+        justify-content: flex-start;
+        padding: 0 8px 0 26px;
+
+        .header-title {
+            text-align: left;
+            margin: 0 !important;
+            padding: 0 !important;
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        a.button {
+            width: 40px;
+            height: 40px;
+            margin: auto 0;
+            line-height: 40px;
+            border-radius: 50%;
+            padding: 0;
+            color: var(--gm-text-2);
+
+            &:hover {
+                background: var(--gm-hover);
+            }
+        }
+    }
+
+    #layout > #layout-list > .header,
+    #layout > #layout-content > .header {
+        justify-content: flex-start;
+        padding: 0 8px;
+        border-bottom: 0;
+
+        .header-title {
+            display: none !important;
+        }
+
+        .toolbar {
+            display: flex;
+            align-items: center;
+            text-align: left;
+            flex-wrap: nowrap;
+        }
+
+        .toolbar li {
+            border: 0;
+            height: auto;
+        }
+
+        .toolbar a {
+            display: flex;
+        }
+
+        .toolbar a,
+        & > a.button {
+            width: 40px;
+            min-width: 40px;
+            max-width: 40px;
+            height: 40px;
+            margin: 4px 0;
+            padding: 0;
+            border-radius: 50%;
+            line-height: 40px;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+
+            &:before {
+                height: auto !important;
+                font-size: 16px;
+                line-height: 1;
+                color: var(--gm-text-2);
+            }
+
+            span.inner {
+                display: none !important;
+            }
+
+            &:not(.disabled):hover,
+            &:not(.disabled):focus {
+                background-color: var(--gm-hover);
+            }
+
+            &:not(.disabled):active {
+                background-color: var(--gm-pressed);
+            }
+        }
+
+        .dropbutton {
+            display: flex;
+            align-items: center;
+
+            a:first-child {
+                padding: 0;
+            }
+
+            a.dropdown {
+                width: 20px;
+                min-width: 20px;
+                margin-left: -6px;
+
+                &:before {
+                    font-size: 10px;
+                }
+            }
+        }
+
+        .spacer {
+            width: 1px;
+            height: 20px;
+            margin: 0 8px;
+            background: var(--gm-divider);
+        }
+    }
+
+    // The list header holds the select / refresh / more buttons on the left
+    #layout > #layout-list > .header {
+        height: 48px;
+        min-height: 48px;
+        padding-left: 12px;
+        border-bottom: 1px solid var(--gm-divider);
+
+        & > a.button:before {
+            float: none !important;
+            width: 40px !important;
+            height: 40px !important;
+            line-height: 40px !important;
+            margin: 0 !important;
+        }
+
+        & > a.refresh {
+            order: 2;
+        }
+
+        & > a.toolbar-menu-button {
+            order: 3;
+        }
+
+        .toolbar {
+            order: 1;
+        }
+    }
+
+    // Compose: the primary "Send" pill
+    body.action-compose #layout > #layout-content > .header .toolbar a.send {
+        width: auto;
+        max-width: none;
+        padding: 0 24px 0 18px;
+        gap: 8px;
+        border-radius: 18px;
+        background: var(--gm-primary);
+        color: var(--gm-on-primary);
+        height: 36px;
+
+        &:before {
+            color: var(--gm-on-primary);
+        }
+
+        span.inner {
+            display: inline !important;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        &:not(.disabled):hover {
+            background: var(--gm-primary-hover) !important;
+            box-shadow: var(--gm-elev-1);
+        }
+    }
+}
+
+.menu.toolbar a {
+    color: var(--gm-text-2);
+
+    &:before {
+        color: var(--gm-text-2);
+    }
+
+    &.disabled {
+        opacity: .38;
+    }
+
+    &.selected,
+    &.selected:before {
+        color: var(--gm-primary);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Folder pane (pill items flush to the left edge)
+// ---------------------------------------------------------------------------
+
+@media @{gm-desktop} {
+    #layout > #layout-sidebar > .scroller {
+        padding: 0 16px 8px 0;
+    }
+
+    #layout-sidebar .listing {
+        li {
+            border: 0;
+            background: transparent;
+        }
+
+        li a {
+            height: 32px;
+            line-height: 32px;
+            border-radius: 0 16px 16px 0;
+            padding-left: 26px;
+        }
+
+        li.selected,
+        tr.selected td {
+            background: transparent;
+        }
+    }
+
+    #layout-sidebar ul.treelist li {
+        & > a {
+            padding-left: 26px + 20px;
+        }
+
+        div.treetoggle {
+            left: 12px;
+            z-index: 1;
+            line-height: 32px;
+        }
+
+        li > a { padding-left: 26px + 36px; }
+        li div.treetoggle { left: 28px; }
+        li li > a { padding-left: 26px + 52px; }
+        li li div.treetoggle { left: 44px; }
+    }
+
+    // folder lists without tree toggles (settings sections, address books)
+    #layout-sidebar ul.treelist.notree li > a,
+    #layout-sidebar ul.listing:not(.treelist) li > a {
+        padding-left: 26px;
+    }
+}
+
+#layout-sidebar .listing {
+    li a {
+        font-size: 14px;
+        color: var(--gm-text);
+        letter-spacing: .2px;
+
+        &:before {
+            color: var(--gm-text-2);
+            font-size: 15px;
+            margin-right: 16px;
+        }
+    }
+
+    li:not(.selected) > a:hover {
+        background-color: var(--gm-hover);
+    }
+}
+
+#layout-sidebar ul.treelist li.selected > a,
+#layout-sidebar ul.treelist li.selected > div > a,
+#layout-sidebar .listing li.selected > a,
+#layout-sidebar .listing tr.selected td {
+    background-color: var(--gm-nav-selected) !important;
+    color: var(--gm-on-selected) !important;
+    font-weight: 700;
+
+    &:before {
+        color: var(--gm-on-selected) !important;
+    }
+}
+
+.folderlist li.mailbox {
+    &.unread > a {
+        font-weight: 700;
+    }
+
+    .unreadcount {
+        background: transparent !important;
+        color: inherit !important;
+        font-size: 12px;
+        font-weight: 700;
+        min-width: 0;
+        padding: 0 12px 0 4px;
+        margin: 0;
+        line-height: 32px;
+    }
+
+    &.recent > a {
+        color: var(--gm-text);
+    }
+}
+
+#layout-sidebar > .footer {
+    background: transparent;
+}
+
+// ---------------------------------------------------------------------------
+// Lists
+// ---------------------------------------------------------------------------
+
+.listing {
+    tbody td,
+    li {
+        border-bottom-color: var(--gm-divider);
+    }
+
+    li:not(.selected):hover {
+        background-color: var(--gm-hover);
+    }
+
+    li.selected,
+    tr.selected td {
+        color: var(--gm-text);
+        background-color: var(--gm-row-selected);
+    }
+}
+
+// ---- Message list: star on the left, sender + date, subject beneath -------
+
+.messagelist {
+    tbody tr {
+        display: flex;
+        position: relative;
+        background-color: var(--gm-read-row);
+        border-bottom: 1px solid var(--gm-divider);
+        cursor: pointer;
+
+        &.unread {
+            background-color: var(--gm-unread-row);
+        }
+
+        &:hover {
+            box-shadow: var(--gm-row-hover-shadow);
+            z-index: 2;
+        }
+
+        &.selected,
+        &.selected:hover {
+            background-color: var(--gm-row-selected);
+        }
+    }
+
+    tbody td {
+        border: 0 !important;
+        background: transparent !important;
+        padding-top: 8px;
+        padding-bottom: 8px;
+        line-height: 20px;
+    }
+
+    td.selection {
+        order: -2;
+        padding-left: 12px;
+        width: auto;
+    }
+
+    td.threads {
+        order: 0;
+        width: auto;
+        padding: 8px 0 0 2px;
+    }
+
+    td.flags {
+        order: -1;
+        width: 44px;
+        flex: none;
+        padding: 8px 0 0 12px;
+
+        & > span {
+            height: 20px !important;
+            line-height: 20px !important;
+        }
+
+        span.attachment {
+            margin-top: 4px;
+        }
+
+        span.attachment:before {
+            color: var(--gm-text-3);
+            font-size: 13px;
+        }
+    }
+
+    // Stars instead of flags
+    td.flags span.flag span {
+        &:before {
+            .gm-icon(@fa-var-star);
+            font-weight: 400;
+            font-size: 15px;
+            color: var(--gm-text-3);
+            opacity: .7;
+            display: block;
+            float: none;
+            width: 20px;
+            margin: 0;
+        }
+
+        &.flagged:before {
+            font-weight: 900;
+            color: var(--gm-star) !important;
+            opacity: 1;
+        }
+    }
+
+    tr:hover td.flags span.flag span.unflagged:before {
+        opacity: 1;
+        color: var(--gm-text-2);
+    }
+
+    td.subject {
+        flex: 1;
+        min-width: 0;
+        width: auto;
+        padding-left: 8px;
+        padding-right: 16px;
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 12px;
+        align-items: baseline;
+
+        span {
+            line-height: 20px;
+        }
+
+        span.fromto {
+            grid-column: 1;
+            grid-row: 1;
+            padding: 0 !important;
+            font-size: 14px;
+            color: var(--gm-text);
+        }
+
+        span.date {
+            grid-column: 2;
+            grid-row: 1;
+            display: block !important;
+            font-size: 12px;
+            color: var(--gm-text-3);
+        }
+
+        span.size {
+            display: none !important;
+        }
+
+        span.subject {
+            grid-column: 1 / -1;
+            grid-row: 2;
+            width: auto;
+            font-size: 14px;
+            color: var(--gm-text-2);
+
+            a {
+                color: inherit;
+            }
+        }
+
+        // Gmail has no read/replied status column
+        span.msgicon.status {
+            display: none;
+        }
+    }
+
+    tr.unread td.subject {
+        span.fromto,
+        span.date,
+        span.subject,
+        span.subject a {
+            font-weight: 700;
+            color: var(--gm-text);
+        }
+    }
+
+    tr.flagged td.subject span.fromto,
+    tr.flagged td.subject span.subject a {
+        color: var(--gm-text) !important;
+    }
+
+    tr.flagged td.subject span.date {
+        color: var(--gm-text-3) !important;
+    }
+
+    tr.flagged td.subject span.subject {
+        color: var(--gm-text-2) !important;
+    }
+
+    tr.deleted td.subject span {
+        text-decoration: line-through;
+        opacity: .6;
+    }
+
+    tr.droptarget {
+        background-color: var(--gm-nav-selected);
+    }
+}
+
+// List footer: compact pager like Gmail's "1–50 of 1,234"
+#layout-list > .footer {
+    background: transparent;
+    border-top: 1px solid var(--gm-divider);
+    font-weight: 400;
+}
+
+.menu.pagenav {
+    a {
+        color: var(--gm-text-2);
+        border-radius: 50%;
+    }
+
+    .pagenav-text {
+        color: var(--gm-text-3);
+        font-size: 12px;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Reading pane
+// ---------------------------------------------------------------------------
+
+html.iframe body {
+    background-color: var(--gm-surface);
+}
+
+#message-header {
+    padding: 16px 16px 12px 24px;
+    border-bottom: 0;
+
+    .subject {
+        font-family: @gm-font-display;
+        font-size: 22px;
+        font-weight: 400;
+        line-height: 28px;
+        color: var(--gm-text);
+        margin-bottom: 16px;
+    }
+
+    .header {
+        color: var(--gm-text-3);
+        font-size: 12px;
+
+        a {
+            font-weight: 700;
+            color: var(--gm-text);
+            font-size: 14px;
+        }
+    }
+
+    .contactphoto {
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+    }
+
+    .header-links a {
+        font-weight: 400;
+        font-size: 12px;
+        color: var(--gm-link);
+    }
+}
+
+#message-content #messagebody,
+#messagebody {
+    padding-left: 72px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--gm-text);
+
+    div.pre {
+        font-family: @gm-font;
+        font-size: 14px;
+    }
+}
+
+@media screen and (max-width: @screen-width-small) {
+    #message-content #messagebody,
+    #messagebody {
+        padding-left: 16px;
+    }
+}
+
+.attachmentslist li {
+    border-radius: 8px;
+    border-color: var(--gm-outline) !important;
+}
+
+a {
+    color: var(--gm-link);
+}
+
+// ---------------------------------------------------------------------------
+// Forms & buttons (Material 3)
+// ---------------------------------------------------------------------------
+
+.form-control,
+.custom-select {
+    border-radius: 4px;
+    border-color: var(--gm-outline);
+    background-color: var(--gm-surface);
+    color: var(--gm-text);
+
+    &:focus {
+        border-color: var(--gm-primary);
+        box-shadow: inset 0 0 0 1px var(--gm-primary) !important;
+    }
+}
+
+.btn {
+    border-radius: 20px;
+    font-family: @gm-font-display;
+    font-weight: 500;
+    letter-spacing: .25px;
+    padding: 6px 24px;
+    box-shadow: none !important;
+}
+
+.btn-primary,
+.btn.btn-primary,
+.btn.mainaction {
+    background-color: var(--gm-primary) !important;
+    border-color: var(--gm-primary) !important;
+    color: var(--gm-on-primary) !important;
+
+    &:hover {
+        background-color: var(--gm-primary-hover) !important;
+        border-color: var(--gm-primary-hover) !important;
+        box-shadow: var(--gm-elev-1) !important;
+    }
+}
+
+.btn-secondary,
+.btn.btn-secondary {
+    background-color: transparent !important;
+    border: 1px solid var(--gm-outline) !important;
+    color: var(--gm-link) !important;
+
+    &:hover {
+        background-color: var(--gm-hover) !important;
+    }
+}
+
+.custom-control-input:checked ~ .custom-control-label:before {
+    background-color: var(--gm-primary);
+    border-color: var(--gm-primary);
+}
+
+.recipient-input .recipient {
+    border-radius: 16px !important;
+    background-color: var(--gm-surface) !important;
+    border: 1px solid var(--gm-outline) !important;
+    color: var(--gm-text);
+    padding: 0 10px !important;
+}
+
+// Compose fields: borderless with bottom dividers, like Gmail's compose window
+body.action-compose #compose-headers,
+body.action-compose #compose-content .formcontent {
+    .form-control,
+    .custom-select,
+    .input-group .form-control {
+        border-width: 0 0 1px;
+        border-radius: 0;
+        box-shadow: none !important;
+
+        &:focus {
+            border-bottom: 1px solid var(--gm-primary);
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Popovers, dialogs, snackbar
+// ---------------------------------------------------------------------------
+
+.popover {
+    border: 0;
+    border-radius: 8px !important;
+    box-shadow: var(--gm-elev-2) !important;
+    background: var(--gm-surface);
+
+    .arrow {
+        display: none;
+    }
+}
+
+.ui-dialog {
+    border-radius: 28px !important;
+    box-shadow: var(--gm-elev-2) !important;
+    border: 0 !important;
+    overflow: hidden;
+
+    .ui-dialog-titlebar {
+        border-bottom: 0 !important;
+        font-family: @gm-font-display;
+        font-size: 22px;
+        font-weight: 400;
+        padding: 20px 24px 8px;
+    }
+
+    .ui-dialog-buttonpane {
+        border-top: 0 !important;
+        padding: 8px 24px 20px;
+    }
+}
+
+// Notifications as a bottom-left snackbar
+@media @{gm-desktop} {
+    #messagestack {
+        left: 24px;
+        right: auto;
+        bottom: 24px;
+        width: auto;
+        max-width: 560px;
+    }
+}
+
+#messagestack div {
+    border-radius: 4px;
+    background-color: var(--gm-snackbar) !important;
+    color: var(--gm-surface) !important;
+    box-shadow: var(--gm-elev-2);
+    font-size: 14px;
+
+    &.error {
+        background-color: @gm-red !important;
+        color: #fff !important;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Settings & contacts
+// ---------------------------------------------------------------------------
+
+#layout-list .listing li a:before {
+    color: var(--gm-text-2);
+}
+
+.formcontent fieldset legend,
+.propform fieldset legend {
+    font-family: @gm-font-display;
+    font-weight: 500;
+    color: var(--gm-text);
+    border-bottom-color: var(--gm-divider);
+}
+
+// ---------------------------------------------------------------------------
+// Login — Material card; keeps the deployment's own logo and product name
+// ---------------------------------------------------------------------------
+
+body.task-login,
+body.task-logout {
+    background: var(--gm-canvas);
+
+    #layout,
+    #layout > #layout-content {
+        background: transparent !important;
+        border-radius: 0 !important;
+        margin: 0;
+    }
+
+    #layout-content {
+        display: flex !important;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        overflow: auto;
+        padding: 24px 16px;
+    }
+
+    #logo {
+        position: static;
+        top: auto;
+        max-height: 48px;
+        max-width: 240px;
+        margin: 0 0 24px;
+    }
+
+    #login-form {
+        top: auto;
+        width: 100%;
+        max-width: 448px;
+        margin: 0;
+        padding: 40px 40px 32px;
+        border-radius: 28px;
+        background: var(--gm-surface);
+        text-align: left;
+
+        td.title {
+            display: none;
+        }
+
+        td.input {
+            padding: 0 0 16px;
+        }
+
+        .input-group > .input-group-prepend {
+            display: none;
+        }
+
+        .input-group > .form-control {
+            border-radius: 4px !important;
+        }
+
+        input.form-control {
+            height: 54px;
+            font-size: 16px;
+            padding: 0 14px;
+        }
+
+        .formbuttons {
+            margin-top: 8px;
+            text-align: right;
+        }
+
+        #rcmloginsubmit {
+            width: auto;
+            min-width: 96px;
+            height: 40px;
+            font-size: 14px;
+            text-transform: none !important;
+        }
+    }
+
+    #login-footer {
+        color: var(--gm-text-3);
+        font-size: 12px;
+        text-align: center;
+        margin-top: 16px;
+        flex: none;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Phone widths
+// ---------------------------------------------------------------------------
+
+@media screen and (max-width: @screen-width-small) {
+    #layout > div > .header {
+        background: var(--gm-surface);
+        border-bottom: 1px solid var(--gm-divider);
+    }
+
+    #layout-list > .searchbar {
+        margin: 8px 12px;
+        border: 0;
+        border-radius: 24px;
+        background: var(--gm-search);
+    }
+
+    .floating-action-buttons a.button {
+        background-color: var(--gm-compose) !important;
+        color: var(--gm-on-compose) !important;
+        border-radius: 16px !important;
+        box-shadow: var(--gm-elev-2) !important;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Scrollbars
+// ---------------------------------------------------------------------------
+
+html:not(.touch) {
+    ::-webkit-scrollbar {
+        width: 12px;
+        height: 12px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: var(--gm-outline);
+        border-radius: 6px;
+        border: 4px solid transparent;
+        background-clip: content-box;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: transparent;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Dark mode: undo Elastic dark rules that fight the panel layout
+// ---------------------------------------------------------------------------
+
+html.dark-mode {
+    body {
+        background-color: var(--gm-canvas);
+        color: var(--gm-text);
+    }
+
+    &.iframe body {
+        background-color: var(--gm-surface);
+    }
+
+    @media @{gm-desktop} {
+        body:not(.task-login):not(.task-logout) #layout > #layout-list,
+        body:not(.task-login):not(.task-logout) #layout > #layout-content {
+            background-color: var(--gm-surface) !important;
+        }
+    }
+
+    #layout-menu {
+        border-right: 0 !important;
+    }
+
+    .messagelist tbody tr {
+        background-color: var(--gm-read-row);
+
+        &.unread {
+            background-color: var(--gm-unread-row);
+        }
+
+        &.selected {
+            background-color: var(--gm-row-selected);
+        }
+    }
+
+    .listing li.selected,
+    #layout-sidebar ul.treelist li.selected > a {
+        background-color: var(--gm-nav-selected) !important;
+        color: var(--gm-on-selected) !important;
+    }
+
+    .form-control,
+    .custom-select {
+        background-color: var(--gm-surface);
+        border-color: var(--gm-outline);
+    }
+
+    .menu.toolbar a:before {
+        color: var(--gm-text-2);
+    }
+
+    #messagestack div:not(.error) {
+        color: #1f1f1f !important;
+    }
+}

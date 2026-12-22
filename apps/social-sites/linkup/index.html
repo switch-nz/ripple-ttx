@@ -1,0 +1,669 @@
+<!DOCTYPE HTML>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LinkUp</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  :root { --blue:#0a66c2; --bg:#f4f2ee; --card:#fff; --text:#000000e6; --muted:#00000099; --line:#e0dfdc; --green:#057642; }
+  body { font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--text); }
+  button { font-family:inherit; cursor:pointer; }
+  a { color:inherit; text-decoration:none; }
+
+  /* auth */
+  #auth { min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:20px; }
+  #auth .brand { color:var(--blue); font-size:40px; font-weight:800; margin-bottom:6px; }
+  #auth .brand span { background:var(--blue); color:#fff; padding:0 6px; border-radius:4px; }
+  #auth .tag { color:var(--muted); margin-bottom:24px; }
+  .authcard { background:var(--card); padding:24px; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,.15); width:100%; max-width:400px; }
+  .authcard h2 { font-size:22px; margin-bottom:16px; }
+  .authcard label { font-size:13px; color:var(--muted); display:block; margin-bottom:4px; }
+  .authcard input { width:100%; padding:13px; margin-bottom:14px; border:1px solid #00000059; border-radius:6px; font-size:15px; }
+  .authcard input:focus { outline:none; border:2px solid var(--blue); }
+  .bigbtn { width:100%; padding:14px; background:var(--blue); color:#fff; border:none; border-radius:999px; font-size:16px; font-weight:600; }
+  .bigbtn:hover { background:#004182; }
+  .err { color:#b24020; font-size:14px; min-height:18px; margin-bottom:8px; }
+  .authswitch { text-align:center; margin-top:18px; color:var(--muted); font-size:15px; }
+  .authswitch a { color:var(--blue); font-weight:600; cursor:pointer; }
+  .hint { color:var(--muted); font-size:12px; text-align:center; margin-top:16px; }
+
+  /* header */
+  header { position:sticky; top:0; z-index:20; background:var(--card); box-shadow:0 0 0 1px rgba(0,0,0,.08); }
+  .hinner { max-width:1128px; margin:0 auto; display:flex; align-items:center; gap:8px; padding:6px 16px; }
+  .logo { color:var(--blue); font-weight:800; font-size:26px; }
+  .logo span { background:var(--blue); color:#fff; padding:0 4px; border-radius:4px; }
+  .hsearch { flex:0 1 280px; }
+  .hsearch input { width:100%; padding:8px 12px; background:#edf3f8; border:none; border-radius:4px; font-size:14px; }
+  .hsearch input:focus { outline:none; }
+  .hspacer { flex:1; }
+  .hnav { display:flex; gap:4px; align-items:center; }
+  .hnav .hitem { display:flex; flex-direction:column; align-items:center; color:var(--muted); font-size:12px; padding:4px 10px; cursor:pointer; }
+  .hnav .hitem:hover { color:var(--text); }
+  .hnav .hitem .ic { font-size:18px; }
+
+  #app { display:none; }
+  .wrap { max-width:1128px; margin:0 auto; display:grid; grid-template-columns:225px minmax(0,1fr) 300px; gap:24px; padding:24px 16px; align-items:start; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; }
+  .avatar { border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; flex-shrink:0; }
+
+  /* left profile card */
+  .lp .banner { height:56px; background:linear-gradient(120deg,#0a66c2,#4b9bd9); border-radius:10px 10px 0 0; }
+  .lp .body { padding:0 12px 16px; text-align:center; margin-top:-32px; }
+  .lp .name { font-weight:700; font-size:16px; margin-top:8px; cursor:pointer; }
+  .lp .headline { color:var(--muted); font-size:13px; margin-top:2px; line-height:1.3; }
+  .lp .stats { border-top:1px solid var(--line); margin-top:12px; padding-top:12px; font-size:12px; }
+  .lp .stats div { display:flex; justify-content:space-between; padding:2px 0; color:var(--muted); }
+  .lp .stats b { color:var(--blue); }
+  .navcard { margin-top:8px; padding:8px; }
+  .navcard .n { padding:8px 10px; border-radius:6px; font-weight:600; font-size:14px; cursor:pointer; }
+  .navcard .n:hover { background:#f3f2ef; }
+
+  /* composer */
+  .composer { padding:12px 16px; }
+  .composer .row { display:flex; gap:8px; align-items:center; }
+  .composer .fake { flex:1; text-align:left; border:1px solid #00000059; border-radius:999px; padding:12px 16px; color:var(--muted); font-weight:600; background:none; }
+  .composer .fake:hover { background:#f3f2ef; }
+  .composer textarea { width:100%; border:none; resize:none; font-size:17px; font-family:inherit; outline:none; padding:8px 2px; }
+  .composer .actions { display:flex; justify-content:flex-end; margin-top:8px; }
+  .postbtn { background:var(--blue); color:#fff; border:none; padding:8px 22px; border-radius:999px; font-weight:600; }
+  .postbtn:disabled { background:#00000014; color:#00000042; cursor:not-allowed; }
+
+  .sep { text-align:center; color:var(--muted); font-size:12px; margin:12px 0; position:relative; }
+  .post { padding:12px 16px; margin-bottom:8px; }
+  .post .head { display:flex; gap:8px; }
+  .post .name { font-weight:600; font-size:14px; cursor:pointer; }
+  .post .hl { color:var(--muted); font-size:12px; line-height:1.2; }
+  .post .time { color:var(--muted); font-size:12px; }
+  .post .content { margin:8px 0; white-space:pre-wrap; word-wrap:break-word; font-size:14px; line-height:1.45; }
+  .tag { color:var(--blue); font-weight:600; }
+  .metrics { color:var(--muted); font-size:12px; padding:6px 0; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; }
+  .bar { display:flex; padding-top:4px; }
+  .bar button { flex:1; display:flex; align-items:center; justify-content:center; gap:6px; padding:10px; background:none; border:none; color:var(--muted); font-weight:600; border-radius:6px; font-size:14px; }
+  .bar button:hover { background:#f3f2ef; }
+  .bar button.on { color:var(--blue); }
+  .cbox { margin-top:10px; }
+  .cadd { display:flex; gap:8px; }
+  .cadd input { flex:1; border:1px solid #00000059; border-radius:999px; padding:9px 14px; font-size:14px; }
+  .cadd input:focus { outline:none; border-color:var(--blue); }
+  .comment { display:flex; gap:8px; margin-top:10px; }
+  .comment .bubble { background:#f3f2ef; border-radius:8px; padding:8px 12px; }
+  .comment .cn { font-weight:600; font-size:13px; cursor:pointer; }
+  .comment .ct { font-size:14px; }
+
+  /* right rail */
+  .rail h4 { font-size:16px; padding:12px 16px 6px; }
+  .pymk { display:flex; gap:10px; padding:10px 16px; align-items:center; }
+  .pymk .meta { flex:1; min-width:0; }
+  .pymk .nn { font-weight:600; font-size:14px; cursor:pointer; }
+  .pymk .hh { color:var(--muted); font-size:12px; }
+  .connbtn { border:1px solid var(--blue); color:var(--blue); background:none; padding:5px 14px; border-radius:999px; font-weight:600; font-size:13px; }
+  .connbtn.on { border-color:#00000059; color:var(--muted); }
+
+  /* profile page */
+  .ppage .banner { height:130px; background:linear-gradient(120deg,#0a66c2,#4b9bd9); border-radius:10px 10px 0 0; }
+  .ppage .pb { padding:0 24px 20px; }
+  .ppage .pavatar { margin-top:-56px; }
+  .ppage .pname { font-size:24px; font-weight:700; margin-top:8px; }
+  .ppage .phl { font-size:16px; margin-top:2px; }
+  .ppage .pmeta { color:var(--muted); font-size:14px; margin-top:6px; }
+  .ppage .pact { margin-top:14px; }
+  .connect-lg { background:var(--blue); color:#fff; border:none; padding:8px 20px; border-radius:999px; font-weight:600; }
+  .connect-lg.on { background:none; border:1px solid #00000059; color:var(--muted); }
+  .sectitle { font-weight:600; font-size:20px; padding:16px 16px 4px; }
+  .empty { color:var(--muted); padding:24px 16px; }
+  .backbtn { background:none; border:1px solid #00000059; padding:6px 14px; border-radius:999px; font-weight:600; margin-bottom:12px; cursor:pointer; }
+  .admincard { padding:12px 16px; background:#fff9f0; }
+
+  /* companies */
+  .clogo { border-radius:12px; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; overflow:hidden; flex-shrink:0; }
+  .pagetag { font-size:10px; font-weight:700; color:var(--muted); border:1px solid var(--line); border-radius:3px; padding:0 4px; margin-left:4px; vertical-align:middle; }
+  .feedtabs { display:flex; gap:4px; padding:8px 8px 0; }
+  .feedtabs button { flex:1; background:none; border:none; padding:10px; font-weight:600; color:var(--muted); border-bottom:2px solid transparent; font-size:14px; }
+  .feedtabs button.on { color:var(--blue); border-bottom-color:var(--blue); }
+  .codir { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .cotile { display:flex; gap:12px; padding:14px; align-items:flex-start; }
+  .cotile .meta { flex:1; min-width:0; }
+  .cotile .cn { font-weight:700; font-size:15px; cursor:pointer; }
+  .cotile .cin { color:var(--muted); font-size:12px; }
+  .cotile .ct { font-size:13px; margin:4px 0 8px; }
+  .cfollow { border:1px solid var(--blue); color:var(--blue); background:none; padding:5px 16px; border-radius:999px; font-weight:600; font-size:13px; }
+  .cfollow.on { border-color:#00000059; color:var(--muted); }
+  .cpage .cbanner { height:120px; background:linear-gradient(120deg,#0a66c2,#4b9bd9); border-radius:10px 10px 0 0; }
+  .cpage .cpb { padding:0 24px 20px; }
+  .cpage .clogo-lg { margin-top:-44px; border:4px solid #fff; }
+  .cpage .cname { font-size:24px; font-weight:700; margin-top:8px; }
+  .cpage .cindustry { color:var(--muted); font-size:15px; margin-top:2px; }
+  .cpage .cmeta { color:var(--muted); font-size:13px; margin-top:6px; }
+  .cpage .cabout { font-size:14px; line-height:1.5; margin-top:12px; white-space:pre-wrap; }
+  .cpage .cact { margin-top:14px; display:flex; gap:8px; }
+  .corail { padding:8px 16px 4px; }
+  .corail .co { display:flex; gap:10px; align-items:center; padding:8px 0; }
+  .corail .co .meta { flex:1; min-width:0; }
+  .corail .co .nn { font-weight:600; font-size:14px; cursor:pointer; }
+  .corail .co .hh { color:var(--muted); font-size:12px; }
+
+  @media (max-width:960px){ .codir{grid-template-columns:1fr;} }
+
+  @media (max-width:960px){ .wrap{grid-template-columns:1fr;} .left,.rail{display:none;} }
+</style>
+</head>
+<body>
+  <div id="auth">
+    <div class="brand">Link<span>Up</span></div>
+    <div class="tag">Welcome to your professional community</div>
+    <div class="authcard">
+      <h2 id="authTitle">Sign in</h2>
+      <div class="err" id="authErr"></div>
+      <div id="regName" style="display:none"><label>Full name</label><input id="fDisplay" placeholder="First Last"></div>
+      <div id="regHead" style="display:none"><label>Headline</label><input id="fHead" placeholder="e.g. Product Manager at Acme"></div>
+      <label>Username</label><input id="fUser" autocomplete="off" placeholder="username">
+      <label>Password</label><input id="fPass" type="password" placeholder="Password">
+      <button class="bigbtn" id="authBtn">Sign in</button>
+      <div class="authswitch" id="switchRow">New here? <a id="switchLink">Join now</a></div>
+      <div class="hint">Demo: <b>jordan-price</b> / <b>password</b></div>
+    </div>
+  </div>
+
+  <div id="app">
+    <header><div class="hinner">
+      <div class="logo">Link<span>Up</span></div>
+      <div class="hsearch"><input id="search" placeholder="Search"></div>
+      <div class="hspacer"></div>
+      <div class="hnav">
+        <div class="hitem" id="navHome"><span class="ic">🏠</span>Home</div>
+        <div class="hitem" id="navCos"><span class="ic">🏢</span>Companies</div>
+        <div class="hitem" id="navNet"><span class="ic">👥</span>Network</div>
+        <div class="hitem" id="navMe"><span class="ic">◎</span>Me</div>
+        <div class="hitem" id="navOut"><span class="ic">⏻</span>Sign out</div>
+      </div>
+    </div></header>
+    <div class="wrap">
+      <div class="left" id="left"></div>
+      <div id="main"></div>
+      <div class="rail">
+        <div id="searchResults"></div>
+        <div class="card" id="coSuggestCard"><h4>Companies to follow</h4><div class="corail" id="coSuggest"></div></div>
+        <div class="card" id="pymkCard"><h4>People you may know</h4><div id="pymk"></div></div>
+      </div>
+    </div>
+  </div>
+
+<script src="common.js"></script>
+<script>
+window.PLATFORM = "linkup";
+const state = { me:null, mode:"login", regOpen:true, openComments:{}, feedMode:"companies" };
+const $ = s => document.querySelector(s);
+
+function renderAuthMode(){
+  const login = state.mode==="login";
+  $("#authTitle").textContent = login ? "Sign in" : "Join LinkUp";
+  $("#authBtn").textContent = login ? "Sign in" : "Agree & Join";
+  $("#regName").style.display = login ? "none":"block";
+  $("#regHead").style.display = login ? "none":"block";
+  $("#switchRow").innerHTML = login ? `New here? <a id="switchLink">Join now</a>` : `Already on LinkUp? <a id="switchLink">Sign in</a>`;
+  $("#switchLink").onclick = () => { state.mode = login?"signup":"login"; $("#authErr").textContent=""; renderAuthMode(); };
+  if(!state.regOpen && login) $("#switchRow").innerHTML = `<span style="color:var(--muted)">Registration is closed.</span>`;
+}
+$("#authBtn").onclick = async () => {
+  $("#authErr").textContent="";
+  const u=$("#fUser").value.trim(), p=$("#fPass").value;
+  try {
+    state.me = state.mode==="login" ? await API.login(u,p)
+      : await API.register({username:u, password:p, display_name:$("#fDisplay").value.trim(), headline:$("#fHead").value.trim()});
+    enterApp();
+  } catch(e){ $("#authErr").textContent = e.message; }
+};
+["fUser","fPass","fDisplay","fHead"].forEach(id=>{ const el=$("#"+id); el&&el.addEventListener("keydown",e=>{if(e.key==="Enter")$("#authBtn").click();}); });
+
+function avatar(name,color,size,image){ const s=size||48;
+  const inner = image ? `<img src="${H.esc(image)}" alt="" style="width:100%;height:100%;object-fit:cover">` : H.initials(name);
+  return `<div class="avatar" style="width:${s}px;height:${s}px;background:${color||'#0a66c2'};font-size:${Math.round(s/2.4)}px;overflow:hidden">${inner}</div>`; }
+
+function clogo(name,color,size,image){ const s=size||48;
+  const inner = image ? `<img src="${H.esc(image)}" alt="" style="width:100%;height:100%;object-fit:cover">` : H.initials(name);
+  return `<div class="clogo" style="width:${s}px;height:${s}px;background:${color||'#0a66c2'};font-size:${Math.round(s/2.4)}px">${inner}</div>`; }
+
+// Company endpoints (LinkUp-only). Uses the same relative /api base as common.js.
+async function apiReq(method, path, body){
+  const opts={ method, headers:{}, credentials:"same-origin" };
+  if(body!==undefined){ opts.headers["Content-Type"]="application/json"; opts.body=JSON.stringify(body); }
+  const res=await fetch("api"+path, opts);
+  let d=null; try{ d=await res.json(); }catch(e){}
+  if(!res.ok) throw new Error((d&&d.error)||("request failed ("+res.status+")"));
+  return d;
+}
+const CO = {
+  list:        ()          => apiReq("GET","/companies"),
+  suggestions: ()          => apiReq("GET","/company-suggestions"),
+  get:         (slug)      => apiReq("GET","/company/"+encodeURIComponent(slug)),
+  follow:      (id)        => apiReq("POST","/company/"+id+"/follow"),
+  create:      (d)         => apiReq("POST","/company", d),
+  update:      (id,d)      => apiReq("POST","/company/"+id, d),
+  post:        (id,c,img)  => apiReq("POST","/company/"+id+"/post", {content:c, image:img}),
+};
+
+async function enterApp(){
+  $("#auth").style.display="none"; $("#app").style.display="block";
+  $("#navHome").onclick = showHome;
+  $("#navCos").onclick = showCompanies;
+  $("#navMe").onclick = () => showProfile(state.me.username);
+  $("#navNet").onclick = () => showProfile(state.me.username);
+  $("#navOut").onclick = async () => { await API.logout(); location.reload(); };
+  $("#search").addEventListener("input", debounce(doSearch,250));
+  renderLeft(); loadPYMK(); loadCompanySuggestions(); showHome();
+}
+
+function renderLeft(){
+  const admin = state.me.is_admin ? `
+    <div class="card admincard" style="margin-top:8px">
+      <div style="font-weight:600;margin-bottom:6px">Admin controls</div>
+      <label style="display:flex;gap:8px;font-size:13px;font-weight:600">
+        <input type="checkbox" id="regToggle" ${state.regOpen?"checked":""}> Allow new sign-ups</label>
+    </div>` : "";
+  $("#left").innerHTML = `
+    <div class="card lp">
+      <div class="banner"></div>
+      <div class="body">${avatar(state.me.display_name, state.me.avatar_color,72, state.me.avatar)}
+        <div class="name" id="lpName">${H.esc(state.me.display_name)}</div>
+        <div class="headline">${H.esc(state.me.headline||"")}</div>
+        <div class="stats">
+          <div><span>Connections</span><b>${state.me.followers}</b></div>
+          <div><span>Posts</span><b>${state.me.post_count}</b></div>
+        </div>
+      </div>
+    </div>
+    <div class="card navcard">
+      <div class="n" id="lnHome">🏠 Home</div>
+      <div class="n" id="lnCos">🏢 Discover companies</div>
+      <div class="n" id="lnCreate">＋ Create a page</div>
+      <div class="n" id="lnMe">◎ View profile</div>
+      <div class="n" id="lnNet">👥 My network</div>
+    </div>${admin}`;
+  $("#lpName").onclick = $("#lnMe").onclick = $("#lnNet").onclick = () => showProfile(state.me.username);
+  $("#lnHome").onclick = showHome;
+  $("#lnCos").onclick = showCompanies;
+  $("#lnCreate").onclick = showCreateCompany;
+  if(state.me.is_admin) $("#regToggle").onchange = async e=>{ await API.setRegistration(e.target.checked); state.regOpen=e.target.checked; };
+}
+
+async function showHome(){
+  let companies = [];
+  try { companies = await CO.list(); } catch(e) { companies = []; }
+  const owned = companies.filter(c=>c.is_owner);
+  const manager = owned.length ? `
+    <div class="card composer">
+      <div style="font-weight:600;margin-bottom:8px">📣 Post an update as a page you manage</div>
+      <select id="asPage" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:6px;margin-bottom:8px;font-size:14px;background:#fff">
+        ${owned.map(c=>`<option value="${c.id}">${H.esc(c.name)}</option>`).join("")}</select>
+      <textarea id="composeBox" rows="3" placeholder="Share company news, a job opening or an announcement..."></textarea>
+      <div id="composeMedia" style="margin:8px 0"></div>
+      <div class="actions"><span id="lnCreate2" style="cursor:pointer;color:var(--blue);font-weight:600;font-size:14px">＋ New page</span>
+        <button class="postbtn" id="postBtn" disabled>Post as page</button></div>
+    </div>`
+  : `
+    <div class="card composer">
+      <div class="row">${avatar(state.me.display_name, state.me.avatar_color,48, state.me.avatar)}
+        <button class="fake" id="composeOpen2">Share an update</button></div>
+      <div id="composeArea2" style="display:none;margin-top:8px">
+        <textarea id="pBox" rows="3" placeholder="What do you want to talk about?"></textarea>
+        <div id="pMedia" style="margin:8px 0"></div>
+        <div class="actions"><button class="postbtn" id="pBtn" disabled>Post</button></div>
+      </div>
+      <div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px;text-align:center">
+        <span style="color:var(--muted);font-size:13px">Represent an organisation? </span>
+        <span id="createPage" style="cursor:pointer;color:var(--blue);font-weight:600;font-size:14px">＋ Create a company page</span>
+      </div>
+    </div>`;
+  $("#main").innerHTML = manager + `
+    <div class="card" style="margin-bottom:8px"><div class="feedtabs">
+      <button id="tabCos" class="${state.feedMode==='companies'?'on':''}">🏢 Company updates</button>
+      <button id="tabNet" class="${state.feedMode==='network'?'on':''}">👥 From your network</button>
+    </div></div>
+    <div id="netcompose"></div>
+    <div id="feed"></div>`;
+  if (owned.length){
+    const box=$("#composeBox"), btn=$("#postBtn");
+    const picker = H.mediaPicker($("#composeMedia"), () => updateBtn());
+    function updateBtn(){ btn.disabled = box.value.trim().length===0 && !picker.file(); }
+    box.addEventListener("input", updateBtn);
+    $("#lnCreate2").onclick = showCreateCompany;
+    btn.onclick = async ()=>{
+      const cid = $("#asPage").value, f = picker.file();
+      btn.disabled = true;
+      try { let image=null; if(f){ image=(await API.upload(f)).url; } await CO.post(cid, box.value.trim(), image); }
+      catch(e){ alert(e.message); updateBtn(); return; }
+      state.feedMode="companies"; showHome();
+    };
+  } else {
+    $("#createPage").onclick = showCreateCompany;
+    const box=$("#pBox"), btn=$("#pBtn");
+    $("#composeOpen2").onclick = ()=>{ $("#composeOpen2").parentElement.style.display="none"; $("#composeArea2").style.display="block"; box.focus(); };
+    const picker = H.mediaPicker($("#pMedia"), () => updateP());
+    function updateP(){ btn.disabled = box.value.trim().length===0 && !picker.file(); }
+    box.addEventListener("input", updateP);
+    btn.onclick = async ()=>{
+      const f=picker.file(); btn.disabled=true;
+      try { let image=null; if(f){ image=(await API.upload(f)).url; } await API.post(box.value.trim(), image); }
+      catch(e){ alert(e.message); updateP(); return; }
+      showHome();
+    };
+  }
+  $("#tabCos").onclick = ()=>setFeedMode("companies");
+  $("#tabNet").onclick = ()=>setFeedMode("network");
+  renderNetCompose();
+  loadFeed();
+}
+
+function setFeedMode(m){
+  state.feedMode = m;
+  const c=$("#tabCos"), n=$("#tabNet");
+  if(c&&n){ c.classList.toggle("on", m==="companies"); n.classList.toggle("on", m==="network"); }
+  renderNetCompose();
+  loadFeed();
+}
+
+// Personal posting lives under the Network tab so company updates stay the focus.
+function renderNetCompose(){
+  const m=$("#netcompose"); if(!m) return;
+  if(state.feedMode!=="network"){ m.innerHTML=""; return; }
+  m.innerHTML = `<div class="card composer">
+      <div class="row">${avatar(state.me.display_name, state.me.avatar_color,48, state.me.avatar)}
+        <button class="fake" id="composeOpen">Share a personal update</button></div>
+      <div id="composeArea" style="display:none;margin-top:8px">
+        <textarea id="composeBox2" rows="3" placeholder="What do you want to talk about?"></textarea>
+        <div id="composeMedia2" style="margin:8px 0"></div>
+        <div class="actions"><button class="postbtn" id="postBtn2" disabled>Post</button></div>
+      </div></div>`;
+  $("#composeOpen").onclick = ()=>{ $("#composeOpen").parentElement.style.display="none"; $("#composeArea").style.display="block"; $("#composeBox2").focus(); };
+  const box=$("#composeBox2"), btn=$("#postBtn2");
+  const picker = H.mediaPicker($("#composeMedia2"), () => updateBtn());
+  function updateBtn(){ btn.disabled = box.value.trim().length===0 && !picker.file(); }
+  box.addEventListener("input", updateBtn);
+  btn.onclick = async ()=>{
+    const f = picker.file();
+    btn.disabled = true;
+    try { let image=null; if(f){ image=(await API.upload(f)).url; } await API.post(box.value.trim(), image); }
+    catch(e){ alert(e.message); updateBtn(); return; }
+    showHome();
+  };
+}
+
+async function loadFeed(){
+  const scope = state.feedMode==="network" ? "all" : "companies";
+  const posts = await API.feed(scope);
+  const feed=$("#feed"); if(!feed) return;
+  feed.innerHTML = posts.length ? posts.map(postCard).join("")
+    : `<div class="card"><div class="empty">${state.feedMode==="companies"
+        ? "No company updates yet. Follow some pages to see their posts here."
+        : "No posts yet."}</div></div>`;
+  posts.forEach(wirePost);
+}
+
+function postCard(p){
+  const open = state.openComments[p.id];
+  return `<div class="card post" data-id="${p.id}">
+    <div class="head">${p.author.is_company ? clogo(p.author.display_name, p.author.avatar_color,48, p.author.avatar) : avatar(p.author.display_name, p.author.avatar_color,48, p.author.avatar)}
+      <div style="flex:1;min-width:0">
+        <div class="name" ${p.author.is_company?`data-company="${p.author.slug}"`:`data-user="${p.author.username}"`}>${H.esc(p.author.display_name)}${H.tick(p.author.verified)}${p.author.is_company?'<span class="pagetag">Page</span>':''}</div>
+        <div class="hl">${H.esc(p.author.headline||"")}</div>
+        <div class="time">${H.timeAgo(p.created_at)} · 🌐</div></div></div>
+    <div class="content">${H.rich(p.content)}</div>
+    ${H.imgHTML(p.image)}
+    <div class="metrics"><span>👍 ${p.likes||0}</span><span>${p.replies||0} comments</span></div>
+    <div class="bar">
+      <button class="like ${p.liked?'on':''}" data-act="like">👍 Like</button>
+      <button data-act="comment">💬 Comment</button>
+      <button>↪ Repost</button>
+    </div>
+    <div class="cbox" data-comments style="display:${open?'block':'none'}"></div>
+  </div>`;
+}
+
+function wirePost(p){
+  const el=$(`.post[data-id="${p.id}"]`); if(!el) return;
+  const nameEl = el.querySelector("[data-user],[data-company]");
+  if(nameEl) nameEl.onclick = e=>{ const t=e.currentTarget;
+    if(t.dataset.company) showCompany(t.dataset.company); else showProfile(t.dataset.user); };
+  el.querySelector('[data-act="like"]').onclick = async e=>{ const r=await API.like(p.id);
+    e.currentTarget.classList.toggle("on", r.liked); el.querySelector(".metrics").children[0].textContent = "👍 "+r.likes; };
+  el.querySelector('[data-act="comment"]').onclick = ()=>toggleComments(p.id);
+  if(state.openComments[p.id]) renderComments(p.id);
+}
+async function toggleComments(id){
+  state.openComments[id] = !state.openComments[id];
+  const box=$(`.post[data-id="${id}"] [data-comments]`); box.style.display = state.openComments[id]?"block":"none";
+  if(state.openComments[id]) renderComments(id);
+}
+async function renderComments(id){
+  const data = await API.getPost(id);
+  const box=$(`.post[data-id="${id}"] [data-comments]`); if(!box) return;
+  box.innerHTML = `<div class="cadd">${avatar(state.me.display_name, state.me.avatar_color,36, state.me.avatar)}
+      <input placeholder="Add a comment..." data-cinput><span data-cmedia></span></div>`
+    + data.replies.map(c=>`<div class="comment">${avatar(c.author.display_name, c.author.avatar_color,36, c.author.avatar)}
+        <div class="bubble"><div class="cn" data-user="${c.author.username}">${H.esc(c.author.display_name)}</div>
+        <div class="ct">${H.rich(c.content)}</div>${H.imgHTML(c.image)}</div></div>`).join("");
+  box.querySelectorAll("[data-user]").forEach(u=> u.onclick=()=>showProfile(u.dataset.user));
+  const inp = box.querySelector("[data-cinput]");
+  const cpick = H.mediaPicker(box.querySelector("[data-cmedia]"));
+  inp.addEventListener("keydown", async e=>{ if(e.key==="Enter" && (inp.value.trim() || cpick.file())){
+    const f = cpick.file();
+    try { let image=null; if(f){ image=(await API.upload(f)).url; } await API.reply(id, inp.value.trim(), image); }
+    catch(err){ alert(err.message); return; }
+    const d=await API.getPost(id);
+    $(`.post[data-id="${id}"] .metrics`).children[1].textContent = d.replies.length+" comments"; renderComments(id); }});
+}
+
+async function showProfile(username){
+  const data = await API.user(username); const u=data.user; const isMe=u.id===state.me.id;
+  $("#main").innerHTML = `
+    <button class="backbtn" id="back">← Back</button>
+    <div class="card ppage">
+      <div class="banner"></div>
+      <div class="pb">
+        <div class="pavatar"><div class="avatar-wrap"${isMe?' id="avatarWrap" style="cursor:pointer" title="Change profile photo"':''}>${avatar(u.display_name, u.avatar_color,112, u.avatar)}${isMe?'<span class="avatar-cam">📷</span>':''}</div></div>
+        <div class="pname">${H.esc(u.display_name)}${H.tick(u.verified)}</div>
+        <div class="phl">${H.esc(u.headline||"")}</div>
+        <div class="pmeta">${u.company?H.esc(u.company)+" · ":""}${u.location?H.esc(u.location)+" · ":""}${u.followers} connections</div>
+        <div class="pact">
+          ${isMe ? `<button class="connect-lg on" id="editBtn">Edit profile</button>`
+                 : `<button class="connect-lg ${u.is_linked?'on':''}" id="connBtn">${u.is_linked?'✓ Connected':'+ Connect'}</button>`}
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:8px">
+      <div class="sectitle">Activity</div>
+      <div id="feed" style="padding:0 8px 8px">${data.posts.length?data.posts.map(postCard).join(""):'<div class="empty">No activity yet.</div>'}</div>
+    </div>`;
+  $("#back").onclick = showHome;
+  data.posts.forEach(wirePost);
+  if(!isMe) $("#connBtn").onclick = async e=>{ const r=await API.follow(username);
+    e.target.textContent = r.linked?"✓ Connected":"+ Connect"; e.target.classList.toggle("on", r.linked); };
+  if(isMe) $("#editBtn").onclick = async ()=>{
+    const head = prompt("Headline:", state.me.headline||""); if(head===null) return;
+    const comp = prompt("Company:", state.me.company||""); if(comp===null) return;
+    const loc = prompt("Location:", state.me.location||""); if(loc===null) return;
+    state.me = await API.updateMe({headline:head, company:comp, location:loc}); renderLeft(); showProfile(state.me.username);
+  };
+  if(isMe) $("#avatarWrap").onclick = ()=> H.chooseImage(async f=>{
+    try { const up = await API.upload(f); state.me = await API.updateMe({avatar: up.url}); renderLeft(); showProfile(username); }
+    catch(e){ alert(e.message); }
+  });
+}
+
+function debounce(fn,ms){ let t; return (...a)=>{clearTimeout(t); t=setTimeout(()=>fn(...a),ms);}; }
+async function doSearch(e){
+  const q=e.target.value.trim(); const box=$("#searchResults");
+  if(!q){ box.innerHTML=""; $("#pymkCard").style.display="block"; return; }
+  $("#pymkCard").style.display="none";
+  const users = await API.search(q);
+  box.innerHTML = `<div class="card"><h4>Results</h4>${users.map(pymkHTML).join("")||'<div class="pymk">No results</div>'}</div>`;
+  wirePYMK(box);
+}
+async function loadPYMK(){
+  const users = await API.suggestions();
+  $("#pymk").innerHTML = users.map(pymkHTML).join("") || '<div class="pymk">Nobody new</div>';
+  wirePYMK($("#pymk"));
+}
+function pymkHTML(u){
+  return `<div class="pymk" data-user="${u.username}">${avatar(u.display_name, u.avatar_color,48, u.avatar)}
+    <div class="meta"><div class="nn">${H.esc(u.display_name)}${H.tick(u.verified)}</div><div class="hh">${H.esc(u.headline||"")}</div></div>
+    ${u.id!==state.me.id?`<button class="connbtn ${u.is_linked?'on':''}" data-conn="${u.username}">${u.is_linked?'✓':'Connect'}</button>`:''}</div>`;
+}
+function wirePYMK(root){
+  root.querySelectorAll(".pymk").forEach(el=> el.addEventListener("click", ev=>{ if(ev.target.dataset.conn) return; showProfile(el.dataset.user); }));
+  root.querySelectorAll("[data-conn]").forEach(b=> b.onclick = async ev=>{ ev.stopPropagation();
+    const r=await API.follow(b.dataset.conn); b.textContent=r.linked?"✓":"Connect"; b.classList.toggle("on", r.linked); });
+}
+
+async function loadCompanySuggestions(){
+  const box=$("#coSuggest"); if(!box) return;
+  let cos=[]; try{ cos=await CO.suggestions(); }catch(e){ box.parentElement.style.display="none"; return; }
+  if(!cos.length){ box.innerHTML='<div class="co"><div class="meta"><div class="hh">Nothing new right now</div></div></div>'; return; }
+  box.innerHTML = cos.map(coRailHTML).join("");
+  wireCoRail(box);
+}
+function coRailHTML(c){
+  return `<div class="co" data-slug="${c.slug}">${clogo(c.name,'#0a66c2',44,c.logo)}
+    <div class="meta"><div class="nn">${H.esc(c.name)}</div><div class="hh">${H.esc(c.industry||"")}</div></div>
+    <button class="cfollow ${c.is_following?'on':''}" data-follow="${c.id}">${c.is_following?'Following':'+ Follow'}</button></div>`;
+}
+function wireCoRail(root){
+  root.querySelectorAll(".co").forEach(el=> el.addEventListener("click", ev=>{ if(ev.target.dataset.follow) return; if(el.dataset.slug) showCompany(el.dataset.slug); }));
+  root.querySelectorAll("[data-follow]").forEach(b=> b.onclick = async ev=>{ ev.stopPropagation();
+    const r=await CO.follow(b.dataset.follow); b.textContent=r.following?"Following":"+ Follow"; b.classList.toggle("on", r.following); });
+}
+
+async function showCompanies(){
+  const cos = await CO.list();
+  $("#main").innerHTML = `
+    <div class="card" style="padding:16px 16px 10px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h2 style="font-size:20px">Companies on LinkUp</h2>
+        <button class="connect-lg" id="createBtn">＋ Create a page</button></div>
+      <div style="color:var(--muted);font-size:13px;margin-top:4px">Follow pages to see their updates in your feed.</div>
+    </div>
+    <div class="card" style="padding:14px;margin-top:8px"><div class="codir" id="codir">
+      ${cos.length?cos.map(coTileHTML).join(""):'<div class="empty">No company pages yet.</div>'}
+    </div></div>`;
+  $("#createBtn").onclick = ()=>showCreateCompany();
+  wireCoTiles($("#codir"));
+}
+function coTileHTML(c){
+  return `<div class="cotile card" data-slug="${c.slug}" style="border:1px solid var(--line)">${clogo(c.name,'#0a66c2',56,c.logo)}
+    <div class="meta"><div class="cn">${H.esc(c.name)}</div>
+      <div class="cin">${H.esc(c.industry||"")} · ${c.followers} follower${c.followers===1?'':'s'}</div>
+      <div class="ct">${H.esc(c.tagline||"")}</div>
+      <button class="cfollow ${c.is_following?'on':''}" data-follow="${c.id}">${c.is_following?'✓ Following':'+ Follow'}</button>
+    </div></div>`;
+}
+function wireCoTiles(root){
+  root.querySelectorAll(".cotile").forEach(el=> el.addEventListener("click", ev=>{ if(ev.target.dataset.follow) return; showCompany(el.dataset.slug); }));
+  root.querySelectorAll("[data-follow]").forEach(b=> b.onclick = async ev=>{ ev.stopPropagation();
+    const r=await CO.follow(b.dataset.follow); b.textContent=r.following?"✓ Following":"+ Follow"; b.classList.toggle("on", r.following); });
+}
+
+async function showCompany(slug){
+  const data = await CO.get(slug); const c=data.company;
+  const ownerComposer = c.is_owner ? `
+    <div class="card composer" style="margin-top:8px">
+      <div style="font-weight:600;margin-bottom:6px">Post as ${H.esc(c.name)}</div>
+      <textarea id="coBox" rows="3" placeholder="Share an update from your page..."></textarea>
+      <div id="coMedia" style="margin:8px 0"></div>
+      <div class="actions"><button class="postbtn" id="coPost" disabled>Post</button></div>
+    </div>` : "";
+  $("#main").innerHTML = `
+    <button class="backbtn" id="back">← Back</button>
+    <div class="card cpage">
+      <div class="cbanner"></div>
+      <div class="cpb">
+        <div class="clogo-lg">${clogo(c.name,'#0a66c2',88,c.logo)}</div>
+        <div class="cname">${H.esc(c.name)}</div>
+        <div class="cindustry">${H.esc(c.industry||"")}${c.tagline?" · "+H.esc(c.tagline):""}</div>
+        <div class="cmeta">${c.location?H.esc(c.location)+" · ":""}${c.followers} follower${c.followers===1?'':'s'}${c.website?" · "+H.esc(c.website):""}</div>
+        <div class="cabout">${H.esc(c.about||"")}</div>
+        <div class="cact">
+          <button class="connect-lg ${c.is_following?'on':''}" id="cfollowBtn">${c.is_following?'✓ Following':'+ Follow'}</button>
+          ${c.is_owner?`<button class="connect-lg on" id="ceditBtn">Edit page</button>`:""}
+        </div>
+      </div>
+    </div>
+    ${ownerComposer}
+    <div class="card" style="margin-top:8px">
+      <div class="sectitle">Page posts</div>
+      <div id="feed" style="padding:0 8px 8px">${data.posts.length?data.posts.map(postCard).join(""):'<div class="empty">No posts yet.</div>'}</div>
+    </div>`;
+  $("#back").onclick = showHome;
+  data.posts.forEach(wirePost);
+  $("#cfollowBtn").onclick = async e=>{ const r=await CO.follow(c.id);
+    e.target.textContent = r.following?"✓ Following":"+ Follow"; e.target.classList.toggle("on", r.following); loadCompanySuggestions(); };
+  if(c.is_owner){
+    $("#ceditBtn").onclick = ()=>showCreateCompany(c);
+    const box=$("#coBox"), btn=$("#coPost");
+    const picker=H.mediaPicker($("#coMedia"), ()=>{ btn.disabled = box.value.trim().length===0 && !picker.file(); });
+    box.addEventListener("input", ()=>{ btn.disabled = box.value.trim().length===0 && !picker.file(); });
+    btn.onclick = async ()=>{ const f=picker.file(); btn.disabled=true;
+      try{ let img=null; if(f){ img=(await API.upload(f)).url; } await CO.post(c.id, box.value.trim(), img); }
+      catch(e){ alert(e.message); return; }
+      showCompany(slug);
+    };
+  }
+}
+
+function showCreateCompany(existing){
+  const c = existing || { id:null, slug:null, name:"", industry:"", tagline:"", about:"", location:"", website:"", logo:null };
+  const inputStyle = "width:100%;padding:10px;margin:4px 0 10px;border:1px solid #00000059;border-radius:6px;font-family:inherit";
+  $("#main").innerHTML = `
+    <button class="backbtn" id="back">← Back</button>
+    <div class="card" style="padding:20px 22px">
+      <h2 style="font-size:20px;margin-bottom:12px">${c.id?"Edit page":"Create a company page"}</h2>
+      <div id="logomount" style="margin-bottom:12px"></div>
+      <label style="font-size:13px;font-weight:600">Company name</label>
+      <input id="cf_name" value="${H.esc(c.name)}" style="${inputStyle}">
+      <label style="font-size:13px;font-weight:600">Industry</label>
+      <input id="cf_industry" value="${H.esc(c.industry)}" placeholder="e.g. Software Development" style="${inputStyle}">
+      <label style="font-size:13px;font-weight:600">Tagline</label>
+      <input id="cf_tagline" value="${H.esc(c.tagline)}" placeholder="A short line about the company" style="${inputStyle}">
+      <label style="font-size:13px;font-weight:600">About</label>
+      <textarea id="cf_about" rows="4" style="${inputStyle}">${H.esc(c.about)}</textarea>
+      <div style="display:flex;gap:10px">
+        <div style="flex:1"><label style="font-size:13px;font-weight:600">Location</label>
+          <input id="cf_location" value="${H.esc(c.location)}" style="${inputStyle}"></div>
+        <div style="flex:1"><label style="font-size:13px;font-weight:600">Website</label>
+          <input id="cf_website" value="${H.esc(c.website)}" style="${inputStyle}"></div>
+      </div>
+      <div style="display:flex;gap:12px;align-items:center;margin-top:8px">
+        <button class="postbtn" id="cf_save">${c.id?"Save changes":"Create page"}</button>
+        <span class="err" id="cf_err"></span>
+      </div>
+    </div>`;
+  $("#back").onclick = c.id ? (()=>showCompany(c.slug)) : showCompanies;
+  const logoState={ logo:c.logo };
+  const lm=$("#logomount");
+  function drawLogo(){
+    const nm = ($("#cf_name") && $("#cf_name").value) || c.name || "Co";
+    lm.innerHTML = `<div style="display:flex;gap:12px;align-items:center">${clogo(nm,'#0a66c2',64,logoState.logo)}
+      <button class="connect-lg on" id="logopick" type="button">${logoState.logo?"Change logo":"Upload logo"}</button>
+      ${logoState.logo?'<button id="logox" type="button" style="border:none;background:none;color:#b24020;cursor:pointer;font-weight:600">Remove</button>':''}</div>`;
+    $("#logopick").onclick = ()=> H.chooseImage(async f=>{ try{ logoState.logo=(await API.upload(f)).url; drawLogo(); }catch(e){ alert(e.message);} });
+    if($("#logox")) $("#logox").onclick = ()=>{ logoState.logo=null; drawLogo(); };
+  }
+  drawLogo();
+  $("#cf_save").onclick = async ()=>{
+    const payload={ name:$("#cf_name").value.trim(), industry:$("#cf_industry").value.trim(),
+      tagline:$("#cf_tagline").value.trim(), about:$("#cf_about").value.trim(),
+      location:$("#cf_location").value.trim(), website:$("#cf_website").value.trim(), logo:logoState.logo };
+    try { const saved = c.id ? await CO.update(c.id, payload) : await CO.create(payload);
+      loadCompanySuggestions(); showCompany(saved.slug);
+    } catch(e){ $("#cf_err").textContent = e.message; }
+  };
+}
+
+(async function(){
+  try { const cfg = await API.config(); state.regOpen=cfg.registration_open;
+    if(cfg.me){ state.me=cfg.me; enterApp(); } else renderAuthMode();
+  } catch(e){ renderAuthMode(); }
+})();
+</script>
+</body>
+</html>

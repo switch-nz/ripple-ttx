@@ -1,0 +1,7 @@
+PLC-NB-03 change log (exported from engineering software)
+---------------------------------------------------------
+2026-10-10 14:02  svc_kestrel   Firmware check, no change
+2026-10-21 08:41  (unknown)     Write holding register 40112 = 460   (CL2 dose setpoint x100)
+2026-10-21 08:41  (unknown)     Write coil 00021 = 0                  (CL2 auto mode)
+2026-10-21 08:47  mtawhiri       Write holding register 40112 = 180
+2026-10-21 08:47  mtawhiri       Write coil 00021 = 1

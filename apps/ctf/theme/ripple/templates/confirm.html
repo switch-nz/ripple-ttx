@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% import "macros/ripple.html" as r with context %}
+
+{% block body_class %}r-page-auth{% endblock %}
+
+{% block content %}
+  {% if request.args.get('flow') == "init" %}
+    {% set lede = _("Send a confirmation email, then open the link inside it to confirm your account.") %}
+  {% else %}
+    {% set lede = _("We've sent a confirmation email. Open the link inside it to confirm your account.") %}
+  {% endif %}
+  {% call r.auth_shell(_("Confirm your email"), lede) %}
+    {% include "components/errors.html" %}
+    <p class="r-auth__note">{% trans %}If the email doesn’t arrive, check your spam folder or ask the facilitator to verify your account.{% endtrans %}</p>
+    {% with form = Forms.auth.ConfirmForm() %}
+      <form method="POST" action="{{ url_for('auth.confirm') }}" class="r-auth__fields">
+        {{ form.submit(class="btn btn-primary w-100 r-auth__submit", value=_("Send confirmation email")) }}
+        {{ form.nonce() }}
+      </form>
+    {% endwith %}
+    <p class="r-auth__switch"><a href="{{ url_for('views.settings') }}">{% trans %}Change email address{% endtrans %}</a></p>
+  {% endcall %}
+{% endblock %}

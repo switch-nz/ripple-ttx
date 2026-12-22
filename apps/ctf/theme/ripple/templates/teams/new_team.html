@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% import "macros/ripple.html" as r with context %}
+
+{% block body_class %}r-page-form{% endblock %}
+
+{% block content %}
+  <header class="r-page-header">
+    {{ r.rings("r-page-header__rings") }}
+    <div class="container">
+      <div class="r-page-header__inner">
+        <div class="r-page-header__text">
+          <h1>{% trans %}Create Team{% endtrans %}</h1>
+        </div>
+      </div>
+    </div>
+  </header>
+  <div class="container">
+    <div class="row">
+      <div class="col-md-6 offset-md-3">
+        <div class="r-panel r-form-panel">
+        {% include "components/errors.html" %}
+
+        {% with form = Forms.teams.TeamRegisterForm() %}
+          {% from "macros/forms.html" import render_extra_fields %}
+          <form method="POST">
+            <div class="mb-3">
+              <b>{{ form.name.label(class="form-label") }}</b>
+              {{ form.name(class="form-control") }}
+            </div>
+            <div class="mb-3">
+              <b>{{ form.password.label(class="form-label") }}</b>
+              {{ form.password(class="form-control") }}
+            </div>
+
+            {{ render_extra_fields(form.extra) }}
+
+            <div class="row ">
+              <div class="col-md-12">
+                <p>After creating your team, share the team name and password with your teammates so they can join your
+                  team.</p>
+                {{ form.submit(class="btn btn-primary w-100 mt-2") }}
+              </div>
+            </div>
+            {{ form.nonce() }}
+          </form>
+        {% endwith %}
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

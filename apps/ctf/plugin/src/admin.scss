@@ -1,0 +1,104 @@
+// RIPPLE skin for the CTFd admin panel.
+// CTFd's admin panel is built on Bootstrap 4.3, so this rebuilds that Bootstrap
+// with RIPPLE's palette, adds back CTFd's own admin rules, then lays the
+// RIPPLE shell (sidebar + top bar) and component polish on top.
+
+@import "tokens";
+
+// ---------------------------------------------------------------- bootstrap 4
+$primary: $tide;
+$secondary: $muted;
+$success: $kelp;
+$info: #3d8fd1;
+$warning: $buoy;
+$danger: $flare;
+$light: $paper;
+$dark: $ink;
+
+
+$body-bg: $paper;
+$body-color: $text;
+$link-color: $tide;
+$link-hover-color: $tide-deep;
+$link-hover-decoration: none;
+$border-color: $line;
+
+$font-size-base: 0.94rem;
+$headings-font-weight: 800;
+$headings-color: $ink;
+$font-weight-bold: 750;
+
+$border-radius: 0.7rem;
+$border-radius-sm: 0.55rem;
+$border-radius-lg: 1rem;
+$input-border-color: $line-strong;
+$input-focus-border-color: $tide;
+$input-btn-focus-color: rgba($tide, 0.2);
+$input-btn-focus-width: 0.2rem;
+$input-padding-y: 0.5rem;
+$input-padding-x: 0.8rem;
+$input-height: calc(1.5em + 1rem + 2px);
+$custom-select-padding-y: 0.5rem;
+$custom-select-height: $input-height;
+$btn-font-weight: 700;
+$card-border-color: $line;
+$card-cap-bg: $panel-2;
+$table-border-color: $line;
+$table-accent-bg: $panel-2;
+$table-hover-bg: $tide-soft;
+$table-dark-bg: $ink;
+$table-head-color: $muted;
+$modal-content-border-width: 0;
+$modal-content-border-radius: 1.1rem;
+$modal-backdrop-bg: #0b1424;
+$modal-backdrop-opacity: 0.55;
+$modal-header-border-color: $line;
+$modal-footer-border-color: $line;
+$dropdown-border-color: $line;
+$dropdown-link-hover-bg: $tide-soft;
+$dropdown-link-hover-color: $tide-deep;
+$dropdown-link-active-bg: $tide;
+$nav-pills-link-active-bg: $tide;
+$nav-tabs-border-color: $line;
+$nav-tabs-link-active-border-color: $line $line #fff;
+$badge-font-weight: 700;
+$badge-pill-padding-x: 0.65em;
+$pagination-border-color: $line;
+$pagination-hover-bg: $tide-soft;
+$pagination-active-bg: $tide;
+$pagination-active-border-color: $tide;
+$progress-bg: $foam;
+$progress-bar-bg: $tide;
+$list-group-border-color: $line;
+$list-group-hover-bg: $tide-soft;
+$list-group-active-bg: $tide;
+$list-group-active-border-color: $tide;
+$custom-control-indicator-checked-bg: $tide;
+$custom-control-indicator-checked-border-color: $tide;
+$enable-shadows: false;
+
+@import "bootstrap/scss/bootstrap";
+
+// ---------------------------------------------------------------- CTFd admin includes
+@import "ctfd-includes/award-icons";
+@import "ctfd-includes/flag-icons";
+@import "ctfd-includes/opacity";
+@import "ctfd-includes/min-height";
+
+// ---------------------------------------------------------------- fonts (bundled; the platform is offline)
+@font-face {
+  font-family: "Manrope Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url("../fonts/manrope-latin-wght-normal.woff2") format("woff2-variations");
+}
+@font-face {
+  font-family: "JetBrains Mono Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url("../fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2-variations");
+}
+
+@import "shell";

@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RIPPLE</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#020617;color:#f1f5f9;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer;border:none;outline:none}
+button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+textarea,input{font-family:inherit}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:#0f172a}
+::-webkit-scrollbar-thumb{background:#334155;border-radius:3px}
+
+#app{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:48px;background:#0c1222;border-bottom:1px solid #1e293b;flex-shrink:0;gap:12px}
+.topbar-left{display:flex;align-items:center;gap:12px}
+.topbar-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.wordmark{display:inline-flex;align-items:center;gap:7px;font-size:15px;font-weight:800;letter-spacing:.05em;color:#f1f5f9;white-space:nowrap}
+.wordmark svg{flex-shrink:0;display:block}
+.badge{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;background:#1e293b;padding:3px 8px;border-radius:4px;font-weight:600}
+
+.status-dot{display:flex;align-items:center;gap:6px;font-size:12px;color:#94a3b8}
+.dot{width:7px;height:7px;border-radius:50%;background:#ef4444;flex-shrink:0;transition:background .4s,box-shadow .4s}
+.dot.live{background:#22c55e;box-shadow:0 0 6px #22c55e88}
+.dot.reconnecting{background:#f59e0b}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:8px;font-size:13px;font-weight:600;padding:6px 14px;transition:all .15s;white-space:nowrap}
+.btn-ghost{background:transparent;border:1px solid #334155;color:#94a3b8}
+.btn-ghost:hover{border-color:#475569;color:#cbd5e1}
+.btn-primary{background:#2563eb;color:#fff;box-shadow:0 2px 12px #2563eb4d}
+.btn-primary:hover{background:#1d4ed8}
+.btn-danger{background:#7f1d1d;color:#fca5a5;border:1px solid #991b1b}
+.btn-danger:hover{background:#991b1b}
+.btn-primary:disabled,.btn-ghost:disabled{background:#111827;border-color:#1e293b;color:#334155;box-shadow:none;cursor:default;pointer-events:none}
+.btn-sm{font-size:11px;padding:4px 9px;border-radius:6px}
+.btn-icon{width:28px;height:28px;padding:0;border-radius:6px;background:#1e293b;color:#94a3b8;font-size:13px;flex-shrink:0}
+.btn-icon:hover{background:#334155;color:#e2e8f0}
+.btn-icon.danger:hover{background:#7f1d1d;color:#fca5a5}
+
+#presenter-root{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+#presenter-body{display:flex;flex:1;overflow:hidden}
+.slide-panel{width:188px;flex-shrink:0;background:#090e1a;border-right:1px solid #1e293b;display:flex;flex-direction:column;overflow:hidden}
+.slide-panel-inner{flex:1;overflow-y:auto;padding:10px 8px;display:flex;flex-direction:column;gap:8px}
+.slide-thumb{border-radius:8px;overflow:hidden;cursor:pointer;border:2px solid transparent;transition:border-color .15s;position:relative;background:#0f172a}
+.slide-thumb.active{border-color:#2563eb}
+.slide-thumb:hover:not(.active){border-color:#334155}
+.thumb-canvas{aspect-ratio:16/9;pointer-events:none;overflow:hidden;position:relative}
+.thumb-footer{position:absolute;bottom:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;background:rgba(0,0,0,.75);padding:4px 5px;opacity:0;transition:opacity .15s}
+.slide-thumb:hover .thumb-footer,.slide-thumb.active .thumb-footer{opacity:1}
+.thumb-num{font-size:10px;color:#64748b;font-weight:600}
+.thumb-actions{display:flex;gap:2px}
+.add-slide-btn{background:transparent;border:1px dashed #1e293b;border-radius:8px;color:#475569;font-size:12px;padding:10px 0;width:100%;margin:0 0 8px;transition:all .2s;flex-shrink:0}
+.add-slide-btn:hover{border-color:#2563eb;color:#60a5fa}
+
+.stage{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.slide-stage{flex:1;display:flex;align-items:center;justify-content:center;padding:20px;background:#020617;overflow:hidden}
+.slide-frame{width:min(720px,100%);aspect-ratio:16/9;border-radius:10px;overflow:hidden;box-shadow:0 24px 64px #00000099;flex-shrink:0;position:relative}
+
+.controls{display:flex;align-items:center;justify-content:space-between;padding:10px 20px;background:#0c1222;border-top:1px solid #1e293b;flex-shrink:0;gap:12px}
+.slide-counter{font-size:13px;color:#64748b;min-width:56px;text-align:center;flex-shrink:0}
+.build-counter{font-size:11px;color:#475569;flex-shrink:0;white-space:nowrap}
+.nav-group{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.progress-wrap{flex:1;display:flex;align-items:center;justify-content:center}
+.progress-bar{width:100%;max-width:200px;height:3px;background:#1e293b;border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;background:#2563eb;border-radius:2px;transition:width .25s}
+
+.notes-area{flex-shrink:0;background:#080d1a;border-top:1px solid #1e2540;padding:14px 20px;min-height:96px;max-height:176px;overflow-y:auto}
+.notes-label{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#4338ca;margin-bottom:8px}
+.notes-text{font-size:13.5px;color:#94a3b8;line-height:1.75;white-space:pre-wrap}
+.notes-empty{font-size:13px;color:#334155;font-style:italic}
+
+.aud-count-wrap{font-size:12px;color:#64748b;display:flex;align-items:center;gap:5px}
+.aud-count-wrap strong{color:#94a3b8}
+
+#audience-root{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.audience-stage{flex:1;display:flex;align-items:center;justify-content:center;padding:24px;background:#020617;overflow:hidden}
+.audience-frame{width:min(900px,100%);aspect-ratio:16/9;border-radius:12px;overflow:hidden;box-shadow:0 28px 72px #00000099;position:relative}
+.audience-waiting{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#334155;text-align:center;background:#0f172a}
+.audience-waiting p{font-size:17px}
+.dot-nav{display:flex;justify-content:center;align-items:center;gap:6px;padding:0 0 18px;flex-shrink:0;min-height:30px}
+.nav-dot{height:6px;border-radius:3px;background:#1e293b;transition:width .3s,background .3s}
+.nav-dot.active{background:#2563eb}
+.save-status{font-size:11px;color:#475569;white-space:nowrap;transition:color .2s;min-width:0}
+.save-status.ok{color:#22c55e}
+.save-status.error{color:#f87171;font-weight:600}
+
+/* Animated slide layers */
+.slide-layer{position:absolute;inset:0;transition:transform .44s cubic-bezier(.4,0,.2,1),opacity .4s ease}
+
+/* Editor sub-bar: deck name, back-to-library, transition picker */
+.editor-subbar{display:flex;align-items:center;justify-content:space-between;padding:8px 20px;background:#0a0f1e;border-bottom:1px solid #1e293b;flex-shrink:0;gap:12px;flex-wrap:wrap}
+.editor-subbar-left{display:flex;align-items:center;gap:12px;min-width:0}
+.pres-title{font-size:14px;font-weight:600;color:#e2e8f0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px;padding:4px 8px;border-radius:6px;transition:background .15s}
+.pres-title:hover{background:#1e293b}
+.transition-picker{display:flex;gap:4px;background:#0f172a;padding:3px;border-radius:8px;border:1px solid #1e293b;flex-shrink:0}
+.trans-btn{padding:5px 11px;border-radius:6px;background:transparent;color:#64748b;font-size:11px;font-weight:600;transition:all .15s}
+.trans-btn:hover:not(.active){color:#94a3b8}
+.trans-btn.active{background:#2563eb;color:#fff}
+.theme-picker{display:flex;gap:5px;align-items:center;background:#0f172a;padding:4px 6px;border-radius:8px;border:1px solid #1e293b;flex-shrink:0}
+.theme-dot{width:20px;height:20px;border-radius:6px;border:2px solid transparent;cursor:pointer;padding:0;transition:transform .1s,border-color .15s}
+.theme-dot:hover{transform:scale(1.15)}
+.theme-dot.active{border-color:#f8fafc}
+.theme-dot-custom{border:2px dashed #64748b}
+.theme-dot-custom.active{border:2px solid #f8fafc}
+.color-row{display:flex;align-items:center;gap:10px}
+.color-row-label{font-size:12px;color:#94a3b8;flex:1;font-weight:600}
+.color-row input[type=color]{width:44px;height:30px;border:1px solid #334155;border-radius:6px;background:#111827;padding:2px;cursor:pointer}
+.color-row input[type=color]:disabled{opacity:.35;cursor:default}
+.color-auto-btn.on{border-color:#2563eb;color:#93c5fd}
+
+/* Library screen */
+#library-body{flex:1;overflow-y:auto;padding:24px 28px}
+.library-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:22px}
+.library-title{font-size:20px;font-weight:700;letter-spacing:-0.02em;color:#f1f5f9}
+.library-actions{display:flex;gap:8px;flex-wrap:wrap}
+.library-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
+.library-empty{color:#334155;font-size:14px;padding:60px 0;text-align:center}
+.pres-card{background:#0c1222;border:1px solid #1e293b;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;transition:border-color .15s,transform .15s;cursor:pointer}
+.pres-card:hover{border-color:#334155;transform:translateY(-2px)}
+.pres-card.active{border-color:#2563eb}
+.pres-thumb{aspect-ratio:16/9;pointer-events:none;position:relative}
+.pres-card-body{padding:12px 14px 6px}
+.pres-name{font-size:14px;font-weight:600;color:#f1f5f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.pres-name:hover{text-decoration:underline}
+.pres-meta{font-size:11.5px;color:#64748b;margin-top:4px}
+.pres-live-badge{color:#22c55e;font-weight:600}
+.pres-card-actions{display:flex;align-items:center;gap:6px;padding:10px 14px 14px}
+.pres-card-actions .pres-open{flex:1}
+
+.modal-back{position:fixed;inset:0;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;z-index:900;padding:16px}
+.modal{background:#0c1222;border:1px solid #1e293b;border-radius:16px;width:min(780px,100%);max-height:92vh;overflow-y:auto;box-shadow:0 32px 80px #000000cc}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:18px 24px;border-bottom:1px solid #1e293b;position:sticky;top:0;background:#0c1222;z-index:1}
+.modal-title{font-size:15px;font-weight:600;color:#f1f5f9}
+.modal-body{padding:24px;display:flex;flex-direction:column;gap:20px}
+
+.field{display:flex;flex-direction:column;gap:7px}
+.field-label{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#64748b}
+.field-input{background:#111827;border:1px solid #1e293b;border-radius:8px;color:#f1f5f9;font-size:14px;padding:10px 13px;width:100%;transition:border-color .15s;resize:vertical}
+.field-input:focus{border-color:#2563eb;outline:none}
+.notes-input{border-color:#312e81!important;background:#0d0d2b!important}
+.notes-input:focus{border-color:#2563eb!important}
+.preview-wrap{aspect-ratio:16/9;border-radius:8px;overflow:hidden;border:1px solid #1e293b;position:relative}
+.layout-group{display:flex;gap:8px}
+.layout-btn,.anim-btn{flex:1;padding:9px 0;border-radius:8px;border:2px solid #1e293b;background:#111827;color:#64748b;font-size:12px;font-weight:600;transition:all .15s;cursor:pointer}
+.layout-btn.active,.anim-btn.active{border-color:#2563eb;background:#1e3a5f;color:#93c5fd}
+.layout-btn:hover:not(.active),.anim-btn:hover:not(.active){border-color:#334155;color:#94a3b8}
+.swatch-grid{display:flex;flex-wrap:wrap;gap:7px}
+.swatch{width:28px;height:28px;border-radius:6px;cursor:pointer;border:2px solid transparent;transition:border-color .15s,transform .1s}
+.swatch:hover{transform:scale(1.12)}
+.swatch.active{border-color:#fff}
+
+/* Content entrance animation keyframes — applied to title/divider/body/image on slide entry */
+@keyframes revealFade{from{opacity:0}to{opacity:1}}
+@keyframes revealRise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes revealZoom{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
+
+/* Image upload / placement controls in the slide editor */
+.upload-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px dashed #334155;border-radius:8px;padding:18px;cursor:pointer;color:#94a3b8;font-size:13px;transition:border-color .15s,color .15s;text-align:center}
+.upload-drop:hover{border-color:#2563eb;color:#bfdbfe}
+.image-preview-row{display:flex;gap:12px;align-items:flex-start}
+.image-thumb-wrap{width:96px;height:64px;border-radius:8px;overflow:hidden;border:1px solid #1e293b;flex-shrink:0;background:#111827}
+.image-thumb-wrap img{width:100%;height:100%;object-fit:cover;display:block}
+.image-preview-actions{display:flex;flex-direction:column;gap:8px;flex:1;min-width:0}
+.position-group{display:flex;gap:6px;flex-wrap:wrap}
+.pos-btn{padding:5px 10px;border-radius:6px;border:2px solid #1e293b;background:#111827;color:#64748b;font-size:11px;font-weight:600;cursor:pointer;transition:all .15s}
+.pos-btn:hover:not(.active){border-color:#334155;color:#94a3b8}
+.pos-btn.active{border-color:#2563eb;background:#1e3a5f;color:#93c5fd}
+
+#toast{position:fixed;bottom:24px;right:24px;background:#1e293b;border:1px solid #334155;border-radius:10px;padding:10px 18px;font-size:13px;color:#f1f5f9;z-index:9999;transform:translateY(12px);opacity:0;transition:all .22s;pointer-events:none;max-width:320px}
+#toast.show{transform:translateY(0);opacity:1}
+
+@media(max-width:600px){.slide-panel{display:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<script>
+'use strict';
+// ═════════════════════════════════════════════════════════════════════════════
+// RIPPLE presentations — self-contained client (zero external dependencies)
+// Supports: multiple presentations, animated transitions, import/export
+// ═════════════════════════════════════════════════════════════════════════════
+
+const BG_PRESETS     = ['#0f172a','#1e1b4b','#064e3b','#7f1d1d','#1c1917','#0c4a6e','#14130a','#1a0533'];
+const ACCENT_PRESETS = ['#2563eb','#a78bfa','#34d399','#f472b6','#fb923c','#60a5fa','#facc15','#e879f9'];
+const TRANSITIONS    = ['none','fade','slide','zoom'];
+
+const THEMES = {
+  midnight: { name: 'Midnight', bg: '#0f172a', bgAlt: '#1e293b', accent: '#2563eb' },
+  ocean:    { name: 'Ocean',    bg: '#0c4a6e', bgAlt: '#075985', accent: '#38bdf8' },
+  forest:   { name: 'Forest',   bg: '#064e3b', bgAlt: '#065f46', accent: '#34d399' },
+  sunset:   { name: 'Sunset',   bg: '#431407', bgAlt: '#7c2d12', accent: '#fb923c' },
+  plum:     { name: 'Plum',     bg: '#2e1065', bgAlt: '#4c1d95', accent: '#c4b5fd' },
+  crimson:  { name: 'Crimson',  bg: '#450a0a', bgAlt: '#7f1d1d', accent: '#f87171' },
+  slate:    { name: 'Slate',    bg: '#1c1917', bgAlt: '#292524', accent: '#facc15' },
+  paper:    { name: 'Paper',    bg: '#e2e8f0', bgAlt: '#f1f5f9', accent: '#2563eb', dark: true },
+};
+
+// Ripple logomark — a friendly smiling rounded-square, echoing outward like a
+// ripple. Small version for topbars, large version for the boot screen.
+const RIPPLE_ICON_SM = `<svg width="18" height="18" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="9" y="9" width="82" height="82" rx="24" stroke="#2563eb" stroke-width="10"/>
+  <circle cx="38" cy="46" r="6.5" fill="#2563eb"/>
+  <circle cx="62" cy="46" r="6.5" fill="#2563eb"/>
+  <path d="M36 58c4 5 9 8 14 8s10-3 14-8" stroke="#2563eb" stroke-width="7.5" stroke-linecap="round" fill="none"/>
+</svg>`;
+
+const RIPPLE_ICON_LG = `<svg width="72" height="72" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="2" y="2" width="96" height="96" rx="30" stroke="#dbeafe" stroke-width="5"/>
+  <rect x="13" y="13" width="74" height="74" rx="23" stroke="#93c5fd" stroke-width="5"/>
+  <rect x="25" y="25" width="50" height="50" rx="16" stroke="#2563eb" stroke-width="5.5"/>
+  <circle cx="42" cy="46" r="3.6" fill="#2563eb"/>
+  <circle cx="58" cy="46" r="3.6" fill="#2563eb"/>
+  <path d="M40 56.5c3 4 7 6 10 6s7-2 10-6" stroke="#2563eb" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+</svg>`;
+
+const ROLE = location.pathname.startsWith('/presenter') ? 'presenter' : 'audience';
+
+// ── Presenter key — printed by the server at startup as /presenter?key=… ──────
+// Taken from the URL once, remembered in localStorage, and stripped from the
+// address bar so it doesn't end up in screenshots or shared links.
+const KEY_STORAGE = 'slidesynq.presenterKey';
+function readPresenterKey() {
+  const params = new URLSearchParams(location.search);
+  const fromUrl = params.get('key');
+  if (fromUrl) {
+    try { localStorage.setItem(KEY_STORAGE, fromUrl); } catch (_) {}
+    params.delete('key');
+    const qs = params.toString();
+    history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+    return fromUrl;
+  }
+  try { return localStorage.getItem(KEY_STORAGE) || ''; } catch (_) { return ''; }
+}
+let presenterKey = ROLE === 'presenter' ? readPresenterKey() : '';
+
+// ── State — the "library" object pushed by the server. Only changed by server
+// messages (see applyServerMessage), never by local actions.
+let state = { presentations: [], activeId: null };
+let counts = { presenters: 0, audience: 0 };
+let editSlide = null;                 // detached copy of slide being edited
+let presenterScreen = 'editor';       // 'library' | 'editor'  (presenter only)
+let mountedScreen = null;             // tracks which shell is currently in the DOM
+
+function getActive() {
+  return state.presentations.find(p => p.id === state.activeId) || null;
+}
+
+// ── WebSocket ─────────────────────────────────────────────────────────────────
+let ws = null, wsConnected = false, reconnectDelay = 500, reconnectTimer = null, connecting = false;
+
+function connect() {
+  if (connecting) return;
+  connecting = true;
+  clearTimeout(reconnectTimer);
+
+  const proto  = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const wsPath = ROLE === 'presenter' ? '/ws/presenter?key=' + encodeURIComponent(presenterKey) : '/ws/audience';
+
+  try { ws = new WebSocket(`${proto}//${location.host}${wsPath}`); }
+  catch (e) { connecting = false; return; }
+
+  ws.addEventListener('open', () => {
+    wsConnected = true; reconnectDelay = 500; connecting = false;
+    setDot('live');
+  });
+
+  ws.addEventListener('message', ({ data }) => {
+    let msg;
+    try { msg = JSON.parse(data); } catch (_) { return; }
+    if (msg.type === 'counts') { counts = msg.payload; renderCounts(); }
+    else if (msg.type === 'saved')  renderSaveStatus(msg.payload);
+    else if (msg.type === 'result') settleCmd(msg);
+    else if (applyServerMessage(msg)) render();
+  });
+
+  ws.addEventListener('close', (ev) => {
+    wsConnected = false; connecting = false;
+    failPendingCmds();
+    // Wrong/missing password, or locked out after too many — retrying won't help.
+    if (ev.code === 4401 || ev.code === 4429) { showKeyPrompt(ev.code === 4429); return; }
+    setDot('reconnecting');
+    reconnectTimer = setTimeout(() => {
+      reconnectDelay = Math.min(reconnectDelay * 1.5, 8000);
+      connect();
+    }, reconnectDelay);
+  });
+
+  ws.addEventListener('error', () => { connecting = false; });
+}
+
+// The server sends the full state once on connect, then only what changed.
+// These are the server's own results being copied in — the client still never
+// applies a change of its own before the server confirms it.
+function applyServerMessage(msg) {
+  const p = msg.payload;
+  switch (msg.type) {
+    case 'state':
+      state = p;
+      return true;
+    case 'deck': {
+      const i = state.presentations.findIndex(x => x.id === p.id);
+      if (i === -1) state.presentations.push(p); else state.presentations[i] = p;
+      state.activeId = msg.activeId;
+      return true;
+    }
+    case 'remove':
+      state.presentations = state.presentations.filter(x => x.id !== p.id);
+      state.activeId = msg.activeId;
+      return true;
+    case 'active':
+      state.activeId = msg.activeId;
+      return true;
+    case 'nav': {
+      const pres = state.presentations.find(x => x.id === p.id);
+      if (!pres) return false;
+      pres.currentIndex = p.currentIndex;
+      pres.buildStep = p.buildStep;
+      return true;
+    }
+  }
+  return false;
+}
+
+// Sends a command and resolves with the server's { ok, error?, warnings }.
+// Problems are toasted here unless `quiet` (Next at the last slide, etc.).
+let nextReqId = 1;
+const pendingCmds = new Map();
+
+function sendCmd(op, payload = {}, { quiet = false } = {}) {
+  if (!ws || ws.readyState !== WebSocket.OPEN) {
+    if (!quiet) toast('Not connected — that change was not sent');
+    return Promise.resolve({ ok: false, error: 'Not connected', warnings: [] });
+  }
+  const reqId = nextReqId++;
+  ws.send(JSON.stringify({ type: 'cmd', op, payload, reqId }));
+  return new Promise(resolve => pendingCmds.set(reqId, resolve)).then(res => {
+    if (!quiet && !res.ok) toast(res.error || 'The server rejected that change');
+    if (!quiet && res.warnings?.length) toast(res.warnings.join(' '), 6000);
+    return res;
+  });
+}
+
+function settleCmd(msg) {
+  const resolve = pendingCmds.get(msg.reqId);
+  if (!resolve) return;
+  pendingCmds.delete(msg.reqId);
+  resolve({ ok: !!msg.ok, error: msg.error, warnings: msg.warnings || [] });
+}
+
+function failPendingCmds() {
+  for (const resolve of pendingCmds.values()) resolve({ ok: false, error: 'Connection lost before the server confirmed that change', warnings: [] });
+  pendingCmds.clear();
+}
+
+function setDot(mode) {
+  const dot = document.querySelector('.dot');
+  const txt = document.querySelector('.status-text');
+  if (!dot) return;
+  dot.className = 'dot' + (mode === 'live' ? ' live' : mode === 'reconnecting' ? ' reconnecting' : '');
+  if (txt) txt.textContent = { live: 'Live', reconnecting: 'Reconnecting…' }[mode] ?? mode;
+}
+
+let _toastTimer;
+function toast(msg, ms = 2600) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Content entrance animation ─────────────────────────────────────────────────
+// Returns an inline `animation:...;animation-delay:...` string, or '' for thumbnails
+// / 'none'. Used to stagger-reveal title/divider/body-lines/image when a slide
+// becomes current — independent of the deck-level slide-transition system.
+function revealStyle(animType, delayMs, thumb) {
+  if (thumb || !animType || animType === 'none') return '';
+  const map = {
+    'fade-in': 'revealFade .5s ease both',
+    'rise':    'revealRise .5s cubic-bezier(.2,.8,.2,1) both',
+    'zoom-in': 'revealZoom .45s cubic-bezier(.2,.8,.2,1) both',
+  };
+  const anim = map[animType] || map['fade-in'];
+  return `animation:${anim};animation-delay:${delayMs}ms`;
+}
+
+function posLabel(p) { return { left:'Left', right:'Right', top:'Top', background:'Background' }[p] || p; }
+function animLabel(a) { return { none:'None', 'fade-in':'Fade In', rise:'Rise', 'zoom-in':'Zoom In' }[a] || a; }
+
+// Stagger schedule shared by entry animation: title=0ms, divider=+90ms,
+// each body line +90ms after that, capped so long slides don't take forever.
+function delayFor(slot) { return Math.min(slot * 90, 900); }
+
+// ── Slide renderer (static pass) ───────────────────────────────────────────────
+// Builds the slide's DOM. `buildStep` gates which body lines are visible:
+//   null/undefined => ignore builds, show every line (thumbnails, editor preview)
+//   N               => lines with index < N are visible, the rest are hidden
+// Never applies animation itself — see applyEntryAnimation for that.
+function renderSlideInto(el, slide, thumb = false, buildStep = null) {
+  if (!el) return;
+  if (!slide) { el.innerHTML = ''; return; }
+  const {
+    title = '', body = '', bg = '#0f172a', accent = '#2563eb', layout = 'bullets',
+    image = null, imagePosition = 'none',
+  } = slide;
+
+  const lines  = body.split('\n').filter(Boolean);
+  const sc     = thumb ? 0.45 : 1;
+  const fTitle = (layout === 'title' ? 2.8 : 2.1) * sc;
+  const fBody  = 1.1 * sc;
+  const aH     = 4 * sc;
+  const center = layout === 'title' || layout === 'center';
+  const pos    = (image ? imagePosition : 'none');
+  const gate   = (buildStep === null || buildStep === undefined) ? Infinity : buildStep;
+
+  el.style.cssText = `width:100%;height:100%;background:${bg};position:relative;overflow:hidden;font-family:'Segoe UI',system-ui,sans-serif;display:flex;flex-direction:column;box-sizing:border-box`;
+
+  const dark   = slide.fg === 'dark';
+  const cTitle = slide.titleColor || (dark ? '#0f172a' : '#f8fafc');
+  const cBody  = slide.bodyColor  || (dark ? '#334155' : '#cbd5e1');
+  const titleHTML = `<div class="reveal-title" style="font-size:${fTitle}rem;font-weight:700;color:${cTitle};line-height:1.15;letter-spacing:-0.02em;margin-bottom:${.5*sc}rem">${esc(title||'Untitled')}</div>`;
+  const dividerHTML = `<div class="reveal-divider" style="width:${3*sc}rem;height:${.18*sc}rem;background:${accent};border-radius:2px;margin-bottom:${sc}rem;flex-shrink:0"></div>`;
+  const bodyHTML = `<div style="font-size:${fBody}rem;color:${cBody};line-height:1.75;display:flex;flex-direction:column;gap:${.3*sc}rem;min-height:0">
+      ${lines.map((l,i)=>`<span class="reveal-line" data-line="${i}" style="${i<gate?'opacity:1':'opacity:0;pointer-events:none'}">${esc(l)}</span>`).join('')}
+    </div>`;
+  const textColStyle = `display:flex;flex-direction:column;flex:1;min-width:0;min-height:0;${center?'justify-content:center;':''}`;
+  const accentBar = `<div style="position:absolute;top:0;left:0;right:0;height:${aH}px;background:${accent};z-index:2"></div>`;
+  const cornerDot = `<div style="position:absolute;bottom:${.8*sc}rem;right:${1.2*sc}rem;width:${.4*sc}rem;height:${.4*sc}rem;border-radius:50%;background:${accent};opacity:.5;z-index:2"></div>`;
+  const padFull = thumb ? '8% 10%' : layout === 'title' ? '9% 11%' : '7% 9%';
+  const imgTag  = (extraStyle, cls) => `<img class="${cls||''}" src="${esc(image)}" onerror="this.style.display='none'" draggable="false" style="width:100%;height:100%;object-fit:cover;display:block;${extraStyle}">`;
+
+  if (pos === 'left' || pos === 'right') {
+    const imgHTML  = `<div class="reveal-image" style="flex:0 0 42%;position:relative;overflow:hidden">${imgTag('')}</div>`;
+    const textHTML = `<div style="flex:1;padding:${thumb?'8% 8%':'7% 7%'};box-sizing:border-box;${textColStyle}">${titleHTML}${dividerHTML}${bodyHTML}</div>`;
+    el.innerHTML = accentBar
+      + `<div style="display:flex;flex-direction:${pos==='left'?'row':'row-reverse'};flex:1;min-height:0">${imgHTML}${textHTML}</div>`
+      + cornerDot;
+  } else if (pos === 'top') {
+    const imgHTML  = `<div class="reveal-image" style="flex:0 0 40%;position:relative;overflow:hidden">${imgTag('')}</div>`;
+    const textHTML = `<div style="flex:1;padding:${thumb?'6% 8%':'5% 9%'};box-sizing:border-box;overflow:hidden;${textColStyle}">${titleHTML}${dividerHTML}${bodyHTML}</div>`;
+    el.innerHTML = accentBar
+      + `<div style="display:flex;flex-direction:column;flex:1;min-height:0">${imgHTML}${textHTML}</div>`
+      + cornerDot;
+  } else if (pos === 'background') {
+    const imgHTML  = imgTag('position:absolute;inset:0;z-index:0', 'reveal-bg-image');
+    const overlay  = `<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.15),rgba(0,0,0,.75));z-index:1"></div>`;
+    const textHTML = `<div style="position:relative;z-index:2;flex:1;padding:${padFull};box-sizing:border-box;${textColStyle}">${titleHTML}${dividerHTML}${bodyHTML}</div>`;
+    el.innerHTML = imgHTML + overlay + accentBar + textHTML + cornerDot;
+  } else {
+    const textHTML = `<div style="flex:1;padding:${padFull};box-sizing:border-box;${textColStyle}">${titleHTML}${dividerHTML}${bodyHTML}</div>`;
+    el.innerHTML = accentBar + textHTML + cornerDot;
+  }
+}
+
+// ── Entry animation pass ───────────────────────────────────────────────────────
+// Applied once, right after a fresh layer is built and inserted, so title/divider/
+// image and whichever lines are already visible (index < buildStep) cascade in.
+// Background images always get a fixed subtle zoom-reveal regardless of the
+// slide's chosen animation style.
+function applyEntryAnimation(el, slide, buildStep) {
+  const animType = slide.animation || 'fade-in';
+  const gate = (buildStep === null || buildStep === undefined) ? Infinity : buildStep;
+
+  const applyTo = (node, type, delayMs) => {
+    if (!node) return;
+    const style = revealStyle(type, delayMs, false);
+    if (style) node.style.cssText += ';' + style;
+  };
+
+  applyTo(el.querySelector('.reveal-title'),   animType, delayFor(0));
+  applyTo(el.querySelector('.reveal-divider'), animType, delayFor(1));
+  applyTo(el.querySelector('.reveal-image'),   animType, delayFor(0));
+  applyTo(el.querySelector('.reveal-bg-image'), 'zoom-in', 0); // always, regardless of animType
+
+  el.querySelectorAll('.reveal-line').forEach(span => {
+    const idx = Number(span.dataset.line);
+    if (idx < gate) applyTo(span, animType, delayFor(2 + idx));
+  });
+}
+
+// ── Targeted single-line reveal/hide ──────────────────────────────────────────
+// Used when the build step changes WITHOUT the slide itself changing — e.g. the
+// presenter clicks Next to pop in the next bullet. Mutates only the affected
+// line spans in the existing DOM layer, so already-visible lines never replay
+// their animation and hidden ones stay untouched.
+function setLinesVisible(layer, slide, indices, visible) {
+  const animType = slide.animation || 'fade-in';
+  indices.forEach(i => {
+    const span = layer.querySelector(`.reveal-line[data-line="${i}"]`);
+    if (!span) return;
+    if (visible) {
+      span.style.pointerEvents = 'auto';
+      span.style.opacity = '1';
+      const style = revealStyle(animType, 0, false);
+      if (style) span.style.cssText += ';' + style;
+    } else {
+      span.style.animation = 'none';
+      span.style.opacity = '0';
+      span.style.pointerEvents = 'none';
+    }
+  });
+}
+
+function countBuildSteps(slide) {
+  if (!slide) return 0;
+  return (slide.body || '').split('\n').filter(Boolean).length;
+}
+
+// ── Animated stage rendering ───────────────────────────────────────────────────
+// Tracks per-viewport (presenter main stage / audience frame) what was last shown,
+// so we know whether to animate, in which direction, and whether a build-step
+// change is a fresh slide entry or just "reveal the next bullet".
+const stageTrack = {
+  presenter: { activeId: null, index: -1, buildStep: 0, slide: null },
+  audience:  { activeId: null, index: -1, buildStep: 0, slide: null },
+};
+
+// Fields that change what a slide looks like (notes don't).
+const VISUAL_FIELDS = ['id', 'title', 'body', 'bg', 'accent', 'layout', 'animation', 'image', 'imagePosition', 'fg', 'titleColor', 'bodyColor'];
+function sameSlideContent(a, b) {
+  if (!a || !b) return a === b;
+  return VISUAL_FIELDS.every(f => a[f] === b[f]);
+}
+
+// The layer showing the current slide. During a transition the outgoing layer
+// is still in the DOM *before* it, so querySelector would return the wrong one.
+function topLayer(viewport) {
+  const layers = viewport.querySelectorAll('.slide-layer');
+  return layers[layers.length - 1] || null;
+}
+
+function updateStage(key, viewport, pres) {
+  if (!viewport || !pres) return;
+  const track = stageTrack[key];
+  const slide = pres.slides[pres.currentIndex] ?? null;
+  const sameDeck     = track.activeId === pres.id;
+  const indexChanged = track.index !== pres.currentIndex;
+  const newBuildStep = pres.buildStep || 0;
+
+  if (!sameDeck) {
+    transitionSlide(viewport, slide, 'none', 'next', newBuildStep);
+  } else if (indexChanged) {
+    const direction = pres.currentIndex > track.index ? 'next' : 'prev';
+    transitionSlide(viewport, slide, pres.transition || 'fade', direction, newBuildStep);
+  } else if (!sameSlideContent(track.slide, slide)) {
+    // Same position but different content — the slide was edited, or deleted and
+    // replaced by its neighbour. Rebuild in place, no animation replay. (Checked
+    // before the build step: a save usually changes both.)
+    const layer = topLayer(viewport);
+    if (layer) renderSlideInto(layer, slide, false, newBuildStep);
+    else transitionSlide(viewport, slide, 'none', 'next', newBuildStep);
+  } else if (track.buildStep !== newBuildStep) {
+    // Same slide, same deck — a bullet was revealed or un-revealed via Next/Prev.
+    const layer = topLayer(viewport);
+    if (layer) {
+      const lo = Math.min(track.buildStep, newBuildStep);
+      const hi = Math.max(track.buildStep, newBuildStep);
+      const indices = [];
+      for (let i = lo; i < hi; i++) indices.push(i);
+      setLinesVisible(layer, slide, indices, newBuildStep > track.buildStep);
+    } else {
+      transitionSlide(viewport, slide, 'none', 'next', newBuildStep);
+    }
+  } else if (!topLayer(viewport)) {
+    transitionSlide(viewport, slide, 'none', 'next', newBuildStep);
+  }
+  track.activeId  = pres.id;
+  track.index     = pres.currentIndex;
+  track.buildStep = newBuildStep;
+  track.slide     = slide;
+}
+
+function transitionSlide(viewport, slide, transitionType, direction, buildStep) {
+  // Discard any stale mid-flight layers, keeping at most one as "old"
+  const existing = viewport.querySelectorAll('.slide-layer');
+  existing.forEach((el, i) => { if (i < existing.length - 1) el.remove(); });
+  const oldLayer = viewport.querySelector('.slide-layer');
+
+  const newLayer = document.createElement('div');
+  newLayer.className = 'slide-layer';
+  renderSlideInto(newLayer, slide, false, buildStep);
+  applyEntryAnimation(newLayer, slide, buildStep);
+
+  if (transitionType === 'none' || !oldLayer) {
+    viewport.innerHTML = '';
+    viewport.appendChild(newLayer);
+    return;
+  }
+
+  const enter = transformFor(transitionType, direction, true);
+  const exit  = transformFor(transitionType, direction, false);
+
+  newLayer.style.transform = enter.transform;
+  newLayer.style.opacity   = enter.opacity;
+  viewport.appendChild(newLayer);
+  void newLayer.offsetWidth; // force reflow so the transition below actually animates
+
+  requestAnimationFrame(() => {
+    newLayer.style.transform = 'translateX(0) scale(1)';
+    newLayer.style.opacity   = '1';
+    oldLayer.style.transform = exit.transform;
+    oldLayer.style.opacity   = exit.opacity;
+  });
+
+  setTimeout(() => { if (oldLayer.parentNode === viewport) viewport.removeChild(oldLayer); }, 480);
+}
+
+function transformFor(type, direction, isEnter) {
+  if (type === 'fade') return { transform: 'translateX(0) scale(1)', opacity: '0' };
+  if (type === 'zoom') return isEnter
+    ? { transform: 'scale(.92)', opacity: '0' }
+    : { transform: 'scale(1.06)', opacity: '0' };
+  // slide
+  const sign = direction === 'prev' ? -1 : 1;
+  return isEnter
+    ? { transform: `translateX(${sign*100}%)`, opacity: '1' }
+    : { transform: `translateX(${-sign*100}%)`, opacity: '1' };
+}
+
+function transitionLabel(t) { return { none:'None', fade:'Fade', slide:'Slide', zoom:'Zoom' }[t] || 'Fade'; }
+
+// ── Render dispatcher ─────────────────────────────────────────────────────────
+function render() {
+  if (ROLE === 'presenter') renderPresenter();
+  else                      renderAudience();
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// PRESENTER — Library screen
+// ══════════════════════════════════════════════════════════════════════════════
+function libraryHTML() {
+  return `
+<div id="presenter-root">
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="wordmark">${RIPPLE_ICON_SM}RIPPLE</span>
+      <span class="badge">Presenter</span>
+    </div>
+    <div class="topbar-right">
+      <span id="save-status" class="save-status"></span>
+      <div class="aud-count-wrap">👥 <strong id="aud-count">0</strong>&nbsp;watching</div>
+      <div class="status-dot"><div class="dot"></div><span class="status-text">Connecting…</span></div>
+      <button class="btn btn-ghost btn-sm" id="btn-switch">Audience View →</button>
+    </div>
+  </div>
+  <div id="library-body">
+    <div class="library-toolbar">
+      <h1 class="library-title">Your Presentations</h1>
+      <div class="library-actions">
+        <input type="file" id="import-file" accept=".json,application/json" style="display:none">
+        <button class="btn btn-ghost btn-sm" id="btn-export-all">Export All</button>
+        <button class="btn btn-ghost btn-sm" id="btn-import">Import</button>
+        <button class="btn btn-primary btn-sm" id="btn-new-pres">+ New Presentation</button>
+      </div>
+    </div>
+    <div class="library-grid" id="library-grid"></div>
+  </div>
+  <div id="modal-root"></div>
+</div>`;
+}
+
+function makeCard(pres) {
+  const isActive = pres.id === state.activeId;
+  const div = document.createElement('div');
+  div.className = 'pres-card' + (isActive ? ' active' : '');
+  div.dataset.id = pres.id;
+  div.innerHTML = `
+    <div class="pres-thumb"></div>
+    <div class="pres-card-body">
+      <div class="pres-name" data-id="${pres.id}" title="Click to rename">${esc(pres.name)}</div>
+      <div class="pres-meta">${pres.slides.length} slide${pres.slides.length!==1?'s':''} · ${transitionLabel(pres.transition)}${isActive?' · <span class="pres-live-badge">● Live</span>':''}</div>
+    </div>
+    <div class="pres-card-actions">
+      <button class="btn btn-primary btn-sm pres-open" data-id="${pres.id}">Open</button>
+      <button class="btn-icon pres-dup"    data-id="${pres.id}" title="Duplicate">⧉</button>
+      <button class="btn-icon pres-export" data-id="${pres.id}" title="Export">⭳</button>
+      <button class="btn-icon danger pres-del" data-id="${pres.id}" title="Delete">×</button>
+    </div>`;
+  renderSlideInto(div.querySelector('.pres-thumb'), pres.slides[0], true);
+  return div;
+}
+
+function updateLibrary() {
+  const grid = document.getElementById('library-grid');
+  if (!grid) return;
+  const list = [...state.presentations].sort((a,b) => b.updatedAt - a.updatedAt);
+  grid.innerHTML = '';
+  if (list.length === 0) {
+    grid.innerHTML = '<div class="library-empty">No presentations yet. Create one to get started.</div>';
+    return;
+  }
+  list.forEach(p => grid.appendChild(makeCard(p)));
+}
+
+function bindLibrary() {
+  document.getElementById('presenter-root').addEventListener('click', e => {
+    const t = e.target;
+    if (t.id === 'btn-switch') { location.href = '/audience'; return; }
+    if (t.id === 'btn-new-pres') {
+      openNamePrompt({ title: 'New Presentation', confirmLabel: 'Create',
+        onConfirm: name => sendCmd('createPresentation', { name }) });
+      return;
+    }
+    if (t.id === 'btn-import') { document.getElementById('import-file').click(); return; }
+    if (t.id === 'btn-export-all') { exportAllPresentations(); return; }
+
+    if (t.classList.contains('pres-open')) { openPresentation(t.dataset.id); return; }
+    if (t.classList.contains('pres-name')) {
+      const p = state.presentations.find(p => p.id === t.dataset.id);
+      if (p) openNamePrompt({ title: 'Rename Presentation', initial: p.name, confirmLabel: 'Save',
+        onConfirm: name => sendCmd('renamePresentation', { id: p.id, name }) });
+      return;
+    }
+    if (t.classList.contains('pres-dup'))    { sendCmd('duplicatePresentation', { id: t.dataset.id }); return; }
+    if (t.classList.contains('pres-export')) { exportPresentation(t.dataset.id); return; }
+    if (t.classList.contains('pres-del')) {
+      const p = state.presentations.find(p => p.id === t.dataset.id);
+      if (!p) return;
+      if (state.presentations.length <= 1) { toast('You need at least one presentation'); return; }
+      openConfirm({
+        title: 'Delete Presentation',
+        message: `Delete "${p.name}"? This cannot be undone.`,
+        onConfirm: () => sendCmd('deletePresentation', { id: p.id }),
+      });
+      return;
+    }
+    // Clicking anywhere else on a card opens it
+    const card = t.closest('.pres-card');
+    if (card && !t.closest('button') && !t.classList.contains('pres-name')) openPresentation(card.dataset.id);
+  });
+
+  document.getElementById('import-file').addEventListener('change', e => {
+    const f = e.target.files[0];
+    if (f) handleImportFile(f);
+    e.target.value = '';
+  });
+}
+
+function openPresentation(id) {
+  sendCmd('selectPresentation', { id });
+  presenterScreen = 'editor';
+  render();
+}
+
+// ── Image upload processing ─────────────────────────────────────────────────
+// Downscales and re-encodes the chosen file via canvas before it ever becomes
+// part of the synced state — keeps WebSocket payloads reasonable and avoids
+// broadcasting multi-megabyte phone photos verbatim.
+const IMAGE_MAX_DIM = 1400;
+
+function loadImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload  = () => resolve(img);
+      img.onerror = () => reject(new Error('Could not decode image'));
+      img.src = reader.result;
+    };
+    reader.onerror = () => reject(new Error('Could not read file'));
+    reader.readAsDataURL(file);
+  });
+}
+
+// Data-URL length limit, comfortably under the server's 4.5M-character cap.
+const IMAGE_MAX_CHARS = 3_500_000;
+
+function readAsDataURL(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload  = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('Could not read file'));
+    reader.readAsDataURL(file);
+  });
+}
+
+// True if any pixel is not fully opaque — decides PNG/WebP vs JPEG.
+function hasTransparency(ctx, width, height) {
+  const data = ctx.getImageData(0, 0, width, height).data;
+  for (let i = 3; i < data.length; i += 4) if (data[i] < 255) return true;
+  return false;
+}
+
+async function processImageFile(file) {
+  // A canvas only keeps the first frame, so GIFs are stored untouched to keep
+  // their animation — they just have to fit as they are.
+  if (file.type === 'image/gif') {
+    const url = await readAsDataURL(file);
+    if (url.length > IMAGE_MAX_CHARS) throw new Error('GIFs are kept as-is so they still animate, and this one is too large (max ~2.5 MB)');
+    return url;
+  }
+  const img = await loadImageFile(file);
+  let scale = Math.min(1, IMAGE_MAX_DIM / Math.max(img.width, img.height));
+  let alpha = null;
+  // Try the best format first, then lower quality, then smaller sizes, until
+  // the result fits. Transparent images use PNG, then WebP (both keep alpha);
+  // opaque ones use JPEG. toDataURL falls back to PNG for unsupported types,
+  // so the result's actual type is checked.
+  for (let attempt = 0; attempt < 5; attempt++, scale *= 0.75) {
+    const width  = Math.max(1, Math.round(img.width  * scale));
+    const height = Math.max(1, Math.round(img.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, width, height);
+    if (alpha === null) alpha = hasTransparency(ctx, width, height);
+    const formats = alpha
+      ? [['image/png'], ['image/webp', 0.9], ['image/webp', 0.75]]
+      : [['image/jpeg', 0.85], ['image/jpeg', 0.7]];
+    for (const [type, quality] of formats) {
+      const url = canvas.toDataURL(type, quality);
+      if (url.startsWith(`data:${type};`) && url.length <= IMAGE_MAX_CHARS) return url;
+    }
+  }
+  throw new Error('Image is too large even after compression — try a smaller one');
+}
+
+// ── Import / Export ────────────────────────────────────────────────────────────
+function slug(s) {
+  return String(s).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 60) || 'presentation';
+}
+
+function downloadBlob(text, filename) {
+  const blob = new Blob([text], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function exportPresentation(id) {
+  const pres = state.presentations.find(p => p.id === id);
+  if (!pres) return;
+  downloadBlob(JSON.stringify(pres, null, 2), slug(pres.name) + '.json');
+  toast('Exported ✓');
+}
+
+function exportAllPresentations() {
+  const data = JSON.stringify({ exportedAt: new Date().toISOString(), presentations: state.presentations }, null, 2);
+  downloadBlob(data, 'ripple-library.json');
+  toast(`Exported ${state.presentations.length} presentation${state.presentations.length!==1?'s':''} ✓`);
+}
+
+function handleImportFile(file) {
+  const reader = new FileReader();
+  reader.onload = async () => {
+    let parsed;
+    try { parsed = JSON.parse(reader.result); }
+    catch (_) { toast('That file is not valid JSON'); return; }
+
+    let list = [];
+    if (Array.isArray(parsed))                                  list = parsed;
+    else if (parsed && Array.isArray(parsed.presentations))     list = parsed.presentations;
+    else if (parsed && typeof parsed === 'object' && parsed.slides) list = [parsed];
+
+    if (list.length === 0) { toast('No presentations found in that file'); return; }
+
+    // Imports are added to the library without changing what the audience sees.
+    toast(`Importing ${list.length} presentation${list.length!==1?'s':''}…`);
+    const results = await Promise.all(list.map(pres =>
+      sendCmd('importPresentation', { presentation: pres }, { quiet: true })));
+    const imported = results.filter(r => r.ok).length;
+    const warnings = results.flatMap(r => r.warnings);
+    const summary = imported === list.length
+      ? `Imported ${imported} presentation${imported!==1?'s':''} ✓`
+      : `Imported ${imported} of ${list.length} — the rest had no usable slides`;
+    toast([summary, ...warnings].join(' '), warnings.length || imported < list.length ? 6000 : 2600);
+  };
+  reader.onerror = () => toast('Could not read that file');
+  reader.readAsText(file);
+}
+
+// ── Small reusable modals: name prompt & confirm ───────────────────────────────
+function openNamePrompt({ title, initial = '', confirmLabel = 'Save', onConfirm }) {
+  const root = document.getElementById('modal-root');
+  if (!root) return;
+  root.innerHTML = `
+<div class="modal-back" id="np-back">
+  <div class="modal" style="width:min(420px,100%)">
+    <div class="modal-header">
+      <span class="modal-title">${esc(title)}</span>
+      <button class="btn-icon" id="np-close" style="font-size:18px">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field"><input class="field-input" id="np-input" value="${esc(initial)}" placeholder="Presentation name…" autocomplete="off"></div>
+      <button class="btn btn-primary" id="np-confirm" style="width:100%;padding:11px">${esc(confirmLabel)}</button>
+    </div>
+  </div>
+</div>`;
+  const input = document.getElementById('np-input');
+  input.focus(); input.select();
+  const close = () => { root.innerHTML = ''; };
+  const confirm = () => {
+    const val = input.value.trim();
+    if (!val) { toast('Please enter a name'); return; }
+    onConfirm(val);
+    close();
+  };
+  document.getElementById('np-confirm').addEventListener('click', confirm);
+  document.getElementById('np-close').addEventListener('click', close);
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') confirm(); if (e.key === 'Escape') close(); });
+  document.getElementById('np-back').addEventListener('click', e => { if (e.target.id === 'np-back') close(); });
+}
+
+function openConfirm({ title, message, confirmLabel = 'Delete', onConfirm }) {
+  const root = document.getElementById('modal-root');
+  if (!root) return;
+  root.innerHTML = `
+<div class="modal-back" id="cf-back">
+  <div class="modal" style="width:min(420px,100%)">
+    <div class="modal-header"><span class="modal-title">${esc(title)}</span><button class="btn-icon" id="cf-close" style="font-size:18px">×</button></div>
+    <div class="modal-body">
+      <p style="color:#94a3b8;font-size:14px;line-height:1.6">${esc(message)}</p>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-ghost" id="cf-cancel" style="flex:1;padding:11px">Cancel</button>
+        <button class="btn btn-danger" id="cf-confirm" style="flex:1;padding:11px">${esc(confirmLabel)}</button>
+      </div>
+    </div>
+  </div>
+</div>`;
+  const close = () => { root.innerHTML = ''; };
+  document.getElementById('cf-confirm').addEventListener('click', () => { onConfirm(); close(); });
+  document.getElementById('cf-cancel').addEventListener('click', close);
+  document.getElementById('cf-close').addEventListener('click', close);
+  document.getElementById('cf-back').addEventListener('click', e => { if (e.target.id === 'cf-back') close(); });
+}
+
+// ── Custom theme builder ───────────────────────────────────────────────────────
+// Colour-row helper shared by the theme builder and the slide editor: a native
+// colour input paired with an "Auto" toggle. Auto = null = derive from theme /
+// background tone. Fully offline — <input type="color"> is built into the browser.
+function colorRow(idBase, label, value, autoAllowed) {
+  const isAuto = value == null;
+  return `
+    <div class="color-row">
+      <span class="color-row-label">${label}</span>
+      <input type="color" id="${idBase}-input" value="${esc(value || '#f8fafc')}" ${isAuto && autoAllowed ? 'disabled' : ''}>
+      ${autoAllowed ? `<button type="button" class="btn btn-ghost btn-sm color-auto-btn${isAuto ? ' on' : ''}" id="${idBase}-auto">${isAuto ? 'Auto ✓' : 'Auto'}</button>` : ''}
+    </div>`;
+}
+
+function bindColorRow(idBase, get, set, refresh) {
+  const input = document.getElementById(idBase + '-input');
+  const auto  = document.getElementById(idBase + '-auto');
+  input.addEventListener('input', () => { set(input.value); refresh(); });
+  if (auto) auto.addEventListener('click', () => {
+    const nowAuto = get() != null; // toggling
+    set(nowAuto ? null : input.value);
+    input.disabled = nowAuto;
+    auto.textContent = nowAuto ? 'Auto ✓' : 'Auto';
+    auto.classList.toggle('on', nowAuto);
+    refresh();
+  });
+}
+
+// Colours a new slide should start with so it matches the deck it's added to.
+function themeColorsFor(pres, index) {
+  const c = pres.theme === 'custom' ? pres.customTheme : (THEMES[pres.theme] || THEMES.midnight);
+  const bg = index % 2 === 0 ? c.bg : c.bgAlt;
+  return { bg, accent: c.accent, fg: isLightHex(bg) ? 'dark' : 'light', titleColor: c.titleColor || null, bodyColor: c.bodyColor || null };
+}
+
+function openCustomThemeBuilder(pres) {
+  const root = document.getElementById('modal-root');
+  if (!root) return;
+  // Start from the deck's saved custom theme, else its current first-slide colours
+  const base = pres.customTheme || {
+    bg: pres.slides[0]?.bg || '#0f172a',
+    bgAlt: pres.slides[1]?.bg || pres.slides[0]?.bg || '#1e293b',
+    accent: pres.slides[0]?.accent || '#2563eb',
+    titleColor: null, bodyColor: null,
+  };
+  const draft = { ...base };
+
+  root.innerHTML = `
+<div class="modal-back" id="ct-back">
+  <div class="modal" style="width:min(460px,100%)">
+    <div class="modal-header">
+      <span class="modal-title">Custom Theme</span>
+      <button class="btn-icon" id="ct-close" style="font-size:18px">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="preview-wrap" id="ct-preview" style="aspect-ratio:16/9"></div>
+      ${colorRow('ct-bg',     'Background',      draft.bg,     false)}
+      ${colorRow('ct-bgalt',  'Alt background',  draft.bgAlt,  false)}
+      ${colorRow('ct-accent', 'Accent',          draft.accent, false)}
+      ${colorRow('ct-title',  'Title text',      draft.titleColor, true)}
+      ${colorRow('ct-body',   'Body text',       draft.bodyColor,  true)}
+      <p style="font-size:11px;color:#475569;margin:0">Auto picks light or dark text based on the background. Applies to every slide — individual slides can be recoloured afterwards in the slide editor.</p>
+      <button class="btn btn-primary" id="ct-apply" style="width:100%;padding:12px">Apply to Deck</button>
+    </div>
+  </div>
+</div>`;
+
+  const previewSlide = () => ({
+    title: 'Theme Preview', body: 'First point\nSecond point',
+    bg: draft.bg, accent: draft.accent, layout: 'bullets',
+    fg: null, titleColor: draft.titleColor, bodyColor: draft.bodyColor,
+    // approximate the server's auto tone locally for the preview
+    ...(draft.titleColor == null || draft.bodyColor == null
+      ? { fg: isLightHex(draft.bg) ? 'dark' : 'light' } : {}),
+  });
+  const refresh = () => renderSlideInto(document.getElementById('ct-preview'), previewSlide());
+  refresh();
+
+  bindColorRow('ct-bg',     () => draft.bg,         v => draft.bg = v,         refresh);
+  bindColorRow('ct-bgalt',  () => draft.bgAlt,      v => draft.bgAlt = v,      refresh);
+  bindColorRow('ct-accent', () => draft.accent,     v => draft.accent = v,     refresh);
+  bindColorRow('ct-title',  () => draft.titleColor, v => draft.titleColor = v, refresh);
+  bindColorRow('ct-body',   () => draft.bodyColor,  v => draft.bodyColor = v,  refresh);
+
+  const close = () => { root.innerHTML = ''; };
+  document.getElementById('ct-apply').addEventListener('click', () => {
+    // Keep the builder open if the server didn't take it.
+    sendCmd('setTheme', { id: pres.id, theme: 'custom', colors: { ...draft } }).then(res => {
+      if (!res.ok) return;
+      close();
+      toast('Custom theme applied ✓');
+    });
+  });
+  document.getElementById('ct-close').addEventListener('click', close);
+  document.getElementById('ct-back').addEventListener('click', e => { if (e.target.id === 'ct-back') close(); });
+}
+
+// Client-side twin of the server's luminance check.
+function isLightHex(hexColor) {
+  let h = (hexColor || '').slice(1);
+  if (h.length === 3 || h.length === 4) h = h.split('').map(x => x + x).join('').slice(0, 6);
+  if (h.length < 6) return false;
+  const r = parseInt(h.slice(0,2),16), g = parseInt(h.slice(2,4),16), b = parseInt(h.slice(4,6),16);
+  return (0.2126*r + 0.7152*g + 0.0722*b) > 150;
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// PRESENTER — Editor screen
+// ══════════════════════════════════════════════════════════════════════════════
+function editorHTML() {
+  return `
+<div id="presenter-root">
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="wordmark">${RIPPLE_ICON_SM}RIPPLE</span>
+      <span class="badge">Presenter</span>
+    </div>
+    <div class="topbar-right">
+      <span id="save-status" class="save-status"></span>
+      <div class="aud-count-wrap">👥 <strong id="aud-count">0</strong>&nbsp;watching</div>
+      <div class="status-dot"><div class="dot"></div><span class="status-text">Connecting…</span></div>
+      <button class="btn btn-ghost btn-sm" id="btn-switch">Audience View →</button>
+    </div>
+  </div>
+  <div class="editor-subbar">
+    <div class="editor-subbar-left">
+      <button class="btn btn-ghost btn-sm" id="btn-back-library">← Library</button>
+      <span class="pres-title" id="pres-title" title="Click to rename">—</span>
+    </div>
+    <div class="transition-picker" id="transition-picker">
+      ${TRANSITIONS.map(t => `<button class="trans-btn" data-t="${t}" title="${transitionLabel(t)} transition">${transitionLabel(t)}</button>`).join('')}
+    </div>
+    <div class="theme-picker" id="theme-picker" title="Deck theme">
+      ${Object.entries(THEMES).map(([id,t]) =>
+        `<button class="theme-dot" data-theme="${id}" title="${t.name}" style="background:linear-gradient(135deg,${t.bg} 50%,${t.accent} 50%)"></button>`
+      ).join('')}
+      <button class="theme-dot theme-dot-custom" data-theme="custom" title="Custom theme…" style="background:conic-gradient(#f87171,#facc15,#34d399,#38bdf8,#c4b5fd,#f87171)"></button>
+    </div>
+  </div>
+  <div id="presenter-body">
+    <div class="slide-panel">
+      <div class="slide-panel-inner" id="thumb-list"></div>
+      <div style="padding:0 8px"><button class="add-slide-btn" id="btn-add">+ Add Slide</button></div>
+    </div>
+    <div class="stage">
+      <div class="slide-stage"><div class="slide-frame" id="main-slide"></div></div>
+      <div class="controls">
+        <div class="nav-group"><button class="btn btn-ghost btn-sm" id="btn-prev">← Prev</button></div>
+        <div class="progress-wrap"><div class="progress-bar"><div class="progress-fill" id="prog-fill"></div></div></div>
+        <span class="slide-counter" id="slide-counter">— / —</span>
+        <span class="build-counter" id="build-counter"></span>
+        <div class="nav-group"><button class="btn btn-ghost btn-sm" id="btn-next">Next →</button></div>
+      </div>
+      <div class="notes-area">
+        <div class="notes-label">🎤 Speaker Notes</div>
+        <div id="notes-text" class="notes-empty">No notes for this slide.</div>
+      </div>
+    </div>
+  </div>
+  <div id="modal-root"></div>
+</div>`;
+}
+
+function updateEditor() {
+  const p = getActive();
+  if (!p) { presenterScreen = 'library'; render(); return; }
+
+  const total = p.slides.length;
+
+  updateStage('presenter', document.getElementById('main-slide'), p);
+
+  const counter = document.getElementById('slide-counter');
+  const prog    = document.getElementById('prog-fill');
+  if (counter) counter.textContent = `${p.currentIndex + 1} / ${total}`;
+  if (prog)    prog.style.width = total > 1 ? `${(p.currentIndex / (total - 1)) * 100}%` : '100%';
+
+  const btnPrev = document.getElementById('btn-prev');
+  const btnNext = document.getElementById('btn-next');
+  const slideNow = p.slides[p.currentIndex];
+  const buildTotal = countBuildSteps(slideNow);
+  const buildStep = p.buildStep || 0;
+  if (btnPrev) btnPrev.disabled = p.currentIndex <= 0 && buildStep <= 0;
+  if (btnNext) btnNext.disabled = p.currentIndex >= total - 1 && buildStep >= buildTotal;
+
+  const buildCounter = document.getElementById('build-counter');
+  if (buildCounter) buildCounter.textContent = buildTotal > 0 ? `${Math.min(buildStep, buildTotal)}/${buildTotal} bullets shown` : '';
+
+  const notesEl  = document.getElementById('notes-text');
+  if (notesEl) {
+    if (slideNow?.notes) { notesEl.className = 'notes-text';  notesEl.textContent = slideNow.notes; }
+    else                 { notesEl.className = 'notes-empty'; notesEl.textContent = 'No notes for this slide. Click ✎ to add some.'; }
+  }
+
+  const titleEl = document.getElementById('pres-title');
+  if (titleEl) titleEl.textContent = p.name;
+
+  document.querySelectorAll('.trans-btn').forEach(b =>
+    b.classList.toggle('active', b.dataset.t === (p.transition || 'fade')));
+  document.querySelectorAll('.theme-dot').forEach(b =>
+    b.classList.toggle('active', b.dataset.theme === (p.theme || 'midnight')));
+
+  reconcileThumbs(p.slides, p.currentIndex);
+
+  // Safety: if the slide being edited was deleted elsewhere, close the modal
+  if (editSlide && !p.slides.some(s => s.id === editSlide.id)) closeEditor();
+}
+
+function reconcileThumbs(slides, currentIndex) {
+  const list = document.getElementById('thumb-list');
+  if (!list) return;
+  while (list.children.length < slides.length) list.appendChild(makeThumb(list.children.length));
+  while (list.children.length > slides.length) list.removeChild(list.lastChild);
+  Array.from(list.children).forEach((thumb, i) => {
+    thumb.classList.toggle('active', i === currentIndex);
+    thumb.dataset.idx = i;
+    const num = thumb.querySelector('.thumb-num');
+    if (num) num.textContent = i + 1;
+    thumb.querySelectorAll('[data-idx]').forEach(b => b.dataset.idx = i);
+    // Slide objects are only replaced when their deck changes, so an unchanged
+    // reference means the thumbnail is already up to date (e.g. on every Next).
+    if (thumb._slide !== slides[i]) {
+      thumb._slide = slides[i];
+      renderSlideInto(thumb.querySelector('.thumb-canvas'), slides[i], true);
+    }
+  });
+}
+
+function makeThumb(idx) {
+  const d = document.createElement('div');
+  d.className = 'slide-thumb';
+  d.dataset.idx = idx;
+  d.innerHTML = `
+    <div class="thumb-canvas"></div>
+    <div class="thumb-footer">
+      <span class="thumb-num">${idx + 1}</span>
+      <div class="thumb-actions">
+        <button class="btn-icon thumb-up"   data-idx="${idx}" title="Move up">↑</button>
+        <button class="btn-icon thumb-dn"   data-idx="${idx}" title="Move down">↓</button>
+        <button class="btn-icon thumb-edit" data-idx="${idx}" title="Edit">✎</button>
+        <button class="btn-icon danger thumb-del" data-idx="${idx}" title="Delete">×</button>
+      </div>
+    </div>`;
+  return d;
+}
+
+function renderCounts() {
+  const el = document.getElementById('aud-count');
+  if (el) el.textContent = counts.audience ?? 0;
+}
+
+function bindEditor() {
+  document.getElementById('presenter-root').addEventListener('click', e => {
+    const t = e.target;
+    if (t.id === 'btn-switch')        { location.href = '/audience'; return; }
+    if (t.id === 'btn-back-library')  { presenterScreen = 'library'; render(); return; }
+    if (t.id === 'pres-title') {
+      const p = getActive();
+      if (p) openNamePrompt({ title: 'Rename Presentation', initial: p.name, confirmLabel: 'Save',
+        onConfirm: name => sendCmd('renamePresentation', { id: p.id, name }) });
+      return;
+    }
+    if (t.classList.contains('theme-dot')) {
+      const p = getActive();
+      if (!p) return;
+      if (t.dataset.theme === 'custom') openCustomThemeBuilder(p);
+      else sendCmd('setTheme', { id: p.id, theme: t.dataset.theme });
+      return;
+    }
+    if (t.classList.contains('trans-btn')) {
+      const p = getActive();
+      if (p) sendCmd('setTransition', { id: p.id, transition: t.dataset.t });
+      return;
+    }
+    if (t.id === 'btn-add')  { doAddSlide(); return; }
+    if (t.id === 'btn-prev') { doRetreat(); return; }
+    if (t.id === 'btn-next') { doAdvance(); return; }
+    if (t.classList.contains('thumb-up'))   { doMoveSlide(+t.dataset.idx, -1); return; }
+    if (t.classList.contains('thumb-dn'))   { doMoveSlide(+t.dataset.idx, +1); return; }
+    if (t.classList.contains('thumb-edit')) { openEditor(+t.dataset.idx);      return; }
+    if (t.classList.contains('thumb-del'))  { doDeleteSlide(+t.dataset.idx);   return; }
+    const thumb = t.closest('.slide-thumb');
+    if (thumb && !t.closest('button')) doJump(+thumb.dataset.idx);
+  });
+}
+
+// ── Save status indicator ──────────────────────────────────────────────────────
+// The server auto-saves every change to disk (debounced) so nothing is lost on
+// restart. A success briefly flashes green then fades; a failure stays visible
+// and in red until the next successful save, since silently losing changes is
+// exactly what this feature exists to prevent.
+let _saveStatusTimer;
+function renderSaveStatus(payload) {
+  const el = document.getElementById('save-status');
+  if (!el) return;
+  clearTimeout(_saveStatusTimer);
+  if (payload.ok) {
+    el.textContent = '✓ Saved';
+    el.className = 'save-status ok';
+    _saveStatusTimer = setTimeout(() => { el.textContent = ''; el.className = 'save-status'; }, 2200);
+  } else {
+    el.textContent = '⚠ Save failed';
+    el.className = 'save-status error';
+    el.title = payload.error ? `Could not save to disk: ${payload.error}` : 'Could not save to disk';
+  }
+}
+
+// ── Slide operations — always send a cmd, never self-apply ────────────────────
+// Prev/Next during a presentation are build-aware (PowerPoint-style): if the
+// current slide still has unrevealed bullets, they advance/retreat through those
+// one at a time before actually changing slides. Jumping via a thumbnail always
+// shows the target slide fully built.
+function doAdvance() { sendCmd('advance', {}, { quiet: true }); }
+function doRetreat() { sendCmd('retreat', {}, { quiet: true }); }
+function doJump(index) { sendCmd('nav', { currentIndex: index }, { quiet: true }); }
+
+function doAddSlide() {
+  const p = getActive(); if (!p) return;
+  const newSlide = { id: 's_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), title: 'New Slide', body: 'Your content here', ...themeColorsFor(p, p.slides.length), layout: 'bullets', notes: '', animation: 'fade-in', image: null, imagePosition: 'none' };
+  sendCmd('addSlide', { id: p.id, slide: newSlide });
+  editSlide = { ...newSlide };
+  renderModal();
+}
+
+function doDeleteSlide(idx) {
+  const p = getActive(); if (!p) return;
+  if (p.slides.length <= 1) { toast('Cannot delete the last slide'); return; }
+  const slide = p.slides[idx]; if (!slide) return;
+  sendCmd('deleteSlide', { id: p.id, slideId: slide.id });
+}
+
+function doMoveSlide(idx, dir) {
+  const p = getActive(); if (!p) return;
+  const to = idx + dir;
+  if (to < 0 || to >= p.slides.length) return;
+  sendCmd('moveSlide', { id: p.id, slideId: p.slides[idx].id, dir });
+}
+
+// ── Slide editor modal ─────────────────────────────────────────────────────────
+function openEditor(idx) {
+  const p = getActive(); if (!p) return;
+  editSlide = { ...p.slides[idx] };
+  renderModal();
+}
+
+function closeEditor() {
+  editSlide = null;
+  const root = document.getElementById('modal-root');
+  if (root) root.innerHTML = '';
+}
+
+function renderModal() {
+  const root = document.getElementById('modal-root');
+  if (!root || !editSlide) return;
+  const s = editSlide;
+  root.innerHTML = `
+<div class="modal-back" id="modal-back">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <span class="modal-title">Edit Slide</span>
+      <button class="btn-icon" id="btn-close-modal" style="font-size:18px" title="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="preview-wrap" id="modal-preview"></div>
+      <div class="field">
+        <label class="field-label" for="ed-title">Title</label>
+        <input class="field-input" id="ed-title" value="${esc(s.title)}" placeholder="Slide title…" autocomplete="off">
+      </div>
+      <div class="field">
+        <label class="field-label" for="ed-body">Body <span style="color:#475569;font-weight:400;text-transform:none">(one line per bullet)</span></label>
+        <textarea class="field-input" id="ed-body" rows="5" placeholder="Slide content…">${esc(s.body)}</textarea>
+      </div>
+      <div class="field">
+        <label class="field-label" for="ed-notes">🎤 Speaker Notes <span style="color:#475569;font-weight:400;text-transform:none">(private — audience never sees this)</span></label>
+        <textarea class="field-input notes-input" id="ed-notes" rows="4" placeholder="Your private cue notes…">${esc(s.notes||'')}</textarea>
+      </div>
+      <div class="field">
+        <span class="field-label">Text Colours</span>
+        ${colorRow('ed-titlecol', 'Title', s.titleColor, true)}
+        ${colorRow('ed-bodycol',  'Body',  s.bodyColor,  true)}
+      </div>
+      <div class="field">
+        <span class="field-label">Layout</span>
+        <div class="layout-group">
+          ${['title','bullets','center'].map(l=>`<button class="layout-btn${s.layout===l?' active':''}" data-layout="${l}">${l[0].toUpperCase()+l.slice(1)}</button>`).join('')}
+        </div>
+      </div>
+      <div class="field">
+        <span class="field-label">Content Animation</span>
+        <div class="layout-group">
+          ${['none','fade-in','rise','zoom-in'].map(a=>`<button class="anim-btn${(s.animation||'fade-in')===a?' active':''}" data-anim="${a}">${animLabel(a)}</button>`).join('')}
+        </div>
+      </div>
+      <div class="field">
+        <span class="field-label">Image</span>
+        ${s.image ? `
+          <div class="image-preview-row">
+            <div class="image-thumb-wrap"><img src="${s.image}" onerror="this.style.display='none'"></div>
+            <div class="image-preview-actions">
+              <div class="position-group">
+                ${['left','right','top','background'].map(p=>`<button class="pos-btn${s.imagePosition===p?' active':''}" data-pos="${p}">${posLabel(p)}</button>`).join('')}
+              </div>
+              <div style="display:flex;gap:8px">
+                <label class="btn btn-ghost btn-sm" for="ed-image-file" style="cursor:pointer">Change</label>
+                <button class="btn btn-ghost btn-sm" id="btn-remove-image" type="button">Remove</button>
+              </div>
+            </div>
+          </div>
+        ` : `
+          <label class="upload-drop" for="ed-image-file">
+            <span>📷 Click to upload an image</span>
+            <span style="font-size:11px;color:#475569">JPG, PNG, WebP or GIF · resized automatically</span>
+          </label>
+        `}
+        <input type="file" id="ed-image-file" accept="image/*" style="display:none">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+        <div class="field">
+          <span class="field-label">Background</span>
+          <div class="swatch-grid">${BG_PRESETS.map(c=>`<div class="swatch${s.bg===c?' active':''}" data-type="bg" data-color="${c}" style="background:${c}" title="${c}"></div>`).join('')}</div>
+        </div>
+        <div class="field">
+          <span class="field-label">Accent</span>
+          <div class="swatch-grid">${ACCENT_PRESETS.map(c=>`<div class="swatch${s.accent===c?' active':''}" data-type="accent" data-color="${c}" style="background:${c}" title="${c}"></div>`).join('')}</div>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="btn-save-slide" style="width:100%;padding:12px">Save &amp; Broadcast</button>
+      <p style="text-align:center;font-size:11px;color:#334155">Changes are sent live to all connected viewers on save</p>
+    </div>
+  </div>
+</div>`;
+
+  renderSlideInto(document.getElementById('modal-preview'), editSlide);
+  const refreshPreview = () => renderSlideInto(document.getElementById('modal-preview'), editSlide);
+
+  document.getElementById('ed-title').addEventListener('input', e => { editSlide.title = e.target.value; refreshPreview(); });
+  document.getElementById('ed-body' ).addEventListener('input', e => { editSlide.body  = e.target.value; refreshPreview(); });
+  document.getElementById('ed-notes').addEventListener('input', e => { editSlide.notes = e.target.value; });
+
+  bindColorRow('ed-titlecol', () => editSlide.titleColor, v => editSlide.titleColor = v, refreshPreview);
+  bindColorRow('ed-bodycol',  () => editSlide.bodyColor,  v => editSlide.bodyColor  = v, refreshPreview);
+
+  root.querySelectorAll('.layout-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      editSlide.layout = btn.dataset.layout;
+      root.querySelectorAll('.layout-btn').forEach(b => b.classList.toggle('active', b === btn));
+      refreshPreview();
+    });
+  });
+  root.querySelectorAll('.anim-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      editSlide.animation = btn.dataset.anim;
+      root.querySelectorAll('.anim-btn').forEach(b => b.classList.toggle('active', b === btn));
+      refreshPreview();
+    });
+  });
+  root.querySelectorAll('.pos-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      editSlide.imagePosition = btn.dataset.pos;
+      root.querySelectorAll('.pos-btn').forEach(b => b.classList.toggle('active', b === btn));
+      refreshPreview();
+    });
+  });
+  root.querySelectorAll('[data-type]').forEach(sw => {
+    sw.addEventListener('click', () => {
+      editSlide[sw.dataset.type] = sw.dataset.color;
+      // Auto text follows the background, so it stays readable on a light theme.
+      if (sw.dataset.type === 'bg') editSlide.fg = isLightHex(sw.dataset.color) ? 'dark' : 'light';
+      root.querySelectorAll(`[data-type="${sw.dataset.type}"]`).forEach(s => s.classList.toggle('active', s === sw));
+      refreshPreview();
+    });
+  });
+
+  document.getElementById('ed-image-file').addEventListener('change', async e => {
+    const f = e.target.files[0];
+    e.target.value = ''; // allow re-selecting the same file later
+    if (!f) return;
+    if (!f.type.startsWith('image/')) { toast('Please choose an image file'); return; }
+    try {
+      toast('Processing image…', 1600);
+      const dataUrl = await processImageFile(f);
+      editSlide.image = dataUrl;
+      if (!editSlide.imagePosition || editSlide.imagePosition === 'none') editSlide.imagePosition = 'right';
+      renderModal(); // rebuild so the position picker / remove button appear
+    } catch (err) {
+      toast(err && /too large/.test(err.message) ? err.message : 'Could not process that image', 5000);
+    }
+  });
+
+  const removeImgBtn = document.getElementById('btn-remove-image');
+  if (removeImgBtn) {
+    removeImgBtn.addEventListener('click', () => {
+      editSlide.image = null;
+      editSlide.imagePosition = 'none';
+      renderModal();
+    });
+  }
+
+  document.getElementById('btn-save-slide').addEventListener('click', async e => {
+    const p = getActive();
+    if (!p) { closeEditor(); return; }
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    const savedId = editSlide.id;
+    const res = await sendCmd('updateSlide', { id: p.id, slide: { ...editSlide } });
+    // Keep the editor (and the unsaved edits) open if the save didn't go through.
+    if (!res.ok) { btn.disabled = false; return; }
+    if (editSlide && editSlide.id === savedId) closeEditor();
+    if (!res.warnings.length) toast('Slide saved & broadcast ✓');
+  });
+  document.getElementById('btn-close-modal').addEventListener('click', closeEditor);
+  document.getElementById('modal-back').addEventListener('click', e => { if (e.target.id === 'modal-back') closeEditor(); });
+}
+
+// ── Presenter render dispatcher ────────────────────────────────────────────────
+function renderPresenter() {
+  if (mountedScreen !== presenterScreen) {
+    document.getElementById('app').innerHTML = presenterScreen === 'library' ? libraryHTML() : editorHTML();
+    mountedScreen = presenterScreen;
+    if (presenterScreen === 'library') bindLibrary(); else bindEditor();
+    setDot(wsConnected ? 'live' : 'reconnecting');
+    renderCounts();
+  }
+  if (presenterScreen === 'library') updateLibrary(); else updateEditor();
+}
+
+// Shown when the server refuses the presenter socket (close code 4401, or 4429
+// after too many wrong attempts). The password and the generated key are the
+// same thing to the server — whichever one it was configured with.
+function showKeyPrompt(locked = false) {
+  mountedScreen = 'key';
+  const msg = locked
+    ? 'Too many wrong passwords from this device. Wait a minute, then try again.'
+    : (presenterKey ? 'That password was not accepted.' : 'The speaker view is password protected.')
+      + ' Enter the presenter password from config.json, or the key from the presenter link printed in the server console.';
+  document.getElementById('app').innerHTML = `
+<div style="display:flex;align-items:center;justify-content:center;height:100vh;padding:16px">
+  <div class="modal" style="width:min(420px,100%)">
+    <div class="modal-header"><span class="modal-title">Speaker view — password required</span></div>
+    <div class="modal-body">
+      <p style="color:#94a3b8;font-size:14px;line-height:1.6">${esc(msg)}</p>
+      <div class="field"><input class="field-input" id="key-input" type="password" placeholder="Presenter password…" autocomplete="current-password"></div>
+      <button class="btn btn-primary" id="key-confirm" style="width:100%;padding:11px">Connect</button>
+      <a href="/audience" style="text-align:center;font-size:12px;color:#64748b">Go to the audience view instead</a>
+    </div>
+  </div>
+</div>`;
+  const input = document.getElementById('key-input');
+  input.focus();
+  const submit = () => {
+    const k = input.value.trim();
+    if (!k) return;
+    presenterKey = k;
+    try { localStorage.setItem(KEY_STORAGE, k); } catch (_) {}
+    connect();
+  };
+  document.getElementById('key-confirm').addEventListener('click', submit);
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+}
+
+// Global keyboard nav — bound once; only acts when presenter is on the editor screen
+function globalKeydownHandler(e) {
+  if (ROLE !== 'presenter') return;
+  if (presenterScreen !== 'editor') return;
+  if (editSlide) return;
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); doAdvance(); }
+  if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')                    { e.preventDefault(); doRetreat(); }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// AUDIENCE
+// ══════════════════════════════════════════════════════════════════════════════
+function audienceHTML() {
+  return `
+<div id="audience-root">
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="wordmark">${RIPPLE_ICON_SM}RIPPLE</span>
+      <span class="badge">Audience</span>
+    </div>
+    <div class="topbar-right">
+      <span id="aud-pres-name" style="font-size:12px;color:#64748b;font-weight:600"></span>
+      <div class="status-dot"><div class="dot"></div><span class="status-text">Connecting…</span></div>
+      <span id="aud-slide-count" style="font-size:12px;color:#64748b"></span>
+      <button class="btn btn-ghost btn-sm" id="btn-switch-aud">Presenter →</button>
+    </div>
+  </div>
+  <div class="audience-stage">
+    <div id="aud-frame" class="audience-frame"></div>
+  </div>
+  <div class="dot-nav" id="dot-nav"></div>
+</div>`;
+}
+
+function waitingHTML() {
+  return `<div class="audience-waiting"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".3"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg><p>Waiting for the presenter…</p></div>`;
+}
+
+function renderAudience() {
+  if (mountedScreen !== 'audience') {
+    document.getElementById('app').innerHTML = audienceHTML();
+    mountedScreen = 'audience';
+    document.getElementById('btn-switch-aud').addEventListener('click', () => { location.href = '/presenter'; });
+    setDot(wsConnected ? 'live' : 'reconnecting');
+  }
+  updateAudience();
+}
+
+function updateAudience() {
+  const p = getActive();
+  const frame   = document.getElementById('aud-frame');
+  const dotNav  = document.getElementById('dot-nav');
+  const countEl = document.getElementById('aud-slide-count');
+  const nameEl  = document.getElementById('aud-pres-name');
+  if (!frame) return;
+
+  if (!p || p.slides.length === 0) {
+    frame.innerHTML = waitingHTML();
+    if (dotNav)  dotNav.innerHTML = '';
+    if (countEl) countEl.textContent = '';
+    if (nameEl)  nameEl.textContent = '';
+    stageTrack.audience = { activeId: null, index: -1, buildStep: 0, slide: null };
+    return;
+  }
+
+  updateStage('audience', frame, p);
+
+  if (countEl) countEl.textContent = `${p.currentIndex + 1} / ${p.slides.length}`;
+  if (nameEl)  nameEl.textContent  = p.name;
+  if (dotNav)  dotNav.innerHTML = p.slides.map((_, i) =>
+    `<div class="nav-dot${i===p.currentIndex?' active':''}" style="width:${i===p.currentIndex?20:7}px"></div>`
+  ).join('');
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// BOOT
+// ══════════════════════════════════════════════════════════════════════════════
+document.getElementById('app').innerHTML = `
+  <div style="display:flex;align-items:center;justify-content:center;height:100vh;flex-direction:column;gap:16px">
+    <div class="wordmark" style="font-size:26px;gap:12px">${RIPPLE_ICON_LG}RIPPLE</div>
+    <div style="color:#475569;font-size:13px">Connecting…</div>
+  </div>`;
+
+if (ROLE === 'presenter') document.addEventListener('keydown', globalKeydownHandler);
+connect();
+</script>
+</body>
+</html>

@@ -1,0 +1,117 @@
+{#- Shared body for user and team profiles.
+    Expects: solves, awards, score (or None), place (or None), graphs_xdata, show_members (teams) -#}
+{% import "macros/ripple.html" as r with context %}
+
+<div class="r-stats" role="list">
+  <div class="r-stat r-stat--lead" role="listitem">
+    <span class="r-stat__value">{% if place %}{{ place }}{% else %}–{% endif %}</span>
+    <span class="r-stat__label">{% trans %}Place{% endtrans %}</span>
+  </div>
+  <div class="r-stat" role="listitem">
+    <span class="r-stat__value">{% if score is not none %}{{ score }}{% else %}–{% endif %}</span>
+    <span class="r-stat__label">{% trans %}Points{% endtrans %}</span>
+  </div>
+  <div class="r-stat" role="listitem">
+    <span class="r-stat__value">{{ solves | length }}</span>
+    <span class="r-stat__label">{% trans %}Solves{% endtrans %}</span>
+  </div>
+  <div class="r-stat" role="listitem">
+    <span class="r-stat__value">{{ awards | length }}</span>
+    <span class="r-stat__label">{% trans %}Awards{% endtrans %}</span>
+  </div>
+</div>
+
+{% if solves or awards %}
+  {% if awards %}
+    <section class="r-section">
+      <h2 class="r-section__title">{% trans %}Awards{% endtrans %}</h2>
+      <div class="r-awards">
+        {% for award in awards %}
+          <div class="r-award">
+            <i class="award-icon award-{{ award.icon }}" aria-hidden="true"></i>
+            <div class="r-award__body">
+              <strong>{{ award.name }}</strong>
+              {% if award.description %}<span>{{ award.description }}</span>{% endif %}
+            </div>
+            <span class="r-award__value">{{ award.value }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  {% if solves %}
+  <section class="r-section r-profile-graphs" x-data="{{ graphs_xdata }}">
+    <h2 class="r-section__title">{% trans %}Breakdown{% endtrans %}</h2>
+    <div class="r-panel r-breakdown">
+      <template x-if="solves && fails">
+      <div class="r-breakdown__row">
+        <div class="r-breakdown__block">
+          <span class="r-breakdown__label">{% trans %}Accuracy{% endtrans %}</span>
+          <div class="r-bar" aria-hidden="true">
+            <span class="r-bar__seg r-bar__seg--ok" :style="{ width: `${getSolvePercentage()}%` }"></span>
+            <span class="r-bar__seg r-bar__seg--bad" :style="{ width: `${getFailPercentage()}%` }"></span>
+          </div>
+          <div class="r-legend">
+            <span><i class="r-legend__dot r-legend__dot--ok"></i><span x-text="`{% trans %}Solves{% endtrans %} ${getSolvePercentage()}%`"></span></span>
+            <span><i class="r-legend__dot r-legend__dot--bad"></i><span x-text="`{% trans %}Wrong flags{% endtrans %} ${getFailPercentage()}%`"></span></span>
+          </div>
+        </div>
+        <div class="r-breakdown__block">
+          <span class="r-breakdown__label">{% trans %}Categories{% endtrans %}</span>
+          <div class="r-bar" aria-hidden="true">
+            <template x-for="category in getCategoryBreakdown()" :key="category.name">
+              <span class="r-bar__seg" :style="{ width: `${category.percent}%`, 'background-color': category.color }"></span>
+            </template>
+          </div>
+          <div class="r-legend">
+            <template x-for="category in getCategoryBreakdown()" :key="category.name">
+              <span><i class="r-legend__dot" :style="{ 'background-color': category.color }"></i><span x-text="`${category.name} ${Math.round(category.percent)}%`"></span></span>
+            </template>
+          </div>
+        </div>
+      </div>
+      </template>
+      <div id="score-graph" x-ref="scoregraph" class="w-100 r-profile-graph">
+        <div class="r-loading" style="min-height: 300px">{{ r.mark(44) }}</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="r-section">
+    <h2 class="r-section__title">{% trans %}Solves{% endtrans %}</h2>
+    <div class="r-panel r-table-panel">
+      <table class="table align-middle r-table">
+        <thead>
+        <tr>
+          <th class="text-start">{% trans %}Challenge{% endtrans %}</th>
+          {% if show_members %}<th>{% trans %}Solved by{% endtrans %}</th>{% endif %}
+          <th class="d-none d-md-table-cell">{% trans %}Category{% endtrans %}</th>
+          <th>{% trans %}Points{% endtrans %}</th>
+          <th>{% trans %}Time{% endtrans %}</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for solve in solves %}
+          <tr>
+            <td class="text-start">
+              <a href="{{ url_for('challenges.listing') }}#{{ solve.challenge.name }}-{{ solve.challenge.id }}">{{ solve.challenge.name }}</a>
+            </td>
+            {% if show_members %}<td><a href="{{ url_for('users.public', user_id=solve.user_id) }}">{{ solve.user.name }}</a></td>{% endif %}
+            <td class="d-none d-md-table-cell"><span class="r-tag">{{ solve.challenge.category }}</span></td>
+            <td class="fw-bold">{{ solve.challenge.value }}</td>
+            <td class="solve-time text-muted"><span data-time="{{ solve.date | isoformat }}"></span></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+{% else %}
+  <div class="r-empty">
+    {{ r.mark(48) }}
+    <h2>{% trans %}No solves yet{% endtrans %}</h2>
+    <p>{% trans %}Solved challenges and points will show up here.{% endtrans %}</p>
+  </div>
+{% endif %}

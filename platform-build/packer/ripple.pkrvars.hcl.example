@@ -1,0 +1,19 @@
+# Copy to ripple.auto.pkrvars.hcl and edit. Packer loads *.auto.pkrvars.hcl automatically.
+
+vm_name           = "ripple-ttx"
+cpus              = 2
+memory            = 4096
+disk_size         = 20480
+
+ssh_username      = "ripple"
+ssh_password      = "change-this"
+ssh_password_hash = "$6$..."          # openssl passwd -6 'change-this'
+
+ripple_domain     = "ripple.rpl"
+mail_domain       = "ripple.rpl"   # must match the domains in config/mail-users.list
+
+wp_admin_user     = "facilitator"
+wp_admin_password = "change-this-too"
+wp_admin_email    = "facilitator@ripple.rpl"
+
+headless          = true

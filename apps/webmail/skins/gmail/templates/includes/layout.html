@@ -1,0 +1,87 @@
+<roundcube:add_label name="back" />
+<roundcube:add_label name="errortitle" />
+<roundcube:add_label name="options" />
+<roundcube:add_label name="plaintoggle" />
+<roundcube:add_label name="htmltoggle" />
+<roundcube:add_label name="previous" />
+<roundcube:add_label name="next" />
+<roundcube:add_label name="select" />
+<roundcube:add_label name="close" />
+<roundcube:add_label name="browse" />
+<roundcube:add_label name="choosefile" />
+<roundcube:add_label name="choosefiles" />
+<roundcube:object name="doctype" value="html5" />
+<roundcube:if condition="!env:framed || env:extwin" />
+<html>
+<roundcube:else />
+<html class="iframe">
+<roundcube:endif />
+<head>
+	<roundcube:object name="meta" />
+	<roundcube:object name="links" />
+	<link rel="stylesheet" href="/deps/bootstrap.min.css">
+	<roundcube:if condition="config:devel_mode" />
+		<link rel="stylesheet/less" href="/styles/styles.less">
+		<roundcube:link rel="stylesheet/less" href="/styles/print.less" condition="env:action == 'print'" />
+		<script src="/deps/less.min.js" data-env="development"></script>
+	<roundcube:else />
+		<link rel="stylesheet" href="/styles/styles.css">
+		<roundcube:link rel="stylesheet" href="/styles/print.css" condition="env:action == 'print'" />
+	<roundcube:endif />
+	<roundcube:if condition="env:action != 'print' && !config:devel_mode && config:dark_mode_support" />
+		<script>
+		try {
+			if (document.cookie.indexOf('colorMode=dark') > -1
+				|| (document.cookie.indexOf('colorMode=light') === -1 && window.matchMedia('(prefers-color-scheme: dark)').matches)
+			) {
+				document.documentElement.className += ' dark-mode';
+			}
+		} catch (e) { }
+		</script>
+	<roundcube:endif />
+</head>
+<body class="task-<roundcube:exp expression="env:error_task ?: env:task ?: 'error'"> action-<roundcube:exp expression="asciiwords(env:action, true, '-') ?: 'none'">">
+	<roundcube:if condition="(!env:framed || env:extwin) && env:task != 'login' && env:task != 'logout' && env:action != 'print'" />
+		<header id="gm-appbar" role="banner">
+			<a class="gm-icon gm-menu" href="#" role="button" title="<roundcube:label name="mailboxlist" />"><span class="voice"><roundcube:label name="mailboxlist" /></span></a>
+			<a class="gm-brand" href="./?_task=mail"><span class="gm-brand-mark"></span><span class="gm-brand-name"><roundcube:var name="config:product_name" /></span></a>
+			<div class="gm-search" id="gm-search-slot"></div>
+			<div class="gm-actions">
+				<a class="gm-icon gm-settings" href="./?_task=settings" title="<roundcube:label name="settings" />"><span class="voice"><roundcube:label name="settings" /></span></a>
+				<span class="gm-avatar" id="gm-avatar" title="<roundcube:object name="username" />"></span>
+			</div>
+		</header>
+		<script>
+		// Gmail skin: avatar initial, collapsible folder pane, search box in the top bar
+		(function() {
+			var html = document.documentElement,
+				av = document.getElementById('gm-avatar'),
+				name = (av.getAttribute('title') || '?').trim();
+			av.textContent = (name.charAt(0) || '?').toUpperCase();
+			av.style.backgroundColor = ['#1a73e8','#e8710a','#188038','#a142f4','#d93025','#12b5cb','#e52592'][name.length % 7];
+
+			try { if (localStorage.getItem('gm-nav-collapsed') == '1') html.classList.add('gm-nav-collapsed'); } catch (e) {}
+			document.querySelector('#gm-appbar .gm-menu').addEventListener('click', function(e) {
+				e.preventDefault();
+				var on = html.classList.toggle('gm-nav-collapsed');
+				try { localStorage.setItem('gm-nav-collapsed', on ? '1' : '0'); } catch (e) {}
+				if (window.UI && UI.resize) setTimeout(function() { $(window).resize(); }, 0);
+			});
+
+			var bar, home, slot = document.getElementById('gm-search-slot');
+			function place(mode) {
+				if (!/^(mail|addressbook)$/.test(rcmail.task)) return;
+				bar = bar || document.querySelector('#layout-list > .header .searchbar, #layout-list > .searchbar');
+				if (!bar) return;
+				if (!home) { home = document.createComment('gm-search-home'); bar.parentNode.insertBefore(home, bar); }
+				var inBar = bar.parentNode === slot, wide = mode == 'large' || mode == 'normal';
+				if (wide && !inBar) { slot.appendChild(bar); html.classList.add('gm-search-moved'); }
+				else if (!wide && inBar) { home.parentNode.insertBefore(bar, home.nextSibling); html.classList.remove('gm-search-moved'); }
+			}
+			if (window.rcmail) rcmail.addEventListener('skin-resize', function(e) { place(e.mode); });
+		})();
+		</script>
+	<roundcube:endif />
+	<roundcube:if condition="!env:framed || env:extwin" />
+		<div id="<roundcube:exp expression="env:action == 'print' ? 'print-' : ''">layout">
+	<roundcube:endif />

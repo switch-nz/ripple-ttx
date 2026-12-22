@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block body_class %}r-page-profile{% endblock %}
+
+{% block content %}
+  {% with team_actions = False %}{% include "components/team_header.html" %}{% endwith %}
+
+  <div class="container">
+    {% include "components/errors.html" %}
+    {% with place = place if scores_visible() else None, score = score, graphs_xdata = "TeamGraphs", show_members = True %}
+      {% include "components/profile_stats.html" %}
+    {% endwith %}
+    {% include "components/team_members.html" %}
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+      window.TEAM =
+      {{
+        {
+           'type': 'team',
+           'id': team.id,
+           'name': team.name,
+           'account_id': team.id,
+        } | tojson
+      }}
+  </script>
+
+  {{ Assets.js("assets/js/teams/public.js") }}
+{% endblock %}

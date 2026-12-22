@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% import "macros/ripple.html" as r with context %}
+{% block body_class %}r-page-error{% endblock %}
+{% block content %}
+  {{ r.error_page("500", _("Something went wrong"), error or _("The server hit an error. Try again, and tell the facilitator if it keeps happening.")) }}
+{% endblock %}

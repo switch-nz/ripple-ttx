@@ -1,0 +1,16 @@
+<?php
+
+// ripple_skins configuration. Copy to config.inc.php and adjust.
+
+// Accounts (login name or email, case-insensitive) that see
+// Settings > Mailbox themes and can assign themes.
+$config['ripple_skins_admins'] = ['admin@ripple.rpl'];
+
+// Where assignments are stored. The web server user needs write access
+// to this file (or its folder). Keep it outside the web root, or in
+// Roundcube's config/ folder, which ships with a deny-all .htaccess.
+$config['ripple_skins_file'] = RCUBE_INSTALL_PATH . 'config/ripple_skins.json';
+
+// Show the login page in the theme last used on this browser
+// (so a participant workstation keeps its "organisation" look after logout).
+$config['ripple_skins_login_remember'] = true;

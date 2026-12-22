@@ -1,0 +1,1374 @@
+/**
+ * Outlook Web skin — structural and component overrides on top of Elastic
+ */
+
+// ---------------------------------------------------------------------------
+// Theme tokens (CSS custom properties so light/dark share one set of rules)
+// ---------------------------------------------------------------------------
+
+:root {
+    --ol-brand: @ol-brand;
+    --ol-brand-hover: @ol-brand-hover;
+    --ol-brand-pressed: @ol-brand-pressed;
+    --ol-brand-fg: @ol-brand;
+    --ol-brand-tint: @ol-brand-tint;
+    --ol-brand-tint-2: @ol-brand-tint-2;
+    --ol-appbar: @ol-brand;
+    --ol-appbar-fg: #fff;
+    --ol-appbar-input: rgba(255, 255, 255, .7);
+    --ol-canvas: @ol-canvas;
+    --ol-surface: @ol-surface;
+    --ol-hover: @ol-hover;
+    --ol-pressed: @ol-pressed;
+    --ol-stroke: @ol-stroke;
+    --ol-stroke-strong: @ol-stroke-strong;
+    --ol-text: @ol-text;
+    --ol-text-2: @ol-text-2;
+    --ol-text-3: @ol-text-3;
+    --ol-flagged: #fdf3f4;
+    --ol-flag: @ol-red;
+    --ol-shadow: 0 0 2px rgba(0, 0, 0, .12), 0 1px 2px rgba(0, 0, 0, .14);
+    --ol-shadow-pop: 0 0 2px rgba(0, 0, 0, .12), 0 8px 16px rgba(0, 0, 0, .14);
+}
+
+html.dark-mode {
+    --ol-brand: #115ea3;
+    --ol-brand-hover: #0f6cbd;
+    --ol-brand-pressed: #0c3b5e;
+    --ol-brand-fg: @ol-d-brand;
+    --ol-brand-tint: #082338;
+    --ol-brand-tint-2: #0c3b5e;
+    --ol-appbar: @ol-d-surface-2;
+    --ol-appbar-fg: @ol-d-text;
+    --ol-appbar-input: @ol-d-surface;
+    --ol-canvas: @ol-d-canvas;
+    --ol-surface: @ol-d-surface;
+    --ol-hover: @ol-d-hover;
+    --ol-pressed: #474747;
+    --ol-stroke: @ol-d-stroke;
+    --ol-stroke-strong: #525252;
+    --ol-text: @ol-d-text;
+    --ol-text-2: @ol-d-text-2;
+    --ol-text-3: @ol-d-text-3;
+    --ol-flagged: #3b2a2c;
+    --ol-flag: #e37d80;
+    --ol-shadow: 0 0 2px rgba(0, 0, 0, .3), 0 1px 2px rgba(0, 0, 0, .3);
+    --ol-shadow-pop: 0 0 2px rgba(0, 0, 0, .4), 0 8px 16px rgba(0, 0, 0, .4);
+}
+
+@ol-font: "Segoe UI", "Segoe UI Web (West European)", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Roboto, sans-serif;
+
+// ---------------------------------------------------------------------------
+// Typography
+// ---------------------------------------------------------------------------
+
+.font-family {
+    font-family: @ol-font;
+}
+
+body,
+.popover,
+.ui-dialog,
+.form-control,
+.btn,
+input,
+select,
+textarea,
+button {
+    font-family: @ol-font;
+}
+
+body {
+    color: var(--ol-text);
+    -webkit-font-smoothing: antialiased;
+}
+
+// ---------------------------------------------------------------------------
+// Frame: app bar + canvas (desktop/tablet widths)
+// ---------------------------------------------------------------------------
+
+#ol-appbar {
+    display: none;
+}
+
+@media screen and (min-width: (@screen-width-small + 1px)) {
+    html:not(.iframe) body:not(.task-login):not(.task-logout):not(.action-print) {
+        display: flex;
+        flex-direction: column;
+        background-color: var(--ol-canvas);
+
+        #layout {
+            flex: 1;
+            height: auto;
+            min-height: 0;
+            padding: 0 8px 8px 0;
+            background-color: var(--ol-canvas);
+        }
+    }
+
+    #ol-appbar {
+        display: flex;
+        align-items: center;
+        flex: none;
+        height: @ol-appbar-height;
+        padding: 0 8px 0 0;
+        background: var(--ol-appbar);
+        color: var(--ol-appbar-fg);
+        position: relative;
+        z-index: 2;
+
+        a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .ol-launcher {
+            width: @ol-rail-width;
+            height: @ol-appbar-height;
+            flex: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            &:before {
+                content: "";
+                width: 18px;
+                height: 18px;
+                // 3x3 dot grid ("app launcher")
+                background: radial-gradient(circle, currentColor 1.5px, transparent 2px) 0 0 / 6px 6px;
+            }
+
+            &:hover {
+                background: rgba(255, 255, 255, .12);
+            }
+        }
+
+        .ol-brand {
+            font-size: 16px;
+            font-weight: 600;
+            white-space: nowrap;
+            min-width: 180px;
+            padding-right: 16px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .ol-search {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            min-width: 0;
+
+            .searchbar {
+                width: 100%;
+                max-width: 560px;
+                height: 32px;
+                min-height: 32px;
+                line-height: 32px;
+                border: 0 !important;
+                border-radius: @ol-radius-sm;
+                background: var(--ol-appbar-input) !important;
+                color: var(--ol-text);
+                padding: 0 4px 0 0;
+                position: relative;
+                overflow: hidden;
+                display: flex;
+                transition: background-color .1s, box-shadow .1s;
+
+                &:focus-within,
+                &:hover {
+                    background: var(--ol-surface) !important;
+                }
+
+                &:focus-within {
+                    box-shadow: var(--ol-shadow);
+                }
+
+                form {
+                    flex: 1;
+                }
+
+                form:before,
+                a.button,
+                input {
+                    height: 32px !important;
+                    line-height: 32px !important;
+                }
+
+                form:before {
+                    color: var(--ol-brand-fg) !important;
+                }
+
+                a.button {
+                    color: var(--ol-text-2) !important;
+                    border-radius: @ol-radius-sm;
+
+                    &:hover {
+                        background: var(--ol-hover) !important;
+                    }
+
+                    &.selected {
+                        color: var(--ol-brand-fg) !important;
+                    }
+                }
+
+                input {
+                    font-size: 14px;
+                    color: var(--ol-text) !important;
+                    background: transparent !important;
+
+                    &::placeholder {
+                        color: var(--ol-text-2);
+                        opacity: 1;
+                    }
+                }
+            }
+        }
+
+        .ol-actions {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding-left: 16px;
+            min-width: 180px;
+            justify-content: flex-end;
+        }
+
+        .ol-action {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: @ol-radius-sm;
+
+            &:before {
+                font-family: 'Icons';
+                font-weight: 900;
+                font-style: normal;
+                content: @fa-var-cog;
+                font-size: 16px;
+                line-height: 1;
+            }
+
+            &:hover {
+                background: rgba(255, 255, 255, .12);
+            }
+        }
+
+        .ol-avatar {
+            width: 32px;
+            height: 32px;
+            margin-left: 4px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: .02em;
+            background: #ca5010;
+            color: #fff;
+            box-shadow: 0 0 0 2px rgba(255, 255, 255, .25);
+            cursor: default;
+        }
+    }
+
+    html.dark-mode #ol-appbar {
+        border-bottom: 1px solid var(--ol-stroke);
+
+        .ol-launcher:hover,
+        .ol-action:hover {
+            background: var(--ol-hover);
+        }
+    }
+
+    // ---- Columns become cards on the grey canvas ----------------------------
+
+    #layout {
+        gap: 8px;
+
+        & > #layout-sidebar,
+        & > #layout-list,
+        & > #layout-content {
+            margin-top: 8px;
+        }
+
+        & > #layout-list,
+        & > #layout-content {
+            border: 0 !important;
+            border-radius: @ol-radius;
+            background-color: var(--ol-surface);
+            box-shadow: var(--ol-shadow);
+            overflow: hidden;
+        }
+
+        & > #layout-sidebar {
+            border: 0 !important;
+            background: transparent;
+        }
+
+        & > div > .header,
+        & > div > .footer {
+            background-color: transparent;
+            border-color: var(--ol-stroke);
+        }
+
+        & > #layout-sidebar > .header,
+        & > #layout-sidebar > .footer {
+            border: 0;
+        }
+
+        .column-resizer {
+            right: -7px;
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// App rail (task menu)
+// ---------------------------------------------------------------------------
+
+@media screen and (min-width: (@screen-width-xs + 1px)) {
+    #layout-menu {
+        background-color: var(--ol-canvas) !important;
+        border-right: 0 !important;
+        width: @ol-rail-width;
+        min-width: @ol-rail-width;
+        position: relative;
+        overflow: visible !important;
+
+        .popover-header {
+            background-color: transparent !important;
+        }
+    }
+
+    #taskmenu {
+        padding-top: 4px;
+        overflow: visible !important;
+
+        a {
+            position: relative;
+            width: @ol-rail-width !important;
+            height: 58px;
+            padding: 8px 0 0 !important;
+            display: flex !important;
+            flex-direction: column;
+            align-items: center;
+            color: var(--ol-text-3) !important;
+            background: transparent !important;
+            font-size: 11px;
+            line-height: 1.2;
+            border-radius: 0;
+
+            &:before {
+                font-size: 18px;
+                height: 28px !important;
+                line-height: 28px !important;
+                width: 40px !important;
+                border-radius: @ol-radius-sm;
+                transition: background-color .1s;
+                margin: 0 0 2px !important;
+            }
+
+            span.inner {
+                display: block !important;
+                font-size: 11px;
+                padding: 0 2px;
+                max-width: @ol-rail-width;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            &:hover,
+            &:focus {
+                color: var(--ol-brand-fg) !important;
+                background: transparent !important;
+
+                &:before {
+                    background: var(--ol-hover);
+                }
+            }
+
+            &.selected {
+                color: var(--ol-brand-fg) !important;
+                font-weight: 600;
+
+                &:before {
+                    background: var(--ol-surface);
+                    box-shadow: var(--ol-shadow);
+                }
+
+                &:after {
+                    content: "";
+                    position: absolute;
+                    left: 0;
+                    top: 12px;
+                    width: 3px;
+                    height: 20px;
+                    border-radius: 0 2px 2px 0;
+                    background: var(--ol-brand-fg);
+                }
+            }
+
+            &.logout:hover,
+            &.logout:focus {
+                color: @ol-red !important;
+            }
+        }
+
+        .special-buttons {
+            background: transparent !important;
+            width: @ol-rail-width;
+
+            a:not(:focus) {
+                background: transparent !important;
+            }
+        }
+
+        // "New mail" lives in the folder pane on desktop, not in the rail
+        .action-buttons a.compose {
+            display: none !important;
+        }
+    }
+}
+
+// Desktop mail list: "New mail" as the primary button on top of the folder pane
+@media screen and (min-width: (@screen-width-small + 1px)) {
+    body.task-mail.action-none {
+        #taskmenu .action-buttons a.compose {
+            display: flex !important;
+            flex-direction: row;
+            position: absolute;
+            z-index: 3;
+            top: 16px;
+            left: calc(100% + 8px);
+            width: auto !important;
+            min-width: 120px;
+            max-width: none !important;
+            overflow: visible;
+            height: 32px;
+            padding: 0 14px 0 12px !important;
+            align-items: center;
+            gap: 8px;
+            border-radius: @ol-radius-sm;
+            background: var(--ol-brand) !important;
+            color: #fff !important;
+            font-size: 14px;
+            font-weight: 600;
+            box-shadow: var(--ol-shadow);
+
+            &:before {
+                content: @fa-var-pencil-alt;
+                color: #fff !important;
+                font-size: 13px;
+                width: auto !important;
+                height: auto !important;
+                line-height: 1 !important;
+                margin: 0 !important;
+                background: transparent !important;
+                box-shadow: none !important;
+            }
+
+            &:after {
+                display: none;
+            }
+
+            span.inner {
+                font-size: 14px;
+                max-width: none;
+                padding: 0;
+            }
+
+            &:hover {
+                background: var(--ol-brand-hover) !important;
+                color: #fff !important;
+            }
+
+            &:active {
+                background: var(--ol-brand-pressed) !important;
+            }
+        }
+
+        #layout-sidebar > .header .header-title {
+            visibility: hidden;
+        }
+    }
+
+    // The rail logo is replaced by the app bar
+    #layout-menu .popover-header {
+        display: none !important;
+    }
+}
+
+// Tablet widths: icon-only rail
+@media screen and (min-width: (@screen-width-xs + 1px)) and (max-width: @screen-width-medium) {
+    #taskmenu a {
+        height: 48px;
+        padding-top: 10px !important;
+
+        span.inner {
+            display: none !important;
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Headers & "ribbon" toolbars
+// ---------------------------------------------------------------------------
+
+#layout > div > .header {
+    font-weight: 600;
+    font-size: 16px;
+    color: var(--ol-text);
+}
+
+@media screen and (min-width: (@screen-width-small + 1px)) {
+    #layout > #layout-sidebar > .header {
+        justify-content: flex-start;
+        padding: 0 4px 0 12px;
+
+        .header-title {
+            text-align: left;
+            margin: 0;
+            font-size: 14px;
+        }
+
+        a.button {
+            border-radius: @ol-radius-sm;
+            height: 32px;
+            line-height: 32px;
+            margin: 8px 0;
+        }
+    }
+
+    #layout > #layout-list > .header {
+        justify-content: flex-start;
+        padding: 0 8px 0 16px;
+        border-bottom: 1px solid var(--ol-stroke);
+
+        .header-title {
+            display: block !important;
+            text-align: left;
+            margin: 0 auto 0 0 !important;
+            font-size: 18px;
+            font-weight: 600;
+            flex: 1;
+            order: -1;
+        }
+
+        .toolbar {
+            display: flex;
+            margin-left: auto;
+        }
+
+        .toolbar a,
+        & > a.button {
+            min-width: 32px;
+            max-width: none;
+            height: 32px;
+            margin: 8px 0;
+            padding: 0 6px;
+            line-height: 32px;
+            border-radius: @ol-radius-sm;
+
+            &:before {
+                height: 32px !important;
+                line-height: 32px;
+                font-size: 15px;
+            }
+
+            span.inner {
+                display: none;
+            }
+        }
+    }
+
+    // Ribbon on the content (reading pane / editor) column
+    #layout > #layout-content > .header {
+        justify-content: flex-start;
+        padding: 0 8px;
+
+        .header-title {
+            text-align: left;
+            margin: 0 8px !important;
+            flex: none;
+            font-size: 16px;
+            order: -1;
+
+            &:empty {
+                display: none;
+            }
+        }
+
+        .toolbar {
+            display: flex;
+            align-items: center;
+            flex-wrap: nowrap;
+            text-align: left;
+        }
+    }
+}
+
+.menu.toolbar {
+    a {
+        color: var(--ol-text);
+        border-radius: @ol-radius-sm;
+
+        &:before {
+            color: var(--ol-brand-fg);
+        }
+
+        &.disabled {
+            color: var(--ol-text-3);
+            opacity: .5;
+
+            &:before {
+                color: var(--ol-text-3);
+            }
+        }
+
+        &.selected {
+            color: var(--ol-brand-fg);
+        }
+    }
+
+    .dropbutton:not(.disabled):hover {
+        background: transparent;
+    }
+}
+
+@media screen and (min-width: (@screen-width-medium + 1px)) {
+    #layout-content > .header .toolbar {
+        a {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            height: 32px;
+            min-width: 0;
+            max-width: none;
+            margin: 8px 1px;
+            padding: 0 8px;
+            line-height: 32px;
+            font-size: 14px;
+
+            &:before {
+                height: auto !important;
+                font-size: 15px;
+                line-height: 1;
+            }
+
+            span.inner {
+                font-size: 14px;
+                font-weight: 400;
+                display: inline;
+            }
+
+            &:not(.disabled):hover,
+            &:not(.disabled):focus {
+                background-color: var(--ol-hover);
+            }
+
+            &:not(.disabled):active {
+                background-color: var(--ol-pressed);
+            }
+        }
+
+        .dropbutton {
+            display: flex;
+            align-items: center;
+
+            a:first-child {
+                padding-right: 4px;
+                margin-right: 0;
+                border-radius: @ol-radius-sm 0 0 @ol-radius-sm;
+            }
+
+            a.dropdown {
+                margin-left: 0;
+                padding: 0 6px 0 2px;
+
+                span.inner {
+                    display: none !important;
+                }
+
+                border-radius: 0 @ol-radius-sm @ol-radius-sm 0;
+
+                &:before {
+                    font-size: 10px;
+                    color: var(--ol-text-2);
+                    line-height: 1;
+                }
+            }
+        }
+
+        .spacer {
+            width: 1px;
+            height: 20px;
+            margin: 0 6px;
+            background: var(--ol-stroke);
+        }
+    }
+
+    #layout > div > .header .header-title {
+        padding: 0 !important;
+    }
+
+    // Primary action in the ribbon (Send in compose)
+    body.action-compose #layout-content > .header .toolbar a.send {
+        background: var(--ol-brand);
+        color: #fff;
+        padding: 0 14px;
+
+        &:before {
+            color: #fff;
+        }
+
+        span.inner {
+            font-weight: 600;
+        }
+
+        &:not(.disabled):hover {
+            background: var(--ol-brand-hover) !important;
+        }
+    }
+}
+
+// Mid widths: icon-only ribbon so everything fits
+@media screen and (min-width: (@screen-width-medium + 1px)) and (max-width: 1440px) {
+    #layout-content > .header .toolbar a span.inner {
+        display: none !important;
+    }
+
+    body.action-compose #layout-content > .header .toolbar a span.inner {
+        display: inline !important;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Folder pane
+// ---------------------------------------------------------------------------
+
+@media screen and (min-width: (@screen-width-small + 1px)) {
+    #layout-sidebar > .scroller {
+        padding: 4px 4px 4px 8px;
+    }
+
+    #layout-sidebar .listing {
+        li {
+            border: 0;
+            margin: 1px 0;
+            border-radius: @ol-radius-sm;
+            background: transparent;
+        }
+
+        li a {
+            border-radius: @ol-radius-sm;
+        }
+
+        li.selected,
+        tr.selected td {
+            background: transparent;
+        }
+    }
+}
+
+#layout-sidebar .listing {
+    li a {
+        line-height: 32px;
+        color: var(--ol-text);
+    }
+
+    li:not(.selected) > a:hover {
+        background-color: var(--ol-pressed);
+    }
+}
+
+#layout-sidebar ul.treelist li.selected > a,
+#layout-sidebar ul.treelist li.selected > div > a,
+#layout-sidebar .listing li.selected > a,
+#layout-sidebar .listing tr.selected td {
+    background-color: var(--ol-brand-tint-2) !important;
+    color: var(--ol-text) !important;
+    font-weight: 600;
+
+    &:before {
+        color: var(--ol-brand-fg) !important;
+    }
+}
+
+.folderlist li {
+    a:before {
+        color: var(--ol-text-2);
+    }
+
+    &.mailbox {
+        &.unread > a {
+            font-weight: 600;
+        }
+
+        .unreadcount {
+            background: transparent !important;
+            color: var(--ol-brand-fg) !important;
+            font-weight: 600;
+            min-width: 0;
+            padding: 0 6px;
+        }
+
+        &.recent > a {
+            color: var(--ol-text);
+        }
+    }
+}
+
+#layout-sidebar > .footer {
+    background: transparent;
+    border-top: 0;
+}
+
+// ---------------------------------------------------------------------------
+// Lists (message list, contacts, settings sections)
+// ---------------------------------------------------------------------------
+
+.listing {
+    tbody td,
+    li {
+        border-bottom-color: var(--ol-stroke);
+    }
+
+    tbody tr:not(.selected):hover td,
+    li:not(.selected):hover {
+        background-color: var(--ol-hover);
+    }
+
+    li.selected,
+    tr.selected td {
+        color: var(--ol-text);
+        background-color: var(--ol-brand-tint-2);
+    }
+}
+
+// Message list rows: sender on top, subject + date beneath (Outlook ordering)
+
+.messagelist {
+    tbody td {
+        border-bottom: 1px solid var(--ol-stroke);
+        padding-top: 7px;
+        padding-bottom: 7px;
+    }
+
+    td.selection {
+        padding-left: 12px;
+    }
+
+    td.subject {
+        padding-left: 16px;
+        padding-right: 4px;
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 8px;
+        align-items: baseline;
+
+        span {
+            line-height: 20px;
+        }
+
+        span.fromto {
+            grid-column: 1 / -1;
+            grid-row: 1;
+            width: auto;
+            padding-left: 0 !important;
+            font-size: 14px;
+            color: var(--ol-text);
+        }
+
+        span.size {
+            display: none !important;
+        }
+
+        span.msgicon.status {
+            order: 2;
+        }
+
+        span.subject {
+            grid-column: 1;
+            grid-row: 2;
+            width: auto;
+            min-width: 0;
+            font-size: 13px;
+            color: var(--ol-text-2);
+
+            a {
+                color: inherit;
+            }
+        }
+
+        span.date {
+            grid-column: 2;
+            grid-row: 2;
+            padding-left: 0;
+            font-size: 12px;
+            color: var(--ol-text-3);
+        }
+    }
+
+    td.flags {
+        width: 2.4em;
+        padding-right: 10px;
+
+        & > span {
+            height: 20px !important;
+            line-height: 20px !important;
+        }
+
+        span.flag:before {
+            color: var(--ol-text-3);
+            opacity: 0;
+            transition: opacity .1s;
+        }
+
+        span.attachment:before {
+            color: var(--ol-text-3);
+        }
+    }
+
+    // Outlook keeps the date visible on hover (Elastic swaps it for the size)
+    tr:hover td.subject span.date {
+        display: block !important;
+    }
+
+    tr:hover td.flags span.flag:before,
+    tr.selected td.flags span.flag:before {
+        opacity: 1;
+    }
+
+    // Unread: blue bar, bold sender, blue semibold subject and date
+    tr.unread td.subject {
+        box-shadow: inset 3px 0 0 var(--ol-brand-fg);
+    }
+
+    tr.unread td.subject {
+        span.fromto {
+            font-weight: 600;
+        }
+
+        span.subject,
+        span.subject a {
+            font-weight: 600;
+            color: var(--ol-brand-fg);
+        }
+
+        span.date {
+            color: var(--ol-brand-fg);
+            font-weight: 600;
+        }
+    }
+
+    // Outlook marks unread with the bar, not a dot: keep only replied/forwarded icons
+    td.subject span.msgicon.status:not(.replied):not(.forwarded) {
+        display: none;
+    }
+
+    td.subject span.msgicon.status {
+        &:before {
+            font-size: 11px !important;
+            width: auto;
+            height: 20px;
+            line-height: 20px;
+            margin-right: 6px;
+            color: var(--ol-text-3);
+        }
+
+        &.replied.forwarded:after {
+            display: none;
+        }
+    }
+
+    // Flagged: soft red tint + red flag
+    tr.flagged td {
+        background-color: var(--ol-flagged);
+    }
+
+    tr.flagged td,
+    tr.flagged td.subject span.subject a,
+    tr.flagged td.subject span.date,
+    tr.flagged td.subject span.fromto {
+        color: var(--ol-text);
+    }
+
+    tr.flagged td.flags span.flag:before,
+    td.flags span.flagged:before {
+        opacity: 1;
+        color: var(--ol-flag) !important;
+    }
+
+    tr.selected td {
+        background-color: var(--ol-brand-tint-2);
+    }
+
+    tr.deleted td.subject span {
+        text-decoration: line-through;
+        opacity: .6;
+    }
+}
+
+#layout-list > .footer {
+    background: var(--ol-surface);
+    font-weight: 400;
+}
+
+.menu.pagenav a {
+    color: var(--ol-text-2);
+}
+
+// ---------------------------------------------------------------------------
+// Reading pane (rendered in an iframe that also uses this skin)
+// ---------------------------------------------------------------------------
+
+html.iframe body {
+    background-color: var(--ol-surface);
+}
+
+#message-header {
+    padding: 8px 12px 12px;
+    border-bottom: 1px solid var(--ol-stroke);
+
+    .subject {
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 28px;
+        color: var(--ol-text);
+        margin-bottom: 12px;
+    }
+
+    .header {
+        color: var(--ol-text-2);
+    }
+
+    .contactphoto {
+        border-radius: 50%;
+    }
+}
+
+#messagebody {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ol-text);
+
+    // plain text mail rendered in the UI font, as Outlook does
+    div.pre {
+        font-family: @ol-font;
+        font-size: 14px;
+    }
+}
+
+.boxinformation,
+.boxwarning,
+.boxerror,
+.boxconfirmation {
+    border-radius: @ol-radius-sm;
+}
+
+.attachmentslist li {
+    border-radius: @ol-radius-sm;
+}
+
+// ---------------------------------------------------------------------------
+// Forms, buttons, inputs (Fluent: soft border, accent underline on focus)
+// ---------------------------------------------------------------------------
+
+.form-control,
+.custom-select {
+    border-radius: @ol-radius-sm;
+    border-color: var(--ol-stroke-strong);
+    border-bottom-color: var(--ol-text-3);
+    background-color: var(--ol-surface);
+    color: var(--ol-text);
+
+    &:focus {
+        box-shadow: inset 0 -2px 0 var(--ol-brand-fg) !important;
+        border-color: var(--ol-stroke-strong);
+        border-bottom-color: var(--ol-brand-fg);
+    }
+}
+
+.btn {
+    border-radius: @ol-radius-sm;
+    font-weight: 600;
+    box-shadow: none !important;
+}
+
+.btn-primary,
+.btn.btn-primary,
+.btn.mainaction {
+    background-color: var(--ol-brand) !important;
+    border-color: var(--ol-brand) !important;
+    color: #fff !important;
+
+    &:hover {
+        background-color: var(--ol-brand-hover) !important;
+        border-color: var(--ol-brand-hover) !important;
+    }
+
+    &:active {
+        background-color: var(--ol-brand-pressed) !important;
+    }
+}
+
+.btn-secondary,
+.btn.btn-secondary {
+    background-color: var(--ol-surface) !important;
+    border: 1px solid var(--ol-stroke-strong) !important;
+    color: var(--ol-text) !important;
+
+    &:hover {
+        background-color: var(--ol-hover) !important;
+    }
+}
+
+.custom-control-input:checked ~ .custom-control-label:before {
+    background-color: var(--ol-brand);
+    border-color: var(--ol-brand);
+}
+
+// Recipient chips in compose
+.recipient-input .recipient {
+    border-radius: 12px !important;
+    background-color: var(--ol-brand-tint) !important;
+    color: var(--ol-text);
+    padding: 0 8px !important;
+}
+
+// ---------------------------------------------------------------------------
+// Popovers, menus, dialogs
+// ---------------------------------------------------------------------------
+
+.popover {
+    border: 0;
+    border-radius: @ol-radius !important;
+    box-shadow: var(--ol-shadow-pop) !important;
+
+    .popover-body {
+        border-radius: @ol-radius;
+    }
+
+    .arrow {
+        display: none;
+    }
+}
+
+.ui-dialog {
+    border-radius: @ol-radius !important;
+    box-shadow: 0 0 8px rgba(0, 0, 0, .12), 0 32px 64px rgba(0, 0, 0, .24) !important;
+    border: 0 !important;
+    overflow: hidden;
+
+    .ui-dialog-titlebar {
+        border-bottom: 0 !important;
+        font-weight: 600;
+    }
+
+    .ui-dialog-buttonpane {
+        border-top: 0 !important;
+    }
+}
+
+#messagestack div {
+    border-radius: @ol-radius-sm;
+    box-shadow: var(--ol-shadow-pop);
+}
+
+// ---------------------------------------------------------------------------
+// Settings & contacts
+// ---------------------------------------------------------------------------
+
+#layout-list .listing li a:before,
+#layout-sidebar .listing li a:before {
+    color: var(--ol-text-2);
+}
+
+.formcontent fieldset legend,
+.propform fieldset legend {
+    font-weight: 600;
+    color: var(--ol-text);
+    border-bottom-color: var(--ol-stroke);
+}
+
+// ---------------------------------------------------------------------------
+// Login screen — Fluent card; keeps the deployment's own logo and name
+// ---------------------------------------------------------------------------
+
+body.task-login,
+body.task-logout {
+    background: var(--ol-canvas);
+
+    #layout,
+    #layout > #layout-content {
+        background: transparent !important;
+        box-shadow: none !important;
+        border-radius: 0;
+        margin: 0;
+    }
+
+    #layout-content {
+        display: flex !important;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        overflow: auto;
+        padding: 24px 16px;
+    }
+
+    #logo {
+        position: static;
+        top: auto;
+        max-height: 48px;
+        max-width: 240px;
+        margin: 0 0 24px;
+    }
+
+    #login-form {
+        top: auto;
+        width: 100%;
+        max-width: 400px;
+        margin: 0;
+        padding: 36px 40px 28px;
+        border-radius: @ol-radius;
+        background: var(--ol-surface);
+        box-shadow: var(--ol-shadow-pop);
+        text-align: left;
+
+        td.title {
+            display: none;
+        }
+
+        td.input {
+            padding: 0 0 12px;
+        }
+
+        .input-group > .input-group-prepend {
+            display: none;
+        }
+
+        .input-group > .form-control {
+            border-radius: @ol-radius-sm !important;
+        }
+
+        input.form-control {
+            height: 36px;
+            font-size: 15px;
+        }
+
+        .formbuttons {
+            margin-top: 8px;
+        }
+
+        #rcmloginsubmit {
+            width: 100%;
+            height: 36px;
+            font-size: 14px;
+            text-transform: none;
+        }
+    }
+
+    #login-footer {
+        color: var(--ol-text-3);
+        font-size: 12px;
+        text-align: center;
+        margin-top: 16px;
+        flex: none;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Phone widths
+// ---------------------------------------------------------------------------
+
+@media screen and (max-width: @screen-width-small) {
+    #layout > div > .header {
+        background: var(--ol-surface);
+        border-bottom: 1px solid var(--ol-stroke);
+    }
+
+    .floating-action-buttons a.button {
+        background-color: var(--ol-brand) !important;
+        border-radius: 16px !important;
+        box-shadow: var(--ol-shadow-pop) !important;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Scrollbars
+// ---------------------------------------------------------------------------
+
+html:not(.touch) {
+    ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: var(--ol-stroke-strong);
+        border-radius: 5px;
+        border: 3px solid transparent;
+        background-clip: content-box;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: transparent;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Dark mode: undo Elastic dark rules that fight the card layout
+// ---------------------------------------------------------------------------
+
+html.dark-mode {
+    body {
+        background-color: var(--ol-canvas);
+        color: var(--ol-text-2);
+    }
+
+    &.iframe body {
+        background-color: var(--ol-surface);
+    }
+
+    @media screen and (min-width: (@screen-width-small + 1px)) {
+        #layout > #layout-list,
+        #layout > #layout-content {
+            background-color: var(--ol-surface) !important;
+        }
+    }
+
+    #layout-menu {
+        border-right: 0 !important;
+    }
+
+    .messagelist tr.unread td.subject span.fromto,
+    #messagebody,
+    #message-header .subject {
+        color: var(--ol-text);
+    }
+
+    .listing li.selected,
+    .listing tr.selected td,
+    #layout-sidebar ul.treelist li.selected > a {
+        background-color: var(--ol-brand-tint-2) !important;
+        color: var(--ol-text) !important;
+    }
+
+    .messagelist tr.flagged:not(.selected) td {
+        background-color: var(--ol-flagged);
+    }
+
+    .form-control,
+    .custom-select {
+        background-color: @ol-d-surface-2;
+        border-color: var(--ol-stroke-strong);
+        border-bottom-color: var(--ol-text-3);
+    }
+
+    .menu.toolbar a:before {
+        color: var(--ol-brand-fg);
+    }
+}

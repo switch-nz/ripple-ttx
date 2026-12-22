@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% import "macros/ripple.html" as r with context %}
+{% block body_class %}r-page-error{% endblock %}
+{% block content %}
+  {{ r.error_page("401", _("You need to log in"), error or _("Log in to see this page.")) }}
+{% endblock %}

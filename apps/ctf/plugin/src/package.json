@@ -1,0 +1,13 @@
+{
+  "name": "ripple-admin-skin",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Builds the RIPPLE admin stylesheet (Bootstrap 4.3 to match CTFd's admin panel).",
+  "scripts": {
+    "build": "sass --no-source-map --style=compressed --load-path=node_modules admin.scss:../ripple/assets/css/ripple-admin.css late.scss:../ripple/assets/css/ripple-admin-late.css"
+  },
+  "devDependencies": {
+    "bootstrap": "4.3.1",
+    "sass": "1.70.0"
+  }
+}

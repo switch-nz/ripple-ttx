@@ -1,0 +1,7 @@
+YOUR FILES ARE ENCRYPTED  (.hcw-locked)
+
+This is a training exercise artefact for the RIPPLE platform.
+No real encryption has occurred.
+
+Contact: [redacted for exercise]
+Reference: HCW-2026-10-21

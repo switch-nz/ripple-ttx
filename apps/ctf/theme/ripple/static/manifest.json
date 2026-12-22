@@ -1,0 +1,151 @@
+{
+  "assets/js/index.js": {
+    "file": "assets/index.08d8e803.js",
+    "src": "assets/js/index.js",
+    "isEntry": true
+  },
+  "assets/js/page.js": {
+    "file": "assets/page.e65b1912.js",
+    "src": "assets/js/page.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/index.js"
+    ]
+  },
+  "assets/js/setup.js": {
+    "file": "assets/setup.007392d0.js",
+    "src": "assets/js/setup.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/index.js"
+    ]
+  },
+  "assets/js/settings.js": {
+    "file": "assets/settings.b4e92dec.js",
+    "src": "assets/js/settings.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/index.js",
+      "_clipboard.62ef7705.js"
+    ]
+  },
+  "assets/js/challenges.js": {
+    "file": "assets/challenges.1db872b4.js",
+    "src": "assets/js/challenges.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/index.js"
+    ]
+  },
+  "assets/js/scoreboard.js": {
+    "file": "assets/scoreboard.e82caafd.js",
+    "src": "assets/js/scoreboard.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/index.js",
+      "_index.b23e292f.js",
+      "_echarts.d3500fa4.js"
+    ]
+  },
+  "assets/js/notifications.js": {
+    "file": "assets/notifications.fc65e3e5.js",
+    "src": "assets/js/notifications.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/index.js"
+    ]
+  },
+  "assets/js/teams/public.js": {
+    "file": "assets/teams_public.b435f791.js",
+    "src": "assets/js/teams/public.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/index.js",
+      "_index.b23e292f.js",
+      "_userscore.a248d507.js",
+      "_echarts.d3500fa4.js"
+    ]
+  },
+  "assets/js/teams/private.js": {
+    "file": "assets/teams_private.00505b9e.js",
+    "src": "assets/js/teams/private.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/index.js",
+      "_clipboard.62ef7705.js",
+      "_index.b23e292f.js",
+      "_userscore.a248d507.js",
+      "_echarts.d3500fa4.js"
+    ]
+  },
+  "assets/js/teams/list.js": {
+    "file": "assets/teams_list.d65871f8.js",
+    "src": "assets/js/teams/list.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/index.js"
+    ]
+  },
+  "assets/js/users/public.js": {
+    "file": "assets/users_public.4bfa5d93.js",
+    "src": "assets/js/users/public.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/index.js",
+      "_index.b23e292f.js",
+      "_userscore.a248d507.js",
+      "_echarts.d3500fa4.js"
+    ]
+  },
+  "assets/js/users/private.js": {
+    "file": "assets/users_private.5b1f0ae7.js",
+    "src": "assets/js/users/private.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/index.js",
+      "_index.b23e292f.js",
+      "_userscore.a248d507.js",
+      "_echarts.d3500fa4.js"
+    ]
+  },
+  "assets/js/users/list.js": {
+    "file": "assets/users_list.700100ac.js",
+    "src": "assets/js/users/list.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/index.js"
+    ]
+  },
+  "assets/js/color_mode_switcher.js": {
+    "file": "assets/color_mode_switcher.0a6f82a4.js",
+    "src": "assets/js/color_mode_switcher.js",
+    "isEntry": true
+  },
+  "_echarts.d3500fa4.js": {
+    "file": "assets/echarts.d3500fa4.js"
+  },
+  "_clipboard.62ef7705.js": {
+    "file": "assets/clipboard.62ef7705.js",
+    "imports": [
+      "assets/js/index.js"
+    ]
+  },
+  "_index.b23e292f.js": {
+    "file": "assets/index.b23e292f.js",
+    "imports": [
+      "_echarts.d3500fa4.js"
+    ]
+  },
+  "_userscore.a248d507.js": {
+    "file": "assets/userscore.a248d507.js",
+    "imports": [
+      "_index.b23e292f.js",
+      "assets/js/index.js"
+    ]
+  },
+  "assets/scss/main.scss": {
+    "file": "assets/main.af28d7fd.css",
+    "src": "assets/scss/main.scss",
+    "isEntry": true
+  }
+}

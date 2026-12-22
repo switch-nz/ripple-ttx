@@ -1,0 +1,176 @@
+# Build the offline images and put them in a draft GitHub release.
+#
+#   push to main touching apps/ or platform-build/  ->  checks -> images -> draft release
+#   Actions tab -> Release -> Run workflow          ->  the same
+#
+# Optional repository secrets. Any that are unset use platform-build/images/defaults.env:
+#   RIPPLE_PASSWORD      console and SSH password for the "ripple" user
+#   WP_ADMIN_PASSWORD    WordPress admin password (all sites)
+
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/**"
+      - "platform-build/**"
+      - "!**/*.md"
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - id: version
+        run: echo "version=$(date -u +%Y.%m.%d)-${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: [checks, version]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: x86_64
+            targets: iso-amd64
+          - name: arm64
+            targets: iso-arm64 pi
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Enable ARM64 emulation
+        if: matrix.name == 'arm64'
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+
+      - name: Build images
+        env:
+          S_RIPPLE_PASSWORD: ${{ secrets.RIPPLE_PASSWORD }}
+          S_WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          [ -n "$S_RIPPLE_PASSWORD" ]   && export RIPPLE_PASSWORD="$S_RIPPLE_PASSWORD"
+          [ -n "$S_WP_ADMIN_PASSWORD" ] && export WP_ADMIN_PASSWORD="$S_WP_ADMIN_PASSWORD"
+          export RIPPLE_VERSION="${{ needs.version.outputs.version }}"
+          export RIPPLE_GIT_SHA="${GITHUB_SHA::7}"
+          bash platform-build/load-apps.sh   # without this the images have no apps in them
+          bash platform-build/images/build.sh ${{ matrix.targets }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ripple-${{ matrix.name }}
+          path: |
+            build/ripple/ripple-*.iso
+            build/ripple/ripple-*.img.xz
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+
+  release:
+    needs: [checks, version, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: ripple-*
+          merge-multiple: true
+
+      - name: Checksums and release notes
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum ripple-* > SHA256SUMS && cat SHA256SUMS)
+          # Release files must stay under the plan's Git LFS file-size limit
+          # (2 GB on Free/Pro). Ubuntu server ISOs are bigger, so split those;
+          # SHA256SUMS above covers the re-joined file.
+          split_files=""
+          for f in dist/ripple-*; do
+            if [ "$(stat -c%s "$f")" -gt 1990000000 ]; then
+              split -b 1900M -d -a 2 "$f" "$f.part"
+              rm "$f"
+              split_files="$split_files $(basename "$f")"
+            fi
+          done
+          set -a; source platform-build/images/defaults.env; set +a
+          prev=$(git describe --tags --abbrev=0 --match 'ripple-v*' 2>/dev/null || true)
+          {
+            echo "Offline RIPPLE images built from \`${GITHUB_SHA::7}\`."
+            echo
+            echo "| File | Use |"
+            echo "|---|---|"
+            echo "| \`ripple-${VERSION}-amd64.iso\` | x86-64 PCs/servers (BIOS + UEFI): write to USB, boot, choose **Install RIPPLE** |"
+            echo "| \`ripple-${VERSION}-arm64.iso\` | ARM64 UEFI machines and VMs (e.g. UTM/Parallels/Fusion on Apple Silicon) |"
+            echo "| \`ripple-${VERSION}-pi-arm64.img.xz\` | Raspberry Pi 4/5/CM4/400: flash to SD with Raspberry Pi Imager (\"Use custom\", no OS customisation) or Etcher |"
+            echo
+            echo "All three run Ubuntu Server ${UBUNTU_VERSION} LTS. **The ISO installers erase the largest internal disk.**"
+            echo
+            echo "### Changes"
+            if [ -n "$prev" ]; then
+              git log --no-merges --pretty='- %s (%h)' "$prev"..HEAD -- apps platform-build | head -n 50
+              echo
+              echo "Full diff: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/compare/${prev}...ripple-v${VERSION}"
+            else
+              echo "- First automated release"
+            fi
+            echo
+            echo "### WordPress sites"
+            grep -Ev '^\s*(#|$)' platform-build/provision/config/sites.list | cut -d'|' -f1 | sed 's/^/- /'
+            echo
+            echo "### Components"
+            echo "- Ubuntu Server ${UBUNTU_VERSION} LTS (all platforms), base packages refreshed at build time"
+            echo "- Roundcube ${ROUNDCUBE_VERSION}, WordPress (latest at build time)"
+            echo "- $(grep -Evc '^\s*(#|$)' platform-build/provision/config/mail-users.list) mailboxes"
+            echo
+            if [ -n "$split_files" ]; then
+              echo
+              echo "### Large files are split"
+              echo "GitHub caps each release file, so these come in parts. Download every part, then join them:"
+              echo
+              for f in $split_files; do
+                echo "- \`$f\`: macOS/Linux \`cat $f.part* > $f\` · Windows \`copy /b $f.part00+$f.part01 $f\` (add any further parts)"
+              done
+            fi
+            echo
+            echo "Verify downloads (after joining): \`sha256sum -c SHA256SUMS --ignore-missing\`"
+          } > notes.md
+          cat notes.md
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ripple-v${{ env.VERSION }}
+          name: RIPPLE ${{ env.VERSION }}
+          body_path: notes.md
+          target_commitish: ${{ github.sha }}
+          # Drafts are visible only to you. Change to false once "Before a public
+          # release" in 00-START-HERE.md is done.
+          draft: true
+          files: |
+            dist/ripple-*
+            dist/SHA256SUMS

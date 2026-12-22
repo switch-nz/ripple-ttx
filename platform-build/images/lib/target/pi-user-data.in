@@ -1,0 +1,20 @@
+#cloud-config
+# RIPPLE — Raspberry Pi first boot (Ubuntu Server preinstalled image).
+# Rendered by images/lib/stage.sh; build-pi.sh writes it to the FAT boot
+# partition as "user-data", replacing Ubuntu's default (which creates an
+# "ubuntu" user with a forced password change).
+hostname: ripple
+fqdn: ripple.rpl
+manage_etc_hosts: true
+timezone: UTC
+
+ssh_pwauth: true
+users:
+  - name: "@USER@"
+    gecos: RIPPLE Admin
+    groups: [adm, sudo]
+    shell: /bin/bash
+    lock_passwd: false
+    passwd: "@PWHASH@"
+chpasswd:
+  expire: false

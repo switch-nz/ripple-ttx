@@ -1,0 +1,35 @@
+{% import "macros/ripple.html" as r with context %}
+<header class="r-page-header r-profile-head">
+  {{ r.rings("r-page-header__rings") }}
+  <div class="container">
+    <div class="r-profile-head__inner">
+      <span class="r-avatar r-avatar--xl r-avatar--team" aria-hidden="true"><i class="fas fa-users"></i></span>
+      <div class="r-profile-head__text">
+        <h1 id="team-id" team-id="{{ team.id }}" data-ctfd-team-id="{{ team.id }}">{{ team.name }}</h1>
+        <div class="r-profile-head__chips">
+          <span class="r-chip"><i class="fas fa-user-group" aria-hidden="true"></i>{{ team.members | length }} {% trans count=team.members|length %}member{% pluralize %}members{% endtrans %}</span>
+          {% if team.affiliation %}<span class="r-chip"><i class="fas fa-building" aria-hidden="true"></i>{{ team.affiliation }}</span>{% endif %}
+          {% if team.country %}<span class="r-chip"><i class="flag-{{ team.country.lower() }}"></i>{{ lookup_country_code(team.country) }}</span>{% endif %}
+          {% if team.bracket_id %}<span class="r-chip">{{ team.bracket.name }}</span>{% endif %}
+          {% if team.website and (team.website.startswith('http://') or team.website.startswith('https://')) %}
+            <a class="r-chip r-chip--link" href="{{ team.website }}" target="_blank" rel="noopener"><i class="fas fa-link" aria-hidden="true"></i>{% trans %}Website{% endtrans %}</a>
+          {% endif %}
+          {% for field in team.fields %}<span class="r-chip"><b>{{ field.name }}</b>&nbsp;{{ field.value }}</span>{% endfor %}
+        </div>
+      </div>
+      {% if team_actions %}
+      <div class="r-page-header__aside" x-data="CaptainMenu">
+        <button type="button" class="btn btn-outline-secondary btn-sm edit-team" @click="editTeam()"><i class="fas fa-pen" aria-hidden="true"></i> {% trans %}Edit team{% endtrans %}</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm invite-members" @click="inviteMembers()"><i class="fas fa-ticket" aria-hidden="true"></i> {% trans %}Invite{% endtrans %}</button>
+        <div class="dropdown">
+          <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{% trans %}More team actions{% endtrans %}"><i class="fas fa-ellipsis" aria-hidden="true"></i></button>
+          <ul class="dropdown-menu dropdown-menu-end r-menu">
+            <li><a class="dropdown-item edit-captain" role="button" @click="chooseCaptain()"><i class="fas fa-user-tag" aria-hidden="true"></i>{% trans %}Choose captain{% endtrans %}</a></li>
+            <li><a class="dropdown-item disband-team text-danger" role="button" @click="disbandTeam()"><i class="fas fa-trash-can" aria-hidden="true"></i>{% trans %}Disband team{% endtrans %}</a></li>
+          </ul>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</header>

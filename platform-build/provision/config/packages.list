@@ -1,0 +1,47 @@
+# Ubuntu packages installed on every RIPPLE build (Packer VM, ISO, Pi image).
+# The image builder downloads exactly this list (plus dependencies) into the
+# offline repo, so add new packages HERE rather than inside a script.
+
+# web
+nginx
+php-fpm
+php-cli
+php-mysql
+php-sqlite3
+php-xml
+php-mbstring
+php-curl
+php-zip
+php-gd
+php-intl
+php-imagick
+mariadb-server
+mariadb-client
+
+# mail
+postfix
+dovecot-imapd
+dovecot-pop3d
+
+# dns, shares, firewall
+bind9
+bind9-dnsutils
+samba
+ufw
+
+# apps: SlideSynq (Node.js), CTFd (Docker)
+nodejs
+docker.io
+docker-compose-v2
+
+# system / admin
+sudo
+openssh-server
+ca-certificates
+curl
+openssl
+unzip
+rsync
+less
+vim-tiny
+jq

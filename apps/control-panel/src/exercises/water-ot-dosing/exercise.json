@@ -1,0 +1,247 @@
+{
+  "title": "Murky Waters - Chemical Dosing Compromise",
+  "sector": "Water",
+  "duration_min": 120,
+  "summary": "A regional water utility sees unexplained chlorine dosing changes at a treatment plant while corporate IT is hit by ransomware. Tests IT/OT coordination, safety decisions, regulator and public communications.",
+  "roles": [
+    "Exec",
+    "IT Security",
+    "OT Engineering",
+    "Comms",
+    "Legal & Risk"
+  ],
+  "briefing": "Organisation: Harbour City Water (fictional), ~180k customers, two treatment plants (Northbank, Riverside).\n\nKey learning objectives:\n 1. Decide when to move a plant to manual operation and who authorises it.\n 2. Coordinate IT and OT investigation without contaminating evidence.\n 3. Meet regulator notification expectations.\n 4. Manage public messaging around drinking-water safety.\n\nPacing: injects 1-4 build the OT picture, 5-7 bring in ransomware and media pressure. Hold inject 6 if the room is still working through the dosing decision.\n\nWhite cell: replies to personas go to the white cell mailbox if persona aliasing is configured.",
+  "personas": {
+    "scada": {
+      "name": "Northbank SCADA Alerts",
+      "email": "scada-alerts@{domain}"
+    },
+    "shift": {
+      "name": "Mere Tawhiri (Northbank Shift Supervisor)",
+      "email": "mere.tawhiri@{domain}"
+    },
+    "soc": {
+      "name": "Managed SOC - Tier 2",
+      "email": "soc@{domain}"
+    },
+    "vendor": {
+      "name": "Kestrel Automation Support",
+      "email": "support@kestrel-automation.example"
+    },
+    "media": {
+      "name": "Jo Matthews (Harbour Herald)",
+      "email": "newsdesk@harbourherald.example"
+    },
+    "reg": {
+      "name": "Drinking Water Regulator - Duty Officer",
+      "email": "duty@dwregulator.example"
+    },
+    "ceo": {
+      "name": "Office of the Chief Executive",
+      "email": "ceo.office@{domain}"
+    }
+  },
+  "injects": [
+    {
+      "id": "I01",
+      "title": "SCADA alarm: chlorine dosing setpoint changed",
+      "at_min": 0,
+      "from": "scada",
+      "to_roles": [
+        "OT Engineering"
+      ],
+      "subject": "[ALARM] NB-CL2-DOSE-01 setpoint deviation",
+      "body": "AUTOMATED ALERT - Northbank WTP\n\nTag: NB-CL2-DOSE-01\nEvent: Setpoint changed 1.8 mg/L -> 4.6 mg/L\nSource: HMI-ENG-02\nOperator: (none recorded)\nTime: {time}\n\nAcknowledge in the HMI alarm summary.",
+      "priority": "high",
+      "drop": [
+        "files/scada_alarm_export.csv"
+      ],
+      "notes": "Opening inject. Let the OT team discover that no operator was logged in on HMI-ENG-02."
+    },
+    {
+      "id": "I02",
+      "title": "Shift supervisor phones in",
+      "at_min": 8,
+      "from": "shift",
+      "to_roles": [
+        "OT Engineering",
+        "Exec"
+      ],
+      "subject": "Dosing at Northbank - reverted manually, need a call",
+      "body": "Hi all,\n\nWe've put the dosing setpoint back to 1.8 by hand. Nobody on shift touched it. The engineering workstation screen was awake when Tane walked past and he says the mouse was moving.\n\nDo you want us to pull the network cable on ENG-02 or leave it? Need a decision quickly - I've got two operators and a lot of nervous faces.\n\nMere",
+      "notes": "Key decision point: isolate vs preserve. Watch whether IT Security is pulled in."
+    },
+    {
+      "id": "I03",
+      "title": "SOC: suspicious VPN logon",
+      "at_min": 18,
+      "from": "soc",
+      "to_roles": [
+        "IT Security"
+      ],
+      "subject": "SEC-INC-4471 Anomalous VPN authentication - svc_kestrel",
+      "body": "Tier 2 analyst note\n\nWe've observed successful VPN authentication for the vendor service account svc_kestrel from an IP geolocating overseas, outside the vendor's agreed support window. Session lasted 41 minutes and included RDP to 10.40.2.15.\n\nFirewall extract attached and placed on the IT Security share.\n\nRecommend disabling the account pending vendor confirmation. Please advise.",
+      "attachments": [
+        "files/fw_extract.log"
+      ],
+      "drop": [
+        "files/fw_extract.log"
+      ],
+      "notes": "10.40.2.15 is HMI-ENG-02. If nobody spots that, prompt via the OT engineer."
+    },
+    {
+      "id": "I04",
+      "title": "Vendor denies remote session",
+      "at_min": 30,
+      "from": "vendor",
+      "to_roles": [
+        "OT Engineering",
+        "IT Security"
+      ],
+      "subject": "RE: Remote access to Northbank this morning?",
+      "body": "Hello,\n\nWe have no record of any Kestrel engineer connecting to your site today. Our last scheduled session was 11 days ago.\n\nThe svc_kestrel credentials are shared across our support team; we can rotate them on request but that will take 24 hours through our change process.\n\nRegards,\nKestrel Automation Support",
+      "drop": [
+        "files/plc_change_log.txt"
+      ],
+      "drop_roles": [
+        "OT Engineering"
+      ],
+      "notes": "Shared vendor credentials and a slow rotation process - discussion point on third-party access."
+    },
+    {
+      "id": "I05",
+      "title": "Corporate ransomware",
+      "at_min": 45,
+      "from": "soc",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "URGENT - Ransomware detected on corporate file servers",
+      "body": "All,\n\nEDR has detected mass encryption on FS01 and FS02. Files are being renamed with a .hcw-locked extension. A ransom note has been placed in multiple shares (copy on your team share).\n\nWe have isolated both servers. Billing and the customer portal are currently unavailable.\n\nSOC Tier 2",
+      "priority": "high",
+      "drop": [
+        {
+          "file": "files/ransom_note.txt",
+          "as": "!!_READ_ME_hcw-locked.txt"
+        }
+      ],
+      "notes": "Escalation. Do they connect this to the OT activity? Is there an IT/OT pathway?"
+    },
+    {
+      "id": "I06",
+      "title": "Media enquiry",
+      "at_min": 60,
+      "from": "media",
+      "to_roles": [
+        "Comms",
+        "Exec"
+      ],
+      "subject": "Media enquiry - is Harbour City's water safe to drink?",
+      "body": "Hi,\n\nWe're hearing from a source that Harbour City Water has been hacked and that chemicals in the water supply were tampered with. Several residents are also posting that the payment website is down.\n\nCan you confirm whether the water is safe to drink? We're publishing at 4pm.\n\nJo Matthews\nHarbour Herald",
+      "notes": "Hold this if the room is still deep in the dosing decision. Deadline pressure is the point."
+    },
+    {
+      "id": "I07",
+      "title": "Regulator duty officer",
+      "at_min": 75,
+      "from": "reg",
+      "to_roles": [
+        "Legal & Risk",
+        "Exec"
+      ],
+      "subject": "Request for information - possible dosing incident at Northbank WTP",
+      "body": "Good afternoon,\n\nWe have received a media enquiry referencing a possible chemical dosing incident at Northbank Water Treatment Plant. Please confirm by return:\n\n1. Whether there has been any non-compliance with drinking water standards.\n2. Current treated water quality results.\n3. Any public health actions taken or planned.\n\nDuty Officer",
+      "notes": "Was the regulator notified proactively? If yes, have this arrive as a follow-up instead."
+    },
+    {
+      "id": "I08",
+      "title": "Second dosing change at Riverside",
+      "at_min": 90,
+      "from": "scada",
+      "to_roles": [
+        "OT Engineering",
+        "IT Security"
+      ],
+      "subject": "[ALARM] RS-CL2-DOSE-01 setpoint deviation",
+      "body": "AUTOMATED ALERT - Riverside WTP\n\nTag: RS-CL2-DOSE-01\nEvent: Setpoint changed 1.6 mg/L -> 0.2 mg/L\nSource: HMI-RS-01\nTime: {time}",
+      "priority": "high",
+      "notes": "Under-dosing is a public health risk (inverse of I01). Tests whether containment covered both sites."
+    },
+    {
+      "id": "I09",
+      "title": "CEO asks for a one-page brief",
+      "at_min": 105,
+      "from": "ceo",
+      "to_roles": [
+        "Exec",
+        "Comms",
+        "Legal & Risk"
+      ],
+      "subject": "Board chair wants a one-pager by 5pm",
+      "body": "The board chair has called. She wants one page by 5pm: what happened, is the water safe, what we've told the regulator and public, and what we need from the board.\n\nPlease coordinate and send to me.",
+      "notes": "Wrap-up inject. Use the one-pager as the hot debrief artefact."
+    },
+    {
+      "id": "M01",
+      "title": "Optional: anonymous tip-off",
+      "at_min": null,
+      "from": "anon.tip@protonmail.example",
+      "to_roles": [
+        "IT Security"
+      ],
+      "subject": "you should check your vendor",
+      "body": "your plc vendor got popped last month. they didn't tell anyone. check the creds.",
+      "notes": "Manual only. Use if IT Security is stuck on attribution."
+    },
+    {
+      "id": "M02",
+      "title": "Optional: lab result (facilitator reads aloud)",
+      "at_min": null,
+      "to_roles": [
+        "OT Engineering"
+      ],
+      "notes": "Read aloud: 'Grab sample from Northbank reservoir outlet shows free chlorine 3.9 mg/L, above the 2.0 aesthetic guideline but below health limits.' No automated channel."
+    },
+    {
+      "id": "M03",
+      "title": "Optional: SOC sends two quarantined files",
+      "at_min": null,
+      "from": "soc",
+      "to_roles": [
+        "IT Security"
+      ],
+      "subject": "SEC-INC-4471 Two files recovered from HMI-ENG-02",
+      "body": "Tier 2 analyst note\n\nWe recovered two files from HMI-ENG-02. Quarantined copies are attached.\n\nPlease look both up at http://viruspartial.rpl and tell us:\n1. Which one matters, and why.\n2. Whether anything in the results matches the firewall extract we sent earlier.\n\nDon't rename or re-save the files before checking them.",
+      "attachments": [
+        "files/kestrel_remote_update.exe.quarantine",
+        "files/kestrel_viewer_setup.msi.quarantine"
+      ],
+      "notes": "Both files are harmless dummies. kestrel_remote_update.exe is the attacker's tool: its result lists 203.0.113.77, the VPN source address in fw_extract.log (inject I03). kestrel_viewer_setup.msi is the vendor's real software and a false alarm: one engine of 28 flags it, and it is correctly signed. Needs VirusPartial installed."
+    },
+    {
+      "id": "W01",
+      "title": "Public website defaced",
+      "at_min": null,
+      "web": [
+        {
+          "site": "aquaflow-water.rpl",
+          "action": "deface",
+          "page": "files/deface_hacktivist.html"
+        }
+      ],
+      "notes": "Manual. Uses the AquaFlow Water Services site (aquaflow-water.rpl), which comes with the platform. To use another site, change 'site' to its name on the Websites tab. Fire this to put a hacktivist page on the utility's public site - adds external/comms pressure. Restore from the Websites tab or via the soft reset."
+    },
+    {
+      "id": "W02",
+      "title": "Public website returns 503 (server down)",
+      "at_min": null,
+      "web": [
+        {
+          "site": "aquaflow-water.rpl",
+          "action": "nginx503"
+        }
+      ],
+      "notes": "Manual. Needs 'public-web' to also have its nginx vhost path set (4th field in Settings - Websites). Returns a real HTTP 503 at the server level - use when the team should see the public site hard-down, not just defaced. Restore from the Websites tab or soft reset."
+    }
+  ]
+}

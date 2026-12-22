@@ -1,0 +1,88 @@
+{% import "macros/ripple.html" as r with context %}
+<!DOCTYPE html>
+<html lang="{{ get_locale() }}">
+<head>
+  <title>{% if title and title != Configs.ctf_name %}{{ title }} | {% endif %}{{ Configs.ctf_name or "RIPPLE" }}</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#3b6fe3">
+  {% if Configs.ctf_small_icon and 'themes/' not in Configs.ctf_small_icon %}
+    <link rel="icon" href="{{ Configs.ctf_small_icon }}">
+  {% else %}
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('views.themes', path='img/ripple-mark.svg') }}">
+    <link rel="alternate icon" href="{{ url_for('views.themes', path='img/favicon.ico') }}">
+  {% endif %}
+
+  {{ meta | safe }}
+
+  {% block stylesheets %}
+    {{ Assets.css("assets/scss/main.scss") }}
+  {% endblock %}
+
+  {{ Plugins.styles }}
+
+  {{ Assets.js("assets/js/color_mode_switcher.js", type=None) }}
+
+  <script type="text/javascript">
+      window.init = {
+          'urlRoot': "{{ request.script_root }}",
+          'csrfNonce': "{{ Session.nonce }}",
+          'userMode': "{{ Configs.user_mode }}",
+          'userId': {{ Session.id }},
+          'userName': {{ User.name | tojson }},
+          'userEmail': {{ User.email | tojson }},
+          'userVerified': {{ User.verified | tojson }},
+          'teamId': {{ Team.id | tojson }},
+          'teamName': {{ Team.name | tojson }},
+          'start': {{ Configs.start | tojson }},
+          'end': {{ Configs.end | tojson }},
+          'themeSettings': {{ Configs.theme_settings | tojson }},
+          'eventSounds': [
+            "{{ url_for('views.themes', path='sounds/notification.webm') }}",
+            "{{ url_for('views.themes', path='sounds/notification.mp3') }}",
+          ],
+      }
+  </script>
+
+  {{ Configs.theme_header }}
+</head>
+<body class="r-body {% block body_class %}{% endblock %}">
+<a class="r-skip" href="#r-content">{% trans %}Skip to content{% endtrans %}</a>
+
+{% include "components/navbar.html" %}
+
+<main role="main" id="r-content" class="r-main">
+  {% block content %}
+  {% endblock %}
+</main>
+
+{% include "components/snackbar.html" %}
+
+{% block footer %}
+<footer class="r-footer">
+  <div class="container r-footer__inner">
+    <a class="r-footer__brand" href="{{ url_for('views.static_html', route='/') }}">
+      {{ r.mark(20) }}<span>{{ Configs.ctf_name or "RIPPLE" }}</span>
+    </a>
+    <nav class="r-footer__links" aria-label="{% trans %}Footer{% endtrans %}">
+      {% if Configs.tos_or_privacy %}
+        {% if Configs.tos_link %}<a href="{{ Configs.tos_link }}">{% trans %}Terms{% endtrans %}</a>{% endif %}
+        {% if Configs.privacy_link %}<a href="{{ Configs.privacy_link }}">{% trans %}Privacy{% endtrans %}</a>{% endif %}
+      {% endif %}
+      <span class="r-footer__note">{% trans %}RIPPLE exercise platform{% endtrans %}</span>
+    </nav>
+  </div>
+</footer>
+{% endblock %}
+
+{% include "components/notifications.html" %}
+
+{% block scripts %}
+  {{ Assets.js("assets/js/page.js") }}
+{% endblock %}
+
+{{ Plugins.scripts }}
+
+{{ Configs.theme_footer }}
+</body>
+</html>

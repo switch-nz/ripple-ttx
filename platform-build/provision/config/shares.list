@@ -1,0 +1,6 @@
+# Samba shares — one per line:  name|path|participant access (ro or rw)|comment
+# Participants connect as \\ripple.rpl\<name> with the participant account
+# (PARTICIPANT_SMB_USER / PARTICIPANT_SMB_PASSWORD). Facilitators can always write.
+
+injects|/srv/ripple/shares/injects|ro|Exercise injects (facilitator drops files here)
+team|/srv/ripple/shares/team|rw|Team working area

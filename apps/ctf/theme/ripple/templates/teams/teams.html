@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% import "macros/ripple.html" as r with context %}
+
+{% block body_class %}r-page-listing{% endblock %}
+
+{% block content %}
+  <header class="r-page-header">
+    {{ r.rings("r-page-header__rings") }}
+    <div class="container">
+      <div class="r-page-header__inner">
+        <div class="r-page-header__text">
+          <h1>{% trans %}Teams{% endtrans %}</h1>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="row">
+      <div class="col-md-12">
+        {% if q and field %}
+          <h5 class="text-muted text-center">
+            Searching for teams with <strong>{{ field }}</strong> matching <strong>{{ q }}</strong>
+          </h5>
+          <h6 class="text-muted text-center pb-3">
+            Page {{ teams.page }} of {{ teams.total }} results
+          </h6>
+        {% endif %}
+
+        {% with form = Forms.teams.PublicTeamSearchForm(field=field, q=q) %}
+          <form method="GET" class="row justify-content-around align-items-center">
+            <div class="mb-3 col-md-2">
+              {{ form.field(class="form-select w-100") }}
+            </div>
+
+            <div class="mb-3 col-md-8">
+              {{ form.q(class="form-control w-100", placeholder="Search for matching teams") }}
+            </div>
+
+            <div class="mb-3 col-md-2">
+              <button type="submit" class="btn btn-primary w-100">
+                <i class="fas fa-search" aria-hidden="true"></i>
+              </button>
+            </div>
+          </form>
+        {% endwith %}
+      </div>
+    </div>
+
+
+    <div class="row">
+      <div class="col-md-12">
+        <div class="r-panel r-table-panel"><table class="table align-middle r-table">
+          <thead>
+          <tr>
+            <th class="text-md-start">{% trans %}Team{% endtrans %}</th>
+            <th>{% trans %}Website{% endtrans %}</th>
+            <th class="d-none d-md-table-cell">{% trans %}Affiliation{% endtrans %}</th>
+            <th class="d-none d-md-table-cell">{% trans %}Country{% endtrans %}</th>
+          </tr>
+          </thead>
+          <tbody>
+
+          {% for team in teams.items %}
+            <tr>
+              <td>
+                {% if scores_visible() %}
+                  <a href="{{ url_for('teams.public', team_id=team.id) }}">{{ team.name | truncate(50) }}</a>
+                {% else %}
+                  <span>{{ team.name | truncate(50) }}</span>
+                {% endif %}
+
+                {% if team.bracket_id %}
+                  <span class="r-tag ms-2">{{ team.bracket.name }}</span>
+                {% endif %}
+
+                {% if team.oauth_id %}
+                  <a href="https://majorleaguecyber.org/t/{{ team.name }}">
+                    <span class="badge bg-primary ms-2">Official</span>
+                  </a>
+                {% endif %}
+              </td>
+
+              <td style="width: 10px;">
+                {% if team.website and (team.website.startswith('http://') or team.website.startswith('https://')) %}
+                  <a href="{{ team.website }}" target="_blank" rel="noopener">
+                    <i
+                        class="fas fa-external-link-alt"
+                        data-bs-toggle="tooltip"
+                        data-bs-placement="top"
+                        title="{{ team.website }}"
+                    ></i>
+                  </a>
+                {% endif %}
+              </td>
+
+              <td class="d-none d-md-table-cell">
+                {% if team.affiliation %}
+
+                  {% if team.affiliation | length > 50 %}
+                    <span data-bs-toggle="tooltip" data-bs-placement="top" title="{{ team.affiliation }}">
+                        {% if team.affiliation %}{{ team.affiliation | truncate(50) }}{% endif %}
+                    </span>
+                  {% else %}
+                    <span>
+                      {% if team.affiliation %}
+                        {{ team.affiliation | truncate(50) }}
+                      {% endif %}
+                    </span>
+                  {% endif %}
+
+                {% endif %}
+              </td>
+
+              <td class="d-none d-md-table-cell">
+							<span>
+								{% if team.country %}
+                  <i class="flag-{{ team.country.lower() }}"></i>
+                  {{ lookup_country_code(team.country) }}
+                {% endif %}
+							</span>
+              </td>
+            </tr>
+          {% endfor %}
+
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+
+    {% if teams.pages > 1 %}
+      <div class="row">
+        <div class="col-md-12">
+          <div class="r-pager">
+            <span class="r-pager__label">{% trans %}Page{% endtrans %}</span>
+
+            {% if teams.page != 1 %}
+              <a href="{{ prev_page }}"><i class="fas fa-chevron-left" aria-label="Previous"></i></a>
+            {% endif %}
+
+            <select class="page-select form-select form-select-sm">
+              {% for page in range(1, teams.pages + 1) %}
+                <option {% if teams.page == page %}selected{% endif %}>{{ page }}</option>
+              {% endfor %}
+            </select>
+
+            {% if teams.next_num %}
+              <a href="{{ next_page }}"><i class="fas fa-chevron-right" aria-label="Next"></i></a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% endif %}
+
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  {{ Assets.js("assets/js/teams/list.js") }}
+{% endblock %}

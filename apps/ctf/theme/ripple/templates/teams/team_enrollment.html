@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% import "macros/ripple.html" as r with context %}
+
+{% block body_class %}r-page-form{% endblock %}
+
+{% block content %}
+  {{ r.page_header(_("Join a team"), _("This event is played in teams. Join the team you were given, or create a new one and invite the others.")) }}
+
+  <div class="container">
+    {% include "components/errors.html" %}
+    <div class="r-choices">
+      {% if integrations.mlc() %}
+        <a class="r-choice" href="{{ url_for('auth.oauth_login') }}">
+          <span class="r-choice__icon"><i class="fas fa-certificate" aria-hidden="true"></i></span>
+          <span class="r-choice__title">{% trans %}Play with your official team{% endtrans %}</span>
+          <span class="r-choice__text">{% trans %}Sign in with Major League Cyber.{% endtrans %}</span>
+        </a>
+      {% endif %}
+      <a class="r-choice" href="{{ url_for('teams.join') }}">
+        <span class="r-choice__icon"><i class="fas fa-right-to-bracket" aria-hidden="true"></i></span>
+        <span class="r-choice__title">{% trans %}Join a team{% endtrans %}</span>
+        <span class="r-choice__text">{% trans %}You'll need the team name and its password from your captain or facilitator.{% endtrans %}</span>
+      </a>
+      <a class="r-choice" href="{{ url_for('teams.new') }}">
+        <span class="r-choice__icon"><i class="fas fa-plus" aria-hidden="true"></i></span>
+        <span class="r-choice__title">{% trans %}Create a team{% endtrans %}</span>
+        <span class="r-choice__text">{% trans %}You become the captain and can invite the others.{% endtrans %}</span>
+      </a>
+    </div>
+  </div>
+{% endblock %}

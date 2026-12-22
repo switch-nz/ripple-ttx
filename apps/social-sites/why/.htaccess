@@ -1,0 +1,19 @@
+# Apache configuration for one training platform (docroot = this directory).
+# Requires mod_rewrite. Sends every /api/* request to the PHP front controller;
+# all other paths fall through to the static files (index.html, common.js).
+
+DirectoryIndex index.html
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^api(/.*)?$ api.php [L,QSA]
+</IfModule>
+
+# Never serve the PHP sources, DB config, or seed data as static text.
+<FilesMatch "\.(php)$">
+    Require all granted
+</FilesMatch>
+<Files "config.php">
+    # config.php is included by PHP, never fetched directly over HTTP.
+    Require all denied
+</Files>

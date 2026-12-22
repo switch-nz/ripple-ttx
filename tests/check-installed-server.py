@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""Runs a whole exercise on an installed RIPPLE server, then resets it.
+
+    sudo python3 check-installed-server.py --wipe
+
+Only for a test server: it replaces the participant list, sends every inject,
+defaces and restores sites, and runs the reset. It signs in with the password
+in /root/ripple/credentials.txt.
+"""
+import http.client, http.cookiejar, imaplib, json, os, re, smtplib, subprocess, sys, time
+import urllib.error, urllib.request
+from email.message import EmailMessage
+
+if "--wipe" not in sys.argv or os.geteuid() != 0:
+    sys.exit(__doc__)
+
+CREDS = open("/root/ripple/credentials.txt").read()
+PANEL_PW = re.search(r"^Control panel:.*password (\S+)", CREDS, re.M)[1]
+PACK = json.load(open("/opt/ripple/control-panel/exercises/water-ot-dosing/exercise.json"))
+direct = urllib.request.ProxyHandler({})
+jar = http.cookiejar.CookieJar()
+session = urllib.request.build_opener(direct, urllib.request.HTTPCookieProcessor(jar))
+visitor = urllib.request.build_opener(direct)
+tally = {"PASS": 0, "FAIL": 0}
+
+
+def check(name, good, detail=""):
+    word = "PASS" if good else "FAIL"
+    tally[word] += 1
+    print(word, name, "" if good else f"-> {detail}")
+
+
+def panel(path, body=None):
+    req = urllib.request.Request("http://127.0.0.1/control/api/" + path, headers={"Host": "ripple.rpl", "X-Ripple": "1"},
+                                 data=None if body is None else json.dumps(body).encode())
+    try:
+        return json.load(session.open(req))
+    except urllib.error.HTTPError as e:
+        return dict(json.load(e), code=e.code)
+
+
+def page(host, path="/"):
+    try:
+        r = visitor.open(urllib.request.Request("http://127.0.0.1" + path, headers={"Host": host}))
+        return r.status, r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read()
+
+
+def inbox(user, password):
+    m = imaplib.IMAP4("127.0.0.1")
+    m.login(f'"{user}"' if " " in user else user, password)
+    m.select("INBOX")
+    out = [m.fetch(i, "(BODY[HEADER.FIELDS (SUBJECT)])")[1][0][1].decode() for i in m.search(None, "ALL")[1][0].split()]
+    m.logout()
+    return out
+
+
+def can_sign_in(user, password):
+    try:
+        inbox(user, password)
+        return True
+    except Exception as e:
+        print("   ", e)
+        return False
+
+
+def sh(*cmd):
+    return subprocess.run(cmd, capture_output=True, text=True).stdout.strip()
+
+
+# --- the door
+for host in ("ripple.rpl", "mail.rpl", "why.rpl", "fakebook.rpl", "linkup.rpl", "things.rpl", "viruspartial.rpl", "cyberchef.rpl"):
+    code = page(host)[0]
+    check(f"{host} loads", code == 200, code)
+if os.path.exists("/etc/nginx/sites-enabled/ctf.rpl"):
+    code = 0
+    for _ in range(40):  # CTFd takes a while to start
+        c = http.client.HTTPConnection("127.0.0.1", timeout=20)
+        c.request("GET", "/", headers={"Host": "ctf.rpl"})
+        code = c.getresponse().status
+        if code in (200, 302):
+            break
+        time.sleep(3)
+    check("ctf.rpl loads", code in (200, 302), code)
+check("panel can't be claimed by a visitor", panel("session")["needs_setup"] is False and not panel("setup", {"password": "not-the-owner"}).get("ok"))
+check("wrong password refused", panel("login", {"password": "wrong"}).get("code") == 403)
+check("status needs a sign-in", panel("status").get("code") == 401)
+check("panel sign-in", panel("login", {"password": PANEL_PW}).get("ok"))
+status = panel("status")
+print("    services:", status.get("services"))
+
+# --- accounts and mail
+people = [{"name": "Ana Exec", "email": "ana@ripple.rpl", "role": "Exec", "password": "Pass-word-1"},
+          {"name": "Ben Security", "email": "ben@aquaflow-water.rpl", "role": "IT Security"},
+          {"name": "Cy Comms", "email": "cy@brand-new-domain.rpl", "role": "Comms"},
+          {"name": "Dee Engineer", "email": "dee@ripple.rpl", "role": "OT Engineering"}]
+r = panel("participants/save", {"participants": people})
+check("participant accounts created", r.get("ok") and not r.get("warn"), r)
+passwords = {p["email"]: p["password"] for p in r.get("participants", [])}
+time.sleep(1)
+for user, pw in passwords.items():
+    check(f"{user} can sign in to mail", can_sign_in(user, pw))
+first = next(line.split("|") for line in open("/etc/ripple/mail-users.list") if "|" in line and line[0] != "#")
+check("the platform's own mailboxes still work", can_sign_in(first[0], first[1]))
+check("exercise selected", panel("exercise/select", {"id": PACK["id"] if "id" in PACK else "water-ot-dosing"}).get("ok"), panel("status").get("exercises"))
+check("persona replies go to the white cell", "soc@ripple.rpl facilitator@ripple.rpl" in open("/etc/postfix/virtual").read())
+
+# --- run every inject
+panel("auto", {"enabled": False})
+check("clock starts", panel("clock", {"action": "start"}).get("ok"))
+for inj in PACK["injects"]:
+    if "web" not in inj:
+        r = panel("inject/fire", {"id": inj["id"]})
+        check(f"inject {inj['id']} sent", r.get("ok"), r)
+time.sleep(4)
+ben = ("ben@aquaflow-water.rpl", passwords["ben@aquaflow-water.rpl"])
+check("injects arrive by email", len(inbox(*ben)) > 2)
+check("files land in the injects share", bool(sh("find", "/srv/ripple/shares/injects", "-type", "f")))
+msg = EmailMessage()
+msg["From"], msg["To"], msg["Subject"] = ben[0], "soc@ripple.rpl", "Reply to the SOC"
+msg.set_content("Test")
+smtplib.SMTP("127.0.0.1").send_message(msg)
+time.sleep(3)
+check("a reply to a persona reaches the facilitator", any("Reply to the SOC" in s for s in inbox(first[0], first[1])))
+
+# --- websites
+sites = {s["id"]: s for s in status.get("websites", [])}
+print("    websites:", ", ".join(sites))
+for sid, host in (("fakebook", "fakebook.rpl"), ("viruspartial.rpl", "viruspartial.rpl"), ("aquaflow-water.rpl", "aquaflow-water.rpl")):
+    if sid not in sites:
+        print("SKIP", sid, "isn't installed")
+        continue
+    before = page(host)
+    for action in ("deface", "outage", "nginx503"):
+        r = panel("web/set", {"site": sid, "action": action})
+        time.sleep(1.5 if action == "nginx503" else 0)  # nginx reloads in the background
+        now = page(host)
+        check(f"{sid} {action}", r.get("ok") and now != before and (action != "nginx503" or now[0] == 503), (r, now[0]))
+    r = panel("web/set", {"site": sid, "action": "restore"})
+    time.sleep(1.5)
+    check(f"{sid} restored exactly", page(host)[0] == before[0] and (sid == "aquaflow-water.rpl" or page(host) == before), r)
+
+# --- reset
+panel("web/set", {"site": "why", "action": "deface"})
+posts = lambda: sh("mariadb", "-N", "-e", "SELECT COUNT(*), SUM(content = 'PARTICIPANT POST') FROM why_db.posts").split()
+start = posts()
+sh("mariadb", "-e", "INSERT INTO why_db.posts(user_id, content, created_at) SELECT id, 'PARTICIPANT POST', 1 FROM why_db.users WHERE is_admin = 0 LIMIT 1")
+panel("clock", {"action": "end"})
+steps = [s["id"] for s in panel("reset/preview")["steps"] if s.get("default") and not s.get("disabled")]
+r = panel("reset", {"steps": steps, "confirm": "RESET"})
+check("reset finishes", r.get("ok") and all(x["ok"] for x in r["report"]), r)
+check("participant mail is gone", inbox(*ben) == [])
+check("shares are empty", sh("find", "/srv/ripple/shares", "-type", "f") == "")
+check("participants' posts are gone, demo posts are back", posts() == start, (start, posts()))
+check("defaced site is back", b"defaced" not in page("why.rpl")[1].lower() and page("why.rpl")[0] == 200)
+hashed = sh("mariadb", "-N", "-e", "SELECT pw_hash FROM why_db.users WHERE username = 'admin'")
+matches = lambda pw: sh("php", "-r", "echo password_verify($argv[1], $argv[2]) ? 'y' : 'n';", pw, hashed) == "y"
+check("site admin password is this server's own", matches(re.search(r"why\.rpl/ +administrator: admin / (\S+)", CREDS)[1]) and not matches("admin123"))
+
+print(f"\n{tally['PASS']} passed, {tally['FAIL']} failed")
+sys.exit(bool(tally["FAIL"]))

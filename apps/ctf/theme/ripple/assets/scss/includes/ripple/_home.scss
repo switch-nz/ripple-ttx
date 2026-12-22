@@ -1,0 +1,142 @@
+// Home / welcome page and admin-authored content pages.
+
+.r-page-home .r-main { padding-bottom: 0; display: flex; }
+
+.r-home {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  padding: 4.5rem 0 4rem;
+}
+
+.r-home__field {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+}
+.r-home__rings {
+  position: absolute;
+  width: 1100px;
+  height: 1100px;
+  top: 50%;
+  right: -330px;
+  transform: translateY(-50%);
+  stroke-width: 1.6;
+
+  // One orchestrated moment: the rings ripple outward once on load.
+  .r-rings__ring {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: r-ripple-in 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .r-rings__ring--6 { animation-delay: 0s; }
+  .r-rings__ring--5 { animation-delay: 0.08s; }
+  .r-rings__ring--4 { animation-delay: 0.16s; }
+  .r-rings__ring--3 { animation-delay: 0.24s; }
+  .r-rings__ring--2 { animation-delay: 0.32s; }
+  .r-rings__ring--1 { animation-delay: 0.4s; }
+  .r-rings__ring--0 { animation-delay: 0.48s; }
+}
+@keyframes r-ripple-in {
+  from { transform: scale(0.82); opacity: 0; }
+}
+
+.r-home__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 4rem;
+  align-items: center;
+}
+
+.r-home__mark { margin-bottom: 1.75rem; }
+
+.r-home__title {
+  margin: 0;
+  font-size: clamp(2.6rem, 1.6rem + 4.2vw, 5rem);
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+.r-home__lede {
+  margin: 1.4rem 0 0;
+  max-width: 46ch;
+  font-size: 1.15rem;
+  line-height: 1.6;
+  color: var(--r-muted);
+}
+.r-home__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 2rem;
+  .btn-lg { padding: 0.8rem 1.4rem; font-size: 1rem; border-radius: 13px; }
+}
+.r-home__admin-note {
+  margin: 2rem 0 0;
+  max-width: 52ch;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  background: var(--r-amber-soft);
+  color: var(--r-heading);
+  font-size: 0.88rem;
+  i { color: var(--r-amber); margin-right: 0.35rem; }
+  a { font-weight: 800; }
+}
+
+.r-home__steps {
+  list-style: none;
+  margin: 0;
+  padding: 0.5rem;
+  background: var(--r-panel);
+  border: 1px solid var(--r-line);
+  border-radius: 22px;
+  box-shadow: var(--r-shadow-lift);
+
+  li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 1rem;
+    padding: 1.15rem 1.15rem;
+    & + li { border-top: 1px solid var(--r-line); }
+  }
+  h2 { font-size: 1.05rem; margin: 0.15rem 0 0.25rem; }
+  p { margin: 0; color: var(--r-muted); font-size: 0.93rem; }
+}
+.r-home__step-n {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 11px;
+  font-weight: 800;
+  color: var(--r-tide-deep);
+  background: var(--r-tide-soft);
+  box-shadow: inset 0 0 0 2px var(--r-foam);
+}
+[data-bs-theme="dark"] .r-home__step-n { color: #b3cdfb; }
+
+@media (max-width: 991.98px) {
+  .r-home { padding: 3rem 0; align-items: flex-start; }
+  .r-home__inner { grid-template-columns: 1fr; gap: 2.5rem; }
+  .r-home__rings { width: 760px; height: 760px; right: -420px; top: 220px; opacity: 0.6; }
+}
+
+// Pages written in Admin > Pages
+.r-page-body { padding-top: 3rem; }
+.r-prose {
+  max-width: 960px;
+  margin: 0 auto;
+  font-size: 1.03rem;
+  line-height: 1.7;
+  img { max-width: 100%; height: auto; border-radius: 12px; }
+  h1, h2, h3 { margin-top: 1.6em; margin-bottom: 0.5em; }
+  > :first-child { margin-top: 0; }
+  a { font-weight: 600; text-decoration: underline; text-decoration-color: var(--r-shallows); text-underline-offset: 3px; }
+  table { width: 100%; }
+  // Content written for CTFd's default layout (rows/cols) still works.
+  .row { --bs-gutter-x: 1.5rem; }
+}

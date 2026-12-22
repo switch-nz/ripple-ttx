@@ -1,0 +1,4 @@
+2026-10-21T08:22:51 vpn-gw01 AUTH success user=svc_kestrel src=203.0.113.77 geo=XX method=password mfa=none
+2026-10-21T08:23:04 fw-ot01 ALLOW tcp 10.99.0.14:51522 -> 10.40.2.15:3389 rule=VENDOR-RDP
+2026-10-21T08:40:58 fw-ot01 ALLOW tcp 10.40.2.15:49811 -> 10.40.1.20:502 rule=ENG-MODBUS
+2026-10-21T09:04:12 vpn-gw01 SESSION end user=svc_kestrel duration=2481s bytes_in=18.2M bytes_out=2.1M

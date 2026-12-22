@@ -1,0 +1,16 @@
+[Unit]
+Description=RIPPLE first-boot provisioning (offline)
+After=local-fs.target network.target
+ConditionPathExists=!/var/lib/ripple/.provisioned
+
+# Type=exec rather than oneshot: on Ubuntu, cloud-final runs *after*
+# multi-user.target, and firstboot.sh waits for cloud-init to finish — a
+# oneshot would hold multi-user.target and deadlock with it.
+[Service]
+Type=exec
+ExecStart=/bin/bash /opt/ripple-installer/firstboot.sh
+StandardOutput=journal+console
+StandardError=journal+console
+
+[Install]
+WantedBy=multi-user.target

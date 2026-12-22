@@ -1,0 +1,198 @@
+// Top navigation: a light glass bar with the RIPPLE lockup.
+
+.r-nav {
+  --bs-navbar-padding-y: 0;
+  --bs-navbar-color: var(--r-muted);
+  --bs-navbar-hover-color: var(--r-heading);
+  --bs-navbar-active-color: var(--r-tide);
+  min-height: var(--r-nav-h);
+  background: var(--r-nav-bg) !important;
+  backdrop-filter: saturate(1.4) blur(12px);
+  -webkit-backdrop-filter: saturate(1.4) blur(12px);
+  border-bottom: 1px solid var(--r-line);
+
+  > .container { min-height: var(--r-nav-h); }
+
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 700;
+    font-size: 0.93rem;
+    padding: 0.5rem 0.8rem !important;
+    border-radius: 10px;
+    color: var(--r-muted);
+    transition: color 0.12s ease, background-color 0.12s ease;
+    i { font-size: 0.9em; opacity: 0.75; }
+    &:hover { color: var(--r-heading); background: var(--r-tide-soft); }
+    &.active {
+      color: var(--r-tide-deep);
+      background: var(--r-tide-soft);
+      i { opacity: 1; }
+    }
+  }
+  [data-bs-theme="dark"] & .nav-link.active { color: #b3cdfb; }
+}
+
+.r-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-right: 1.5rem;
+  padding: 0;
+  font-weight: 800;
+  font-size: 1.08rem;
+  letter-spacing: 0.01em;
+  color: var(--r-heading) !important;
+  .r-brand__logo { max-height: 34px; width: auto; }
+  .r-brand__name { line-height: 1; }
+}
+
+.r-nav__primary { gap: 0.15rem; }
+.r-nav__secondary { gap: 0.15rem; }
+
+.r-nav__icon {
+  .r-nav__icon-wrap {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 1.25rem;
+  }
+  i { font-size: 1rem; opacity: 0.85; }
+}
+.r-nav__no-caret::after { display: none !important; }
+
+.r-nav__count {
+  position: absolute;
+  top: -0.55rem;
+  right: -0.7rem;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding: 0 0.3rem;
+  border-radius: 99px;
+  background: var(--r-red);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1.15rem;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--r-panel);
+}
+
+.r-nav__account {
+  gap: 0.55rem !important;
+  padding: 0.3rem 0.65rem 0.3rem 0.3rem !important;
+  border: 1px solid var(--r-line) !important;
+  border-radius: 99px !important;
+  background: var(--r-panel) !important;
+  color: var(--r-heading) !important;
+  &::after { margin-left: 0.1rem; opacity: 0.5; }
+}
+.r-nav__account-name {
+  max-width: 12ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.r-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 9px;
+  background: var(--r-tide);
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.85rem;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.22);
+}
+
+.r-nav__cta {
+  margin-left: 0.35rem;
+  padding: 0.45rem 1rem;
+}
+
+.r-menu {
+  min-width: 14rem;
+  .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    i { width: 1rem; text-align: center; color: var(--r-muted); }
+    &:hover i { color: inherit; }
+  }
+}
+.r-menu__head {
+  display: flex;
+  flex-direction: column;
+  padding: 0.55rem 0.75rem 0.65rem;
+  margin-bottom: 0.25rem;
+  border-bottom: 1px solid var(--r-line);
+}
+.r-menu__name { font-weight: 800; color: var(--r-heading); }
+.r-menu__sub { font-size: 0.83rem; color: var(--r-muted); }
+.r-menu--scroll { max-height: 60vh; overflow-y: auto; }
+
+// Event clock
+.r-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-right: 0.5rem;
+  padding: 0.32rem 0.75rem;
+  border-radius: 99px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--r-tide-deep);
+  background: var(--r-tide-soft);
+  white-space: nowrap;
+  &[hidden] { display: none; }
+  .r-clock-value { font-variant-numeric: tabular-nums; font-weight: 800; }
+  .r-clock__dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  &[data-state="live"] .r-clock__dot { background: var(--r-solved); box-shadow: 0 0 0 3px rgba(26, 155, 107, 0.2); }
+  &[data-state="closing"] { color: var(--r-amber); background: var(--r-amber-soft); }
+  &[data-state="ended"] { color: var(--r-muted); background: var(--r-panel-2); }
+}
+[data-bs-theme="dark"] .r-clock { color: #b3cdfb; }
+
+// Burger
+.r-nav__toggler {
+  border: 1px solid var(--r-line);
+  border-radius: 10px;
+  padding: 0.55rem 0.6rem;
+  &:focus { box-shadow: none; }
+}
+.r-nav__burger {
+  display: grid;
+  gap: 4px;
+  span { display: block; width: 18px; height: 2px; border-radius: 2px; background: var(--r-heading); }
+}
+
+// Labels next to icons only appear in the collapsed (mobile) menu.
+@media (min-width: 992px) {
+  .r-nav__icon .r-nav__icon-label { display: none; }
+}
+@media (max-width: 991.98px) {
+  .r-nav .navbar-collapse {
+    padding: 0.5rem 0 1rem;
+    max-height: calc(100vh - var(--r-nav-h));
+    overflow-y: auto;
+  }
+  .r-nav__secondary {
+    border-top: 1px solid var(--r-line);
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+  }
+  .r-nav__clock-item { padding: 0.35rem 0; }
+  .r-nav__cta { margin: 0.4rem 0 0; }
+  .r-nav__account { border: 0 !important; background: transparent !important; }
+}
+
+// Wordmark: the last two letters take the accent, as in the RIPPLE control panel.
+.r-brand__hl { color: var(--r-tide); }

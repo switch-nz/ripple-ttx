@@ -1,0 +1,140 @@
+// Scoreboard: a podium that reuses the mark's rings for the top three
+// (Tide for first, Shallows for second, Foam for third), then the full table.
+
+.r-brackets { margin-bottom: 1.25rem; }
+
+.r-podium {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.5rem;
+  display: grid;
+  grid-template-columns: 1fr 1.15fr 1fr;
+  grid-template-areas: "second first third";
+  align-items: end;
+  gap: 1rem;
+}
+.r-podium__place {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  padding: 1.2rem 1.25rem 1.1rem;
+  min-height: 132px;
+  border-radius: var(--r-radius-tile);
+  background: var(--r-panel);
+  border: 1px solid var(--r-line);
+  box-shadow: var(--r-shadow);
+
+  &::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    right: -38px;
+    bottom: -38px;
+    width: 120px;
+    height: 120px;
+    border-radius: 30%;
+    border: 2px solid currentColor;
+    opacity: 0.18;
+  }
+}
+.r-podium__place--1 {
+  grid-area: first;
+  min-height: 168px;
+  background: var(--r-tide);
+  border-color: var(--r-tide);
+  color: #fff;
+  box-shadow: 0 2px 4px rgba(43, 87, 189, 0.15), 0 14px 34px rgba(43, 87, 189, 0.3);
+  &::after { opacity: 0.35; width: 160px; height: 160px; right: -50px; bottom: -50px; }
+  .r-podium__rank { background: #fff; color: var(--r-tide); }
+  .r-podium__name { color: #fff; font-size: 1.3rem; }
+  .r-podium__score { color: rgba(255, 255, 255, 0.85); }
+}
+.r-podium__place--2 { grid-area: second; color: var(--r-shallows); .r-podium__rank { background: var(--r-shallows); color: #0f2a5c; } }
+.r-podium__place--3 { grid-area: third; color: var(--r-ring-1); .r-podium__rank { background: var(--r-foam); color: var(--r-tide-deep); } }
+[data-bs-theme="dark"] .r-podium__place--3 .r-podium__rank { background: #2a4470; color: #d9e9fc; }
+
+.r-podium__rank {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin-bottom: auto;
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+.r-podium__name {
+  margin-top: 0.75rem;
+  font-weight: 800;
+  font-size: 1.1rem;
+  line-height: 1.2;
+  color: var(--r-heading);
+  overflow-wrap: anywhere;
+  &:hover { text-decoration: underline; text-underline-offset: 3px; }
+}
+.r-podium__score {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--r-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.r-graph-panel {
+  margin-bottom: 1.5rem;
+  padding: 1.1rem 1.1rem 0.5rem;
+  min-height: 400px;
+}
+
+.r-standings {
+  .r-standings__place { width: 4.5rem; text-align: center; }
+  .r-standings__score {
+    width: 7rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--r-heading);
+  }
+  .r-standings__name { font-weight: 700; }
+}
+.r-rank {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.4rem;
+  border-radius: 9px;
+  font-weight: 800;
+  font-size: 0.88rem;
+  color: var(--r-muted);
+  background: var(--r-panel-2);
+  font-variant-numeric: tabular-nums;
+}
+.r-standings__top--1 .r-rank { background: var(--r-tide); color: #fff; }
+.r-standings__top--2 .r-rank { background: var(--r-shallows); color: #0f2a5c; }
+.r-standings__top--3 .r-rank { background: var(--r-foam); color: var(--r-tide-deep); }
+[data-bs-theme="dark"] .r-standings__top--3 .r-rank { background: #2a4470; color: #d9e9fc; }
+
+.r-pill {
+  display: inline-block;
+  padding: 0.18rem 0.6rem;
+  border-radius: 99px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: capitalize;
+}
+.r-pill--ok { background: var(--r-solved-soft); color: var(--r-solved); }
+.r-pill--bad { background: var(--r-red-soft); color: var(--r-red); }
+
+@media (max-width: 767.98px) {
+  .r-podium {
+    grid-template-columns: 1fr;
+    grid-template-areas: "first" "second" "third";
+  }
+  .r-podium__place, .r-podium__place--1 { min-height: 0; flex-direction: row; align-items: center; gap: 0.85rem; }
+  .r-podium__rank { margin: 0; }
+  .r-podium__place::after { display: none; }
+  .r-podium__name { margin: 0; flex: 1; }
+}

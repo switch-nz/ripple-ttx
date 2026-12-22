@@ -1,0 +1,16 @@
+# Everything here runs on Linux (the RIPPLE server / image builder). Keep Unix
+# line endings even when files are edited on Windows: a CRLF in a shell
+# script, config list or .env file breaks it on the server.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.zip binary
+*.woff2 binary
+*.docx binary
+*.gz binary
+*.bundle binary
+# Changing one byte changes the hash that VirusPartial looks up
+*.quarantine binary
