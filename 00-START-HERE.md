@@ -23,11 +23,11 @@ exercise network. This folder holds the instructions to build it and the code fo
 | Facilitator control panel | `apps/control-panel/` | ripple.rpl/control/ | In the installer. Ran a whole exercise on 26.04 |
 | Social media: why, fakebook, linkup | `apps/social-sites/` | why.rpl, fakebook.rpl, linkup.rpl | In the installer. Tested on 26.04 |
 | News outlet: things | `apps/news-outlet/` | things.rpl | In the installer. Tested on 26.04 |
-| CTF (CTFd theme and admin skin) | `apps/ctf/` | ctf.rpl | In the installer. Needs a test on 26.04 |
+| CTF (CTFd theme and admin skin) | `apps/ctf/` | ctf.rpl | In the installer. Installs on 26.04; the theme needs a look there |
 | Webmail themes (Outlook, Gmail) | `apps/webmail/` | mail.rpl | Both skins load on Roundcube 1.7. Plugin not in the installer |
 | VirusPartial, a pretend file checker | `apps/viruspartial/` | viruspartial.rpl | In the installer. Tested on 26.04 |
 | Water plant OT simulator | `apps/ot-simulator/` | not set | Later. Code missing, see its brief |
-| WordPress exercise sites | `apps/wordpress-sites/` | <site>.rpl | Sites start empty. Needs generic themes and content |
+| WordPress exercise sites | `apps/wordpress-sites/` | <site>.rpl | Installs on 26.04. Sites start empty. Needs generic themes and content |
 
 DNS, mail, file shares and CyberChef have no app folder. They are set up entirely by `platform-build/`.
 
@@ -51,10 +51,10 @@ thread, record it in the app's BRIEF.md, then have the build thread update the i
 It's working when someone can install it from an image on a clean machine, every address loads, the control panel can run an exercise from
 start to finish and reset it, and GitHub builds all of that without help.
 
-1. **GitHub:** get Checks passing on the pull request, merge it, and get a first image from Release.
+1. **GitHub:** merge the first pull request, and get a first image from Release.
    See `platform-build/docs/COMPUTER-SETUP.md`.
-2. **First full install:** put that image on a VM, work through the validation checklist in the build guide, and fix what fails. The steps
-   for the apps, mail and DNS have been run on 26.04, but no image has been built or started yet.
+2. **First full install:** put that image on a VM, work through the validation checklist in the build guide, and fix what fails. The
+   installer runs from start to finish on 26.04 in Checks, but no image has been built or started yet.
 3. **Webmail:** install the theme plugin, and tidy both themes for Roundcube 1.7.
 4. **One full exercise with people:** run the water exercise from the control panel, then reset. `tests/check-installed-server.py` does this
    without people and passes.
@@ -75,7 +75,7 @@ the exercise content to match. The installer can already build ISO, Raspberry Pi
 - **OT simulator:** see `apps/ot-simulator/BRIEF.md`.
 - **WordPress reset:** the control panel restores defaced WordPress sites, but doesn't undo posts or comments made during a run.
 - **Platform mailboxes:** the panel's reset empties participants' mailboxes, not the ones in `mail-users.list`.
-- **Never run:** an image build, the WordPress, CTFd and firewall steps on 26.04, and anything on a Raspberry Pi.
+- **Never run:** an image build, a first start from an image, and anything on a Raspberry Pi or ARM64.
 
 ## Before a public release
 

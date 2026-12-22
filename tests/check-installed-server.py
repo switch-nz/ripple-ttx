@@ -7,7 +7,7 @@ Only for a test server: it replaces the participant list, sends every inject,
 defaces and restores sites, and runs the reset. It signs in with the password
 in /root/ripple/credentials.txt.
 """
-import http.cookiejar, imaplib, json, os, re, smtplib, subprocess, sys, time
+import http.client, http.cookiejar, imaplib, json, os, re, smtplib, subprocess, sys, time
 import urllib.error, urllib.request
 from email.message import EmailMessage
 
@@ -73,6 +73,16 @@ def sh(*cmd):
 for host in ("ripple.rpl", "mail.rpl", "why.rpl", "fakebook.rpl", "linkup.rpl", "things.rpl", "viruspartial.rpl", "cyberchef.rpl"):
     code = page(host)[0]
     check(f"{host} loads", code == 200, code)
+if os.path.exists("/etc/nginx/sites-enabled/ctf.rpl"):
+    code = 0
+    for _ in range(40):  # CTFd takes a while to start
+        c = http.client.HTTPConnection("127.0.0.1", timeout=20)
+        c.request("GET", "/", headers={"Host": "ctf.rpl"})
+        code = c.getresponse().status
+        if code in (200, 302):
+            break
+        time.sleep(3)
+    check("ctf.rpl loads", code in (200, 302), code)
 check("panel can't be claimed by a visitor", panel("session")["needs_setup"] is False and not panel("setup", {"password": "not-the-owner"}).get("ok"))
 check("wrong password refused", panel("login", {"password": "wrong"}).get("code") == 403)
 check("status needs a sign-in", panel("status").get("code") == 401)
