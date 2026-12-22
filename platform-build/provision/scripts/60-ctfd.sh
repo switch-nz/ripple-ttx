@@ -13,10 +13,7 @@ set -euo pipefail
 # shellcheck source=SCRIPTDIR/../config/lib/common.sh
 source "$RIPPLE_CONFIG_DIR/lib/common.sh"
 
-if [[ "${RIPPLE_ENABLE_CTFD:-1}" != 1 ]]; then
-  echo "==> [60] CTFd disabled (RIPPLE_ENABLE_CTFD=0)"
-  exit 0
-fi
+ripple_on CTFD || { echo "==> [60] CTFd: left out"; exit 0; }
 echo "==> [60] CTFd (${CTFD_IMAGE})"
 
 systemctl enable --now docker
@@ -153,6 +150,17 @@ systemctl enable ripple-ctfd.service
 # restart (not start) so a re-run picks up theme/plugin changes
 systemctl restart ripple-ctfd.service
 
+# Finish CTFd's setup before anyone can reach it: whoever opens a new CTFd first
+# becomes its administrator.
+if [[ ! -f /etc/ripple/ctfd.env ]]; then
+  (umask 077; echo "CTFD_ADMIN_PASSWORD=$(new_password)" > /etc/ripple/ctfd.env)
+fi
+# shellcheck disable=SC1091
+source /etc/ripple/ctfd.env
+CTFD_ADMIN_PASSWORD="$CTFD_ADMIN_PASSWORD" CTFD_ADMIN_EMAIL="ctf-admin@${MAIL_DOMAIN}" \
+  CTFD_USER_MODE="${CTFD_USER_MODE:-teams}" /usr/local/sbin/ripple-ctf-setup
+credential "CTF" "http://ctf.${RIPPLE_TLD}/login  administrator: admin / ${CTFD_ADMIN_PASSWORD}"
+
 cat > "/etc/nginx/sites-available/ctf.${RIPPLE_TLD}" <<EOF
 server {
     include snippets/ripple-listen.conf;
@@ -172,6 +180,5 @@ server {
 }
 EOF
 ln -sf "/etc/nginx/sites-available/ctf.${RIPPLE_TLD}" "/etc/nginx/sites-enabled/ctf.${RIPPLE_TLD}"
-nginx -t && systemctl reload nginx
-echo "CTFd: http://ctf.${RIPPLE_TLD}/ — first visit runs the CTFd setup wizard (create the admin there); the RIPPLE theme is pre-selected" \
-  >> /root/ripple/credentials.txt
+nginx -t
+systemctl reload nginx

@@ -34,6 +34,8 @@ sudo platform-build/provision/install.sh
 sudo cat /root/ripple/credentials.txt
 ```
 
+To leave parts out, use for example `install.sh --without ctf,shares`. You can add them later.
+
 This takes over the whole machine, so use one kept for RIPPLE. The [build guide](platform-build/docs/BUILD-GUIDE.md) covers networking,
 Raspberry Pi and ready-to-install images.
 

@@ -1,12 +1,13 @@
 # Mailboxes — one per line:  email|password|Display Name
 # Any domain used here becomes a hosted mail domain automatically.
-# Re-apply after editing on a running server:  sudo ripple-mail-sync
-# Change these passwords before a real delivery.
+# On a running server, edit /etc/ripple/mail-users.list, then:  sudo ripple-mail-sync
+# The password "generate" becomes a different one on every server, recorded in
+# /root/ripple/credentials.txt.
 
-facilitator@ripple.rpl|ChangeMe-Ripple1|Exercise Control
-ceo@aquaflow-water.rpl|Exercise1!|Chief Executive
-ciso@aquaflow-water.rpl|Exercise1!|Chief Information Security Officer
-it.ops@aquaflow-water.rpl|Exercise1!|IT Operations
-comms@aquaflow-water.rpl|Exercise1!|Communications Lead
-legal@aquaflow-water.rpl|Exercise1!|Legal Counsel
-ot.engineer@aquaflow-water.rpl|Exercise1!|OT Engineer
+facilitator@ripple.rpl|generate|Exercise Control
+ceo@aquaflow-water.rpl|generate|Chief Executive
+ciso@aquaflow-water.rpl|generate|Chief Information Security Officer
+it.ops@aquaflow-water.rpl|generate|IT Operations
+comms@aquaflow-water.rpl|generate|Communications Lead
+legal@aquaflow-water.rpl|generate|Legal Counsel
+ot.engineer@aquaflow-water.rpl|generate|OT Engineer

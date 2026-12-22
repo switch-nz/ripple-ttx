@@ -23,6 +23,11 @@ export RIPPLE_CONFIG_DIR="$SRC/provision/config"
 export RIPPLE_FILES_DIR="$SRC/provision/files"
 export RIPPLE_OFFLINE=1 RIPPLE_FIRSTBOOT=1
 
+# Before anything else: until this runs, anyone who knows the published password can sign in
+if [[ "${RIPPLE_NEW_PASSWORD:-0}" == 1 ]]; then
+  bash "$RIPPLE_CONFIG_DIR/bin/ripple-first-password" "$RIPPLE_USER"
+fi
+
 echo "deb [trusted=yes] file:$SRC/repo ./" > /etc/apt/sources.list.d/ripple-local.list
 install -d /opt/ripple/cache
 for f in "$SRC"/cache/*; do
@@ -44,4 +49,7 @@ cat <<EOF
     IP address : ${ip_addr:-none yet}
     Hosts line : sudo ripple-hosts
     Log        : $LOG
+    Passwords  : sign in, then  sudo cat /root/ripple/credentials.txt
 EOF
+# Show the sign-in details again, unless someone is using the screen
+who | grep -q tty1 || systemctl restart getty@tty1.service 2>/dev/null || true

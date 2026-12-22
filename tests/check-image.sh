@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Installs a PC image on a virtual machine with no internet, starts it, and
+# checks RIPPLE has set itself up with its own passwords.
+#   sudo bash tests/check-image.sh <image.iso> [folder for the disk and screenshots]
+# Needs qemu-system-x86, qemu-utils and python3, 40 GB of disk, and hardware
+# virtualisation (/dev/kvm). Takes about 20 minutes.
+set -euo pipefail
+iso="$(realpath "${1:?usage: check-image.sh <image.iso> [folder]}")"
+work="${2:-/tmp/ripple-image-check}"
+[[ $EUID -eq 0 && -e /dev/kvm ]] || { echo "Needs root and /dev/kvm" >&2; exit 2; }
+mkdir -p "$work"; cd "$work"
+disk="$work/disk.qcow2"; mon="$work/monitor"; vm=""; fail=0
+cleanup() {
+  if [[ -n "$vm" ]]; then kill "$vm" 2>/dev/null || true; fi
+  umount "$work/mnt" 2>/dev/null || true
+  qemu-nbd -d /dev/nbd0 >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+check() { local what="$1"; shift; if "$@"; then echo "PASS $what"; else echo "FAIL $what"; fail=1; fi; }
+no() { ! "$@"; }
+tell() {  # tell <monitor command>
+  python3 -c 'import socket,sys,time
+s=socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); time.sleep(.3); s.sendall((sys.argv[2]+"\n").encode()); time.sleep(1)' "$mon" "$1" 2>/dev/null || true
+}
+start() {  # restrict=on: the machine can't reach anything, but we can reach it
+  qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 4096 -no-reboot -display none -vga std \
+    -drive "file=$disk,if=virtio,cache=unsafe" -monitor "unix:$mon,server,nowait" \
+    -netdev user,id=net,restrict=on,hostfwd=tcp:127.0.0.1:8880-:80 -device virtio-net,netdev=net "$@" &
+  vm=$!
+}
+wait_off() {  # wait_off <seconds> <what>
+  local end=$((SECONDS + $1))
+  while kill -0 "$vm" 2>/dev/null; do
+    if (( SECONDS > end )); then tell "screendump $work/stuck.ppm"; echo "FAIL $2 took too long"; exit 1; fi
+    sleep 5
+  done
+  wait "$vm" || true; vm=""
+}
+code() { curl -s --noproxy '*' -m 10 -o /dev/null -w '%{http_code}' -H "Host: $1" "http://127.0.0.1:8880$2" || true; }
+loads() { [[ "$(code "$1" "$2")" =~ ^(200|302)$ ]]; }
+
+rm -f "$disk"; qemu-img create -q -f qcow2 "$disk" 30G
+echo "== install (nothing happens until a key is pressed, so press Enter)"
+start -cdrom "$iso" -boot d
+sleep 25; tell "sendkey ret"
+wait_off 2400 "the install"
+echo "    finished after $((SECONDS / 60)) minutes"
+
+echo "== first start"
+start
+end=$((SECONDS + 2400))
+# The control panel is the last component to be installed
+until loads ripple.rpl /control/; do
+  if (( SECONDS > end )) || ! kill -0 "$vm" 2>/dev/null; then tell "screendump $work/stuck.ppm"; echo "FAIL RIPPLE didn't set itself up"; fail=1; break; fi
+  sleep 10
+done
+sleep 45   # the firewall and clean-up steps
+for site in "ripple.rpl /audience" "mail.rpl /" "ctf.rpl /login" "why.rpl /" "fakebook.rpl /" "linkup.rpl /" "things.rpl /" "viruspartial.rpl /" "cyberchef.rpl /" "aquaflow-water.rpl /"; do
+  # shellcheck disable=SC2086
+  check "http://${site/ /}" loads $site
+done
+check "CTFd can't be claimed" test "$(code ctf.rpl /setup)" = 302
+tell "screendump $work/ready.ppm"
+tell system_powerdown
+wait_off 240 "shutting down"
+
+echo "== what it left on the disk"
+modprobe nbd max_part=8; qemu-nbd -r -c /dev/nbd0 "$disk"; sleep 3; mkdir -p mnt
+root="$(lsblk -nrbo NAME,SIZE,TYPE /dev/nbd0 | awk '$3 == "part"' | sort -k2 -n | tail -1 | cut -d' ' -f1)"
+mount -o ro,noload "/dev/$root" mnt
+check "set-up finished" test -f mnt/var/lib/ripple/.provisioned
+if [[ ! -f mnt/var/lib/ripple/.provisioned ]]; then tail -60 mnt/var/log/ripple-firstboot.log || true; fi
+is_password() { perl -e 'my ($pw, $hash) = @ARGV; exit(crypt($pw, $hash) eq $hash ? 0 : 1)' "$1" "$(sed -n 's/^ripple:\([^:]*\):.*/\1/p' mnt/etc/shadow)"; }
+shown="$(sed -n 's/.*sign-in:.*password:  *//p' mnt/etc/issue.d/ripple-password.issue || true)"
+check "the published password no longer works" no is_password ripple
+check "the password on the screen works" is_password "${shown:-none}"
+exit "$fail"

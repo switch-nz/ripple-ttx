@@ -81,8 +81,8 @@ the exercise content to match. The installer can already build ISO, Raspberry Pi
 
 This repository is public, so these matter before you publish a release for others to use.
 
-- Change or generate the remaining default passwords: `platform-build/provision/config/mail-users.list` and
-  `platform-build/images/defaults.env`. The control panel, presenter and social site administrator passwords are already generated.
+- Decide about the participants' file share password in `platform-build/images/defaults.env`. It's the same on every server. All the other
+  passwords are generated.
 - Don't publish the VirtualBox image as it is. It is set up before it's shared, so every copy would have the same generated passwords.
   The ISO and Raspberry Pi images are fine, because they set themselves up on first start.
 - Choose a licence. The webmail plugin is GPLv3+ and the CTFd theme is Apache 2.0, so check they fit it.

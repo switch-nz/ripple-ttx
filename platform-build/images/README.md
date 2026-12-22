@@ -90,9 +90,15 @@ address automatically.
 The defaults are in `defaults.env`. Override them with `ripple.env` locally, or
 with repository secrets in CI.
 
-The WordPress password is stored in the image (`/ripple/build.env`), so anyone
-who has the image file can read it. These are exercise credentials. If the
-repo or its Releases are public, assume they are public too.
+Left at the defaults, every server makes its own passwords when it first starts.
+The sign-in for `ripple` is shown on the server's screen until you run
+`sudo ripple-first-password --hide`. On a Raspberry Pi it's also in
+`ripple-password.txt` on the SD card, which any computer can read. The rest are
+in `/root/ripple/credentials.txt`.
+
+A password you set yourself is stored in the image, so anyone who has the image
+file can find it. Don't do that for images you publish. The file share password
+for participants is the same everywhere unless you change it.
 
 ## Bumping versions
 

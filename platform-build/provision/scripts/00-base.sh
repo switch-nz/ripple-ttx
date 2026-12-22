@@ -6,6 +6,7 @@ set -euo pipefail
 source "$RIPPLE_CONFIG_DIR/lib/common.sh"
 
 echo "==> [00] Base system (offline=${RIPPLE_OFFLINE})"
+check_components
 
 # Non-interactive Postfix install
 debconf-set-selections <<EOF
@@ -26,22 +27,12 @@ apt_get -y install --no-remove --no-install-recommends "${PKGS[@]}"
 install -d -m 0755 /etc/ripple /opt/ripple /var/lib/ripple /var/www/html "$RIPPLE_CACHE"
 install -d -m 0700 /root/ripple
 
-# Generated credentials live here (root only)
-CREDS=/root/ripple/credentials.txt
-# On a re-run, keep the control panel line: its password is only shown once
-panel_line="$(grep -s '^Control panel:' "$CREDS" || true)"
-: > "$CREDS"
+# Generated credentials live here (root only). Each step records its own.
+[[ -f "$CREDS" ]] || echo "# Passwords for this RIPPLE server. Facilitators only." > "$CREDS"
 chmod 600 "$CREDS"
-{
-  echo "# RIPPLE generated credentials — $(date -u +%F)"
-  echo "WordPress admin (all sites): ${WP_ADMIN_USER} / ${WP_ADMIN_PASSWORD}"
-  if [[ -n "$panel_line" ]]; then echo "$panel_line"; fi
-} >> "$CREDS"
 
 # Editable lists, kept on the VM so helpers can be re-run later
 cp "$RIPPLE_CONFIG_DIR/sites.list"      /etc/ripple/sites.list
-cp "$RIPPLE_CONFIG_DIR/mail-users.list" /etc/ripple/mail-users.list
-chmod 600 /etc/ripple/mail-users.list
 
 # Build-time settings for the helper scripts
 cat > /etc/ripple/ripple.env <<EOF

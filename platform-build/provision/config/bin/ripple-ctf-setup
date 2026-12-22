@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""ripple-ctf-setup: completes CTFd's first-time setup, creating the administrator.
+
+Does nothing if CTFd is set up already. Settings come from CTFD_ADMIN_PASSWORD,
+CTFD_ADMIN_EMAIL and CTFD_USER_MODE. Everything can be changed later in CTFd,
+under Admin Panel > Config.
+"""
+import http.cookiejar, os, re, sys, time, urllib.error, urllib.parse, urllib.request
+
+URL = "http://127.0.0.1:8000/setup"
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+web = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect,
+                                  urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+
+
+def fetch(data=None):
+    try:
+        with web.open(URL, data, timeout=30) as r:
+            return r.status, r.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        return e.code, ""
+
+
+# Creating its database can take minutes on a Raspberry Pi
+deadline = time.time() + 900
+while True:
+    try:
+        status, page = fetch()
+        if status in (200, 302):
+            break
+    except OSError:
+        pass
+    if time.time() > deadline:
+        sys.exit("CTFd didn't start. Look at: docker compose -f /opt/ripple/ctfd/compose.yaml logs ctfd")
+    time.sleep(3)
+
+if status == 302:
+    print("    CTFd is set up already")
+    sys.exit()
+nonce = re.search(r"""['"]csrfNonce['"]:\s*"([^"]+)\"""", page)
+if not nonce:
+    sys.exit("CTFd's setup page has changed: no form token found")
+form = {
+    "nonce": nonce[1], "ctf_name": "RIPPLE CTF", "ctf_description": "", "user_mode": os.environ["CTFD_USER_MODE"],
+    "challenge_visibility": "private", "account_visibility": "public", "score_visibility": "public",
+    "registration_visibility": "public", "verify_emails": "", "social_shares": "", "team_size": "",
+    "name": "admin", "email": os.environ["CTFD_ADMIN_EMAIL"], "password": os.environ["CTFD_ADMIN_PASSWORD"],
+    "ctf_theme": "ripple" if os.path.isdir("/opt/ripple/ctfd/themes/ripple") else "core", "start": "", "end": "",
+}
+status, _ = fetch(urllib.parse.urlencode(form).encode())
+if status != 302 or fetch()[0] != 302:
+    sys.exit(f"CTFd refused its setup (HTTP {status})")
+print("    CTFd is set up, with its administrator")

@@ -1,7 +1,7 @@
 # Build the offline images and put them in a draft GitHub release.
 #
 #   push to main touching apps/ or platform-build/  ->  checks -> images -> draft release
-#   Actions tab -> Release -> Run workflow          ->  the same
+#   Actions tab -> Release -> Run workflow          ->  the same (no release from other branches)
 #
 # Optional repository secrets. Any that are unset use platform-build/images/defaults.env:
 #   RIPPLE_PASSWORD      console and SSH password for the "ripple" user
@@ -40,7 +40,7 @@ jobs:
   build:
     needs: [checks, version]
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
@@ -75,6 +75,21 @@ jobs:
           bash platform-build/load-apps.sh   # without this the images have no apps in them
           bash platform-build/images/build.sh ${{ matrix.targets }}
 
+      - name: Install the PC image on a virtual machine and start it
+        if: matrix.name == 'x86_64'
+        timeout-minutes: 90
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 qemu-utils
+          sudo bash tests/check-image.sh build/ripple/ripple-*-amd64.iso "$RUNNER_TEMP/vm"
+
+      - name: Keep pictures of its screen
+        if: ${{ !cancelled() && matrix.name == 'x86_64' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: ${{ runner.temp }}/vm/*.ppm
+          retention-days: 7
+
       - uses: actions/upload-artifact@v4
         with:
           name: ripple-${{ matrix.name }}
@@ -86,6 +101,8 @@ jobs:
           if-no-files-found: error
 
   release:
+    # Run by hand on another branch, this only builds and tests the images
+    if: github.ref == 'refs/heads/main'
     needs: [checks, version, build]
     runs-on: ubuntu-24.04
     permissions:

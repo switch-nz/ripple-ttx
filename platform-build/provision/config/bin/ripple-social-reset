@@ -13,7 +13,7 @@ fail=0
 for app in why fakebook linkup; do
   root="/var/www/${app}"
   [[ -f "$root/reset-exercise.php" ]] || continue
-  if (cd "$root" && runuser -u www-data -- env DB_USER="$SOCIAL_DB_USER" DB_PASS="$SOCIAL_DB_PASS" php reset-exercise.php --yes --seed >/dev/null); then
+  if (cd "$root" && runuser -u www-data -- env DB_USER="$SOCIAL_DB_USER" DB_PASS="$SOCIAL_DB_PASS" DEMO_PASSWORD="$SOCIAL_DEMO_PASS" php reset-exercise.php --yes --seed >/dev/null); then
     echo "${app}: reset"
   else
     echo "${app}: reset FAILED" >&2; fail=1

@@ -44,5 +44,7 @@ apt-get "${APT[@]}" install -y --no-install-recommends dpkg-dev apt-utils >/dev/
 dpkg-scanpackages --multiversion . /dev/null > Packages 2>/dev/null
 gzip -9kf Packages
 apt-ftparchive release . > Release
+# Marks it complete for build.sh. Written here, because only root can write to this folder.
+echo "${STAMP:-}" > .stamp
 
 echo "    $(find . -name '*.deb' | wc -l) packages, $(du -sh . | cut -f1) for ${ARCH}"

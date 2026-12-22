@@ -28,14 +28,15 @@ git ls-files '*.sh' 'platform-build/provision/config/bin/*' | xargs git update-i
 git commit -m "Mark scripts as executable"
 ```
 
-## 3. Set the passwords for your images
+## 3. Set the passwords for your images (optional)
 
 ```bash
 gh secret set RIPPLE_PASSWORD        # sign-in for the "ripple" user
 gh secret set WP_ADMIN_PASSWORD      # WordPress admin on every site
 ```
 
-Without these, images use the defaults in `platform-build/images/defaults.env`, which anyone can read.
+Without these, each server makes its own when it first starts. The sign-in for `ripple` appears on the server's screen, and on a
+Raspberry Pi also in `ripple-password.txt` on the SD card. The rest are in `/root/ripple/credentials.txt`.
 
 ## 4. Watch the first build
 
