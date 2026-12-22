@@ -1,9 +1,14 @@
-import json,os,hashlib,sys,shutil,subprocess,tempfile,time
+import json,os,hashlib,sys,shutil,socket,subprocess,tempfile,time
 from playwright.sync_api import sync_playwright
 R=os.path.abspath(os.path.join(os.path.dirname(__file__),'..','..','..'))+'/'; W=R+'apps/control-panel/src/exercises/water-ot-dosing/files/'; F=W+'kestrel_remote_update.exe.quarantine'; h=hashlib.sha256(open(F,'rb').read()).hexdigest(); m=hashlib.md5(open(F,'rb').read()).hexdigest()
 # Served from a copy under its real name, because browsers treat http://<name> differently from localhost
 T=tempfile.mkdtemp(); shutil.copytree(R+'apps/viruspartial/site',T+'/site')
-srv=subprocess.Popen([sys.executable,'-m','http.server','3990','--bind','127.0.0.1','--directory',T+'/site'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1)
+def ready(port):  # wait until the server answers, up to 20 seconds
+    for _ in range(200):
+        try: socket.create_connection(('127.0.0.1',port),1).close(); return
+        except OSError: time.sleep(.1)
+    raise SystemExit('the server on port %d did not start'%port)
+srv=subprocess.Popen([sys.executable,'-m','http.server','3990','--bind','127.0.0.1','--directory',T+'/site'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); ready(3990)
 B='http://viruspartial.rpl:3990/'; ok=bad=0
 def t(n,c):
     global ok,bad

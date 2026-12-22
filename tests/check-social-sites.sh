@@ -21,8 +21,7 @@ bash run-all.sh status | grep -c 'exercise accounts 1' | grep -qx 3
 
 try() {  # try <folder> <page that must return JSON>
   (cd "$1" && exec php -S 127.0.0.1:3981 router.php >/dev/null 2>&1) & pid=$!
-  sleep 1
-  curl -fsS --noproxy '*' -o /dev/null http://127.0.0.1:3981/
+  curl -fsS --noproxy '*' --retry 20 --retry-delay 1 --retry-connrefused -o /dev/null http://127.0.0.1:3981/
   curl -fsS --noproxy '*' "http://127.0.0.1:3981$2" | python3 -m json.tool >/dev/null
   if [[ -f "$1/data/credentials.csv" ]]; then
     pw="$(sed -n '2p' "$1/data/credentials.csv" | cut -d, -f4)"

@@ -1,9 +1,14 @@
-import subprocess,time,json,os,sys,urllib.request,shutil,base64
+import socket,subprocess,time,json,os,sys,urllib.request,shutil,base64
 from playwright.sync_api import sync_playwright
 A=os.path.abspath(os.path.join(os.path.dirname(__file__),'..','app')); D='/tmp/rdata'; shutil.rmtree(D,ignore_errors=True)
 env=dict(os.environ,PORT='3950',DATA_DIR=D,SLIDESYNQ_KEY='test-key-123'); B='http://127.0.0.1:3950'
+def ready(port):  # wait until the server answers, up to 20 seconds
+    for _ in range(200):
+        try: socket.create_connection(('127.0.0.1',port),1).close(); return
+        except OSError: time.sleep(.1)
+    raise SystemExit('the server on port %d did not start'%port)
 def start():
-    p=subprocess.Popen(['node',A+'/server/server.js'],env=env,stdout=open('/tmp/r.log','a'),stderr=subprocess.STDOUT); time.sleep(1); return p
+    p=subprocess.Popen(['node',A+'/server/server.js'],env=env,stdout=open('/tmp/r.log','a'),stderr=subprocess.STDOUT); ready(3950); return p
 op=urllib.request.build_opener(urllib.request.ProxyHandler({}))
 def api(o=None,pl=None,key='test-key-123',ip=None):
     h={'Content-Type':'application/json'}
