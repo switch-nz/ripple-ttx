@@ -46,9 +46,9 @@ conf=/etc/samba/smb.conf
    disable spoolss = yes
 EOF
   while IFS='|' read -r name path access comment; do
-    name="$(echo "$name" | xargs)"
+    name="$(trim "$name")"
     [[ -z "$name" || "$name" == \#* ]] && continue
-    path="$(echo "$path" | xargs)"; access="$(echo "$access" | xargs)"; comment="$(echo "$comment" | xargs)"
+    path="$(trim "$path")"; access="$(trim "$access")"; comment="$(trim "$comment")"
     install -d -o root -g ripple-share -m 2775 "$path"
     echo
     echo "[$name]"

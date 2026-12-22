@@ -48,3 +48,11 @@ fetch() {
   curl -fsSL -o "$dest.part" "$url"
   mv "$dest.part" "$dest"
 }
+
+# trim <text>: without the spaces around it. (xargs would do, but it stops at
+# an apostrophe, which is common in site names and comments.)
+trim() {
+  local s="$1"
+  s="${s#"${s%%[![:space:]]*}"}"
+  printf '%s' "${s%"${s##*[![:space:]]}"}"
+}

@@ -18,8 +18,8 @@ fetch https://wordpress.org/latest.tar.gz "$RIPPLE_CACHE/wordpress-latest.tar.gz
 # sites.list format:  domain|Site Title     (# comments and blank lines ignored)
 export WP_ADMIN_PASSWORD
 while IFS='|' read -r domain title; do
-  domain="$(echo "$domain" | xargs)"
+  domain="$(trim "$domain")"
   [[ -z "$domain" || "$domain" == \#* ]] && continue
-  title="$(echo "${title:-$domain}" | xargs)"
-  /usr/local/sbin/ripple-wp-site "$domain" "$title"
+  title="$(trim "${title:-$domain}")"
+  /usr/local/sbin/ripple-wp-site "$domain" "$title" </dev/null
 done < /etc/ripple/sites.list
