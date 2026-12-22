@@ -8,7 +8,7 @@ defaces and restores sites, and runs the reset. It signs in with the password
 in /root/ripple/credentials.txt.
 """
 import http.client, http.cookiejar, imaplib, json, os, re, smtplib, subprocess, sys, time
-import urllib.error, urllib.request
+import urllib.error, urllib.parse, urllib.request
 from email.message import EmailMessage
 
 if "--wipe" not in sys.argv or os.geteuid() != 0:
@@ -83,12 +83,44 @@ if os.path.exists("/etc/nginx/sites-enabled/ctf.rpl"):
             break
         time.sleep(3)
     check("ctf.rpl loads", code in (200, 302), code)
+    c = http.client.HTTPConnection("127.0.0.1", timeout=20)
+    c.request("GET", "/setup", headers={"Host": "ctf.rpl"})
+    r = c.getresponse()
+    check("a visitor can't make themselves CTF administrator", r.status == 302, r.status)
+    ctf = urllib.request.build_opener(direct, urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    ask = lambda path, data=None: ctf.open(urllib.request.Request("http://127.0.0.1:8000" + path, data)).read().decode()
+    nonce = re.search(r"""['"]csrfNonce['"]:\s*"([^"]+)""", ask("/login"))[1]
+    pw = re.search(r"^CTF: .*admin / (\S+)", CREDS, re.M)[1]
+    ask("/login", urllib.parse.urlencode({"name": "admin", "password": pw, "nonce": nonce}).encode())
+    check("the CTF administrator's password works", '"success": true' in ask("/api/v1/configs").replace('":true', '": true'))
 check("panel can't be claimed by a visitor", panel("session")["needs_setup"] is False and not panel("setup", {"password": "not-the-owner"}).get("ok"))
 check("wrong password refused", panel("login", {"password": "wrong"}).get("code") == 403)
 check("status needs a sign-in", panel("status").get("code") == 401)
 check("panel sign-in", panel("login", {"password": PANEL_PW}).get("ok"))
 status = panel("status")
 print("    services:", status.get("services"))
+
+check("the panel shows every service", {"ripple-ctfd", "ripple-slidesynq", "postfix", "smbd"} <= set(status.get("services", {})), status.get("services"))
+
+# --- presenter password, from two participants' addresses
+key = re.search(r"presenter\?key=(\w+)", CREDS)[1]
+
+
+def slides(address, password):
+    c = http.client.HTTPConnection("127.0.0.1", timeout=10, source_address=(address, 0))
+    c.request("GET", "/api/state", headers={"Host": "ripple.rpl", "X-Ripple-Key": password})
+    return c.getresponse().status
+
+
+for _ in range(10):
+    slides("127.0.0.77", "guess")
+check("guessing the presenter password locks out the guesser", slides("127.0.0.77", key) == 429)
+check("and not the presenter", slides("127.0.0.5", key) == 200)
+
+# --- no published passwords
+published = [u for u in (l.split("|")[0] for l in open("/etc/ripple/mail-users.list") if "|" in l and l[0] != "#")
+             for p in ("ChangeMe-Ripple1", "Exercise1!", "generate") if f"|{p}|" in open("/etc/ripple/mail-users.list").read()]
+check("mailbox passwords are this server's own", not published, published)
 
 # --- accounts and mail
 people = [{"name": "Ana Exec", "email": "ana@ripple.rpl", "role": "Exec", "password": "Pass-word-1"},
@@ -154,6 +186,9 @@ check("participant mail is gone", inbox(*ben) == [])
 check("shares are empty", sh("find", "/srv/ripple/shares", "-type", "f") == "")
 check("participants' posts are gone, demo posts are back", posts() == start, (start, posts()))
 check("defaced site is back", b"defaced" not in page("why.rpl")[1].lower() and page("why.rpl")[0] == 200)
+demo = sh("mariadb", "-N", "-e", "SELECT pw_hash FROM why_db.users WHERE is_admin = 0 LIMIT 1")
+demo_pw = re.search(r"demo accounts: password (\S+)", CREDS)[1]
+check("demo accounts keep this server's password after a reset", sh("php", "-r", "echo password_verify($argv[1], $argv[2]) ? 'y' : 'n';", demo_pw, demo) == "y")
 hashed = sh("mariadb", "-N", "-e", "SELECT pw_hash FROM why_db.users WHERE username = 'admin'")
 matches = lambda pw: sh("php", "-r", "echo password_verify($argv[1], $argv[2]) ? 'y' : 'n';", pw, hashed) == "y"
 check("site admin password is this server's own", matches(re.search(r"why\.rpl/ +administrator: admin / (\S+)", CREDS)[1]) and not matches("admin123"))

@@ -56,3 +56,44 @@ trim() {
   s="${s#"${s%%[![:space:]]*}"}"
   printf '%s' "${s%"${s##*[![:space:]]}"}"
 }
+
+# ---- components
+
+# ripple_on <COMPONENT>: is it switched on? (RIPPLE_ENABLE_<COMPONENT>, on unless 0)
+ripple_on() { local v="RIPPLE_ENABLE_$1"; [[ "${!v:-1}" == 1 ]]; }
+
+# ripple_has <COMPONENT>: is it on this server already?
+ripple_has() {
+  case "$1" in
+    MAIL)          [[ -f /etc/dovecot/dovecot.conf.dist ]] ;;
+    SHARES)        [[ -f /etc/ripple/shares.list ]] ;;
+    PRESENTATION)  [[ -f /opt/ripple/slidesynq/.ripple-installed ]] ;;
+    CONTROL_PANEL) [[ -f /opt/ripple/control-panel/.ripple-installed ]] ;;
+    *) return 2 ;;
+  esac
+}
+
+# The control panel sends injects and creates accounts by email
+check_components() {
+  if ripple_on CONTROL_PANEL && ! ripple_on MAIL; then
+    echo "The control panel needs mail. Turn mail on, or leave out the control panel too." >&2
+    return 1
+  fi
+}
+
+# ---- passwords
+
+CREDS=/root/ripple/credentials.txt
+
+# new_password: random, and easy enough to read out and type
+new_password() { openssl rand -hex 8 | sed -E 's/(.{4})(.{4})(.{4})(.{4})/\1-\2-\3-\4/'; }
+
+# credential <label> <text>: records "<label>: <text>", replacing an earlier line with that label
+credential() {
+  local tmp
+  install -d -m 0700 "$(dirname "$CREDS")"
+  tmp="$(mktemp "$CREDS.XXXXXX")"
+  if [[ -f "$CREDS" ]]; then awk -v l="$1: " 'index($0, l) != 1' "$CREDS" > "$tmp"; fi
+  printf '%s: %s\n' "$1" "$2" >> "$tmp"
+  mv "$tmp" "$CREDS"   # mktemp made it readable by root only
+}

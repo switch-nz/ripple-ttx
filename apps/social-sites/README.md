@@ -200,7 +200,7 @@ Seeded on every platform:
 
 - **Admin:** `admin` / `admin123` — can open/close public registration from the in-app
   admin panel.
-- **Demo users:** all use the password `password`.
+- **Demo users:** all use the password `password`, or `DEMO_PASSWORD` if it's set. The RIPPLE installer generates both passwords.
   - why: `maya_dev`, `newsroom_now`, `astro_kate`, `cheftom`, `gamer_lee`
   - Fakebook: `sarah.jones`, `mike.reynolds`, `community.hub`, `grandma.rose`, `dave.plumbing`
   - LinkUp: `jordan-price`, `priya-nair`, `marcus-hire`, `elena-founder`, `sam-designs`

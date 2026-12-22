@@ -4,6 +4,7 @@
 Writes /var/lib/ripple/control-panel/config.json to suit this server, copies in
 the exercise packs, and sets a random facilitator password, recorded in
 /root/ripple/credentials.txt. Settings and passwords that exist already are kept.
+Run again after adding a component, it adds that component's sites and services.
 """
 import json, os, pathlib, secrets, shutil, subprocess, sys
 
@@ -47,6 +48,11 @@ defaults = {
 }
 for k, v in defaults.items():
     cfg.setdefault(k, v)
+# Components added since: list what's missing, and leave the rest as the facilitator set it
+listed = {line.split("|")[0].strip() for line in cfg["websites"]}
+cfg["websites"] += [line for line in defaults["websites"] if line.split("|")[0].strip() not in listed]
+for k in ("services", "reset_commands"):
+    cfg[k] += [v for v in defaults[k] if v not in cfg[k]]
 tmp = cfg_file.with_suffix(".tmp")
 tmp.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
 tmp.chmod(0o600)

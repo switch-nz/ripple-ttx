@@ -8,9 +8,14 @@ set -euo pipefail
 # shellcheck source=SCRIPTDIR/../config/lib/common.sh
 source "$RIPPLE_CONFIG_DIR/lib/common.sh"
 
+ripple_on SOCIAL || { echo "==> [55] Social & news sites: left out"; exit 0; }
 echo "==> [55] Social & news sites"
 
-APPS=(why fakebook linkup things)
+# RIPPLE_SOCIAL_SITES picks some of them, e.g. "why,things"
+IFS=', ' read -ra APPS <<< "${RIPPLE_SOCIAL_SITES:-why,fakebook,linkup,things}"
+for app in "${APPS[@]}"; do
+  case "$app" in why|fakebook|linkup|things) ;; *) echo "RIPPLE_SOCIAL_SITES: there is no site called '$app'" >&2; exit 1 ;; esac
+done
 src="$RIPPLE_FILES_DIR/social"
 found=0
 for app in "${APPS[@]}"; do [[ -f "$src/$app/api.php" ]] && found=1; done
@@ -27,6 +32,8 @@ if [[ ! -f "$cred" ]]; then
 fi
 # Administrator password for these sites, also different on every server
 grep -q '^SOCIAL_ADMIN_PASS=' "$cred" || printf 'SOCIAL_ADMIN_PASS=%s\n' "$(openssl rand -hex 8)" >> "$cred"
+# The demo people's accounts share one password, so facilitators can post as them
+grep -q '^SOCIAL_DEMO_PASS=' "$cred" || printf 'SOCIAL_DEMO_PASS=%s\n' "$(openssl rand -hex 8)" >> "$cred"
 # shellcheck disable=SC1090
 source "$cred"
 PHP_VER="$(cat /etc/ripple/php-version)"
@@ -52,7 +59,7 @@ SQL
 
   # Schema + demo content (config.php reads DB_USER / DB_PASS from the environment)
   if [[ -f "$root/setup.php" ]]; then
-    (cd "$root" && runuser -u www-data -- env DB_USER="$SOCIAL_DB_USER" DB_PASS="$SOCIAL_DB_PASS" ADMIN_PASSWORD="$SOCIAL_ADMIN_PASS" php setup.php) \
+    (cd "$root" && runuser -u www-data -- env DB_USER="$SOCIAL_DB_USER" DB_PASS="$SOCIAL_DB_PASS" ADMIN_PASSWORD="$SOCIAL_ADMIN_PASS" DEMO_PASSWORD="$SOCIAL_DEMO_PASS" php setup.php) \
       || { echo "    $app: setup.php failed" >&2; exit 1; }
   fi
 
@@ -83,8 +90,8 @@ server {
 }
 EOF
   ln -sf "/etc/nginx/sites-available/${app}.${RIPPLE_TLD}" "/etc/nginx/sites-enabled/${app}.${RIPPLE_TLD}"
-  echo "Social: http://${app}.${RIPPLE_TLD}/  administrator: admin / ${SOCIAL_ADMIN_PASS}" \
-    >> /root/ripple/credentials.txt
+  demo=""; if [[ "$app" != things ]]; then demo="   demo accounts: password ${SOCIAL_DEMO_PASS}"; fi
+  credential "Social ${app}" "http://${app}.${RIPPLE_TLD}/  administrator: admin / ${SOCIAL_ADMIN_PASS}${demo}"
 done
 
 nginx -t && systemctl reload nginx

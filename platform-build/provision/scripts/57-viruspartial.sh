@@ -6,6 +6,7 @@ set -euo pipefail
 # shellcheck source=SCRIPTDIR/../config/lib/common.sh
 source "$RIPPLE_CONFIG_DIR/lib/common.sh"
 
+ripple_on VIRUSPARTIAL || { echo "==> [57] VirusPartial: left out"; exit 0; }
 echo "==> [57] VirusPartial"
 src="$RIPPLE_FILES_DIR/viruspartial"
 if [[ ! -f "$src/index.html" ]]; then

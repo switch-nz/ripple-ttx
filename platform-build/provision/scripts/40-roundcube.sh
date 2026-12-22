@@ -4,6 +4,7 @@ set -euo pipefail
 : "${RIPPLE_CONFIG_DIR:=/tmp/ripple-config}"
 # shellcheck source=SCRIPTDIR/../config/lib/common.sh
 source "$RIPPLE_CONFIG_DIR/lib/common.sh"
+ripple_on MAIL || { echo "==> [40] Webmail: left out"; exit 0; }
 echo "==> [40] Roundcube ${ROUNDCUBE_VERSION}"
 
 RC=/var/www/roundcube

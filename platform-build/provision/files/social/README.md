@@ -22,5 +22,5 @@ The database login reaches the apps as `DB_USER` / `DB_PASS` (FastCGI
 parameters, which PHP's `getenv()` reads), so `config.php` needs no edits.
 Nginx only ever runs `api.php`, whatever `.php` file is requested.
 
-The default `admin`/`admin123` logins come from each app's own `setup.php`.
-Change them before an exercise.
+The administrator and demo account passwords are generated on each server and
+recorded in `/root/ripple/credentials.txt`.

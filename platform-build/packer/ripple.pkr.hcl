@@ -93,7 +93,7 @@ variable "wp_admin_user" {
 
 variable "wp_admin_password" {
   type      = string
-  default   = "ChangeMe-Ripple1"
+  default   = "" // empty: generated during the build
   sensitive = true
 }
 

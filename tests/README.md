@@ -9,5 +9,6 @@ GitHub runs these on every pull request and before every release. You can run th
 | `python3 apps/presentation/tests/end_to_end.py` | A presenter and a participant in two browsers | Playwright, Chrome, Node.js |
 | `python3 apps/viruspartial/tests/end_to_end.py` | Checking files and hashes | Playwright, Chrome |
 | `sudo python3 tests/check-installed-server.py --wipe` | A whole exercise on an installed server, then the reset | A **test** RIPPLE server. It wipes participants |
+| `sudo bash tests/check-partial-install.sh --wipe` | Installing only some components, then adding others | A clean **test** Ubuntu 26.04 machine |
 
 The first four don't build or start a RIPPLE server. To check an image by hand, use the validation checklist in `platform-build/docs/BUILD-GUIDE.md`.

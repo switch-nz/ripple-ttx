@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Facilitator control panel at http://ripple.<tld>/control/ (nginx is set up in
-# 50-ripple-apps.sh). Runs after the sites, so it can list the ones installed.
+# 45-front-door.sh). Runs after the other components, so it can list the ones installed.
 #
 # It runs as root by design: it creates mail accounts, changes websites and
 # resets the platform. Its password is the only thing protecting the server, so
@@ -9,7 +9,8 @@ set -euo pipefail
 : "${RIPPLE_CONFIG_DIR:=/tmp/ripple-config}"
 # shellcheck source=SCRIPTDIR/../config/lib/common.sh
 source "$RIPPLE_CONFIG_DIR/lib/common.sh"
-echo "==> [58] Control panel"
+ripple_on CONTROL_PANEL || { echo "==> [80] Control panel: left out"; exit 0; }
+echo "==> [80] Control panel"
 
 cat > /etc/systemd/system/ripple-control-panel.service <<'EOF'
 [Unit]

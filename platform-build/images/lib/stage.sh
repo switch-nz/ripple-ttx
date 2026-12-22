@@ -20,11 +20,13 @@ cp /src/images/lib/target/firstboot.sh /src/images/lib/target/ripple-firstboot.s
 # Settings for first boot (bash-quoted, sourced by firstboot.sh)
 {
   for v in RIPPLE_TLD RIPPLE_DOMAIN MAIL_DOMAIN WP_ADMIN_USER WP_ADMIN_PASSWORD WP_ADMIN_EMAIL \
-           PARTICIPANT_SMB_USER PARTICIPANT_SMB_PASSWORD RIPPLE_ENABLE_CTFD RIPPLE_ENABLE_FIREWALL \
+           PARTICIPANT_SMB_USER PARTICIPANT_SMB_PASSWORD ${!RIPPLE_ENABLE_@} RIPPLE_SOCIAL_SITES CTFD_USER_MODE RIPPLE_USER \
            ROUNDCUBE_VERSION CYBERCHEF_VERSION CYBERCHEF_COMMIT CTFD_IMAGE CTFD_DB_IMAGE CTFD_CACHE_IMAGE \
            RIPPLE_VERSION RIPPLE_GIT_SHA; do
     printf '%s=%q\n' "$v" "${!v}"
   done
+  # The published password is replaced at first start
+  if [[ "$RIPPLE_PASSWORD" == ripple ]]; then echo RIPPLE_NEW_PASSWORD=1; fi
 } > "$S/build.env"
 chmod 600 "$S/build.env"
 

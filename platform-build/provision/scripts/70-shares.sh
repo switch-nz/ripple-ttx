@@ -9,6 +9,11 @@ set -euo pipefail
 # shellcheck source=SCRIPTDIR/../config/lib/common.sh
 source "$RIPPLE_CONFIG_DIR/lib/common.sh"
 
+if ! ripple_on SHARES; then
+  echo "==> [70] File shares: left out"
+  ripple_has SHARES || systemctl disable --now smbd nmbd >/dev/null 2>&1 || true
+  exit 0
+fi
 echo "==> [70] File shares (Samba)"
 
 cp "$RIPPLE_CONFIG_DIR/shares.list" /etc/ripple/shares.list
@@ -69,4 +74,4 @@ systemctl enable smbd
 systemctl restart smbd || true
 systemctl disable --now nmbd 2>/dev/null || true   # no NetBIOS browsing needed; reach shares by DNS name
 
-echo "File shares: \\\\${RIPPLE_DOMAIN}\\<share>  user ${pu} / ${PARTICIPANT_SMB_PASSWORD}" >> /root/ripple/credentials.txt
+credential "File shares" "\\\\${RIPPLE_DOMAIN}\\<share>  user ${pu} / ${PARTICIPANT_SMB_PASSWORD}"

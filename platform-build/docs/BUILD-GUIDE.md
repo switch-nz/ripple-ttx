@@ -43,7 +43,7 @@ the next release image picks it up.
 | `http://ripple.rpl/audience` | SlideSynq audience view (`/presenter?key=…` for the speaker) |
 | `http://ripple.rpl/control/` | Facilitator control panel. Its password is in `credentials.txt` |
 | `http://mail.rpl/` | Webmail. Log in with the **full** address, e.g. `ceo@aquaflow-water.rpl` |
-| `http://ctf.rpl/` | CTFd. The first visit runs CTFd's setup wizard, where you create the admin |
+| `http://ctf.rpl/` | CTFd. Its administrator is in `credentials.txt` |
 | `http://cyberchef.rpl/` | CyberChef |
 | `http://why.rpl/` … `things.rpl` | Social and news simulations |
 | `http://<site>.rpl/` | Each WordPress site in `sites.list` |
@@ -88,6 +88,23 @@ injects, slides and QR codes.
 All three run the same numbered scripts in `provision/scripts/`, in order,
 with the same settings from `images/defaults.env`. Override them in
 `images/ripple.env`, which git ignores. In CI, repository secrets override them.
+
+### 3a — Choosing components
+
+Everything is installed unless you say otherwise. The components are `wordpress`, `mail`, `presentation`, `social`,
+`viruspartial`, `ctf`, `cyberchef`, `shares`, `control-panel` and `firewall`. DNS and the web server are always there.
+
+```bash
+sudo platform-build/provision/install.sh --without ctf,shares    # everything but these
+sudo platform-build/provision/install.sh --only mail,social      # just these
+sudo platform-build/provision/install.sh ctf                     # add one later
+```
+
+- The control panel needs mail, because it sends injects and creates accounts by email.
+- For images, or to make a choice permanent, set the `RIPPLE_ENABLE_...` lines in `images/ripple.env` to 1 or 0.
+- To install only some of the social and news sites, set `RIPPLE_SOCIAL_SITES=why,things` there.
+- Adding a component updates the landing page, the firewall and the control panel's lists.
+- Leaving out a component that's already installed doesn't remove it.
 
 ---
 
@@ -148,7 +165,9 @@ with the same settings from `images/defaults.env`. Override them in
   Mailboxes come from `provision/config/mail-users.list` (`email|password|Name`).
 - **Every domain in that list is hosted automatically.** The defaults use
   `ripple.rpl` (facilitator) and `aquaflow-water.rpl` (scenario staff).
-  Re-apply after editing with `sudo ripple-mail-sync`; existing mail is kept.
+  The password `generate` becomes a different one on each server, recorded in
+  `credentials.txt`. On a running server, edit `/etc/ripple/mail-users.list`,
+  then run `sudo ripple-mail-sync`; existing mail is kept.
 - The control panel adds participants through its own list,
   `/etc/ripple/participants.list`, so the two never overwrite each other. If an
   address is in both, the panel's wins.
@@ -171,7 +190,7 @@ with the same settings from `images/defaults.env`. Override them in
 - Custom skins, such as the Outlook- and Gmail-style themes, go in
   `provision/files/roundcube-skins/<skin>/`. They must suit Roundcube 1.7.
 
-### 4.7 — Presentation system (`50-ripple-apps.sh`) and control panel (`58-control-panel.sh`)
+### 4.7 — Presentation system (`50-ripple-apps.sh`) and control panel (`80-control-panel.sh`)
 
 **The presentation system** (RIPPLE v2.0, still installed under its old name, SlideSynq) goes in `provision/files/slidesynq/`, copied there by `load-apps.sh`.
 - It runs as a service (`ripple-slidesynq`) on 127.0.0.1:8080 behind
@@ -210,8 +229,8 @@ For each app that's present, the script:
 - adds `<app>.rpl`. nginx only ever runs `api.php`, and the database login
   reaches the app as `DB_USER` / `DB_PASS`, so `config.php` needs no edits.
 
-The administrator password is generated per server and recorded in
-`credentials.txt`. Between exercises, the control panel's reset runs
+The administrator and demo account passwords are generated per server and
+recorded in `credentials.txt`. Between exercises, the control panel's reset runs
 `ripple-social-reset`, which removes participants' posts from why, fakebook and
 linkup and restores the demo content. It leaves the news site alone.
 
@@ -229,8 +248,11 @@ linkup and restores the demo content. It leaves the news site alone.
 - CTFd is bound to **127.0.0.1 only**. Ports that Docker publishes skip the
   firewall, so nothing CTFd-related is exposed on the network except through
   nginx at `ctf.rpl`.
-- The first visit to `http://ctf.rpl/` runs CTFd's setup wizard; create the
-  admin account there.
+- The installer completes CTFd's setup before the site can be reached, because
+  whoever opens a new CTFd first becomes its administrator. The password is in
+  `credentials.txt`. Sign in at `http://ctf.rpl/login`; the name and everything
+  else can be changed under Admin Panel > Config. `CTFD_USER_MODE` in
+  `images/defaults.env` picks `teams` or `users`.
 - To leave CTFd out (smaller images, less RAM), set `RIPPLE_ENABLE_CTFD=0`.
 
 ### 4.10 — CyberChef (`65-cyberchef.sh`)
@@ -252,7 +274,8 @@ linkup and restores the demo content. It leaves the news site alone.
 
 ### 4.12 — Firewall (`85-firewall.sh`)
 - ufw allows only 22 (SSH, opened first so enabling the firewall can't lock
-  you out), 53, 80, 25, 587, 110, 143 and 445. Everything else incoming is
+  you out), 53, 80, and if they're installed, mail (25, 587, 110, 143) and file
+  shares (445). Everything else incoming is
   denied.
 - To leave the firewall off, set `RIPPLE_ENABLE_FIREWALL=0`.
 
@@ -294,7 +317,7 @@ tests DNS handout and nginx together.
       and send between them.
 - [ ] A mail client sends on port 587 after logging in, and is refused without
       a login.
-- [ ] `http://ctf.rpl/` shows the CTFd setup wizard on the first visit.
+- [ ] `http://ctf.rpl/login` accepts the administrator in `credentials.txt`.
 - [ ] `http://cyberchef.rpl/` loads.
 - [ ] `http://viruspartial.rpl/` loads, and checking a file from the water exercise shows a result.
 - [ ] `http://ripple.rpl/control/` asks for a password, and the one in

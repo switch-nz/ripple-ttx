@@ -5,8 +5,9 @@ env=dict(os.environ,PORT='3950',DATA_DIR=D,SLIDESYNQ_KEY='test-key-123'); B='htt
 def start():
     p=subprocess.Popen(['node',A+'/server/server.js'],env=env,stdout=open('/tmp/r.log','a'),stderr=subprocess.STDOUT); time.sleep(1); return p
 op=urllib.request.build_opener(urllib.request.ProxyHandler({}))
-def api(o=None,pl=None,key='test-key-123'):
+def api(o=None,pl=None,key='test-key-123',ip=None):
     h={'Content-Type':'application/json'}
+    if ip: h['X-Real-IP']=ip
     if key: h['Authorization']='Bearer '+key
     r=urllib.request.Request(B+'/api/state',headers=h,data=json.dumps({'op':o,'payload':pl or {}}).encode() if o else None)
     try: x=op.open(r); return x.status,json.load(x)
@@ -35,6 +36,8 @@ S,j=api('importPresentation',{'presentation':{'name':'v1.4 deck','slides':[{'tit
 api('nav',{'currentIndex':0}); api('advance'); api('advance'); api('advance'); a=[q for q in api()[1]['state']['presentations'] if q['id']==pid][0]
 time.sleep(1.6); srv.kill(); srv.wait(); srv=start(); b=[q for q in api()[1]['state']['presentations'] if q['id']==pid][0]
 t('restart keeps theme+bullet',(a['theme'],a['customTheme'],a['currentIndex'],a['buildStep'])==(b['theme'],b['customTheme'],b['currentIndex'],b['buildStep']) and a['buildStep']>0)
+for i in range(10): api(key='guess',ip='10.0.0.99')
+t('wrong guesses lock out the guesser',api(ip='10.0.0.99')[0]==429); t('but not the presenter',api(ip='10.0.0.5')[0]==200)
 r=op.open(B+'/audience'); t('headers',r.headers['X-Frame-Options']=='DENY')
 with sync_playwright() as pw:
     br=pw.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-proxy-server']); errs=[]; ext=[]

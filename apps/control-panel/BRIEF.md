@@ -6,7 +6,7 @@ Includes one exercise pack, `water-ot-dosing`.
 
 **Run safely:** `python3 ripple_panel.py --dry-run`, then http://localhost:8088. Dry-run changes nothing on the system.
 
-**Plugs in:** `platform-build/provision/scripts/58-control-panel.sh`, at ripple.rpl/control/ (127.0.0.1:8090, prefix stripped).
+**Plugs in:** `platform-build/provision/scripts/80-control-panel.sh`, at ripple.rpl/control/ (127.0.0.1:8090, prefix stripped).
 `ripple-panel-setup` writes its first settings.
 
 - **It runs as root, on purpose.** It creates mail accounts, changes websites and resets the platform. Its password is the only protection,

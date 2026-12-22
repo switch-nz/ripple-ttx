@@ -43,10 +43,34 @@ memory_limit = 256M
 max_execution_time = 120
 EOF
 
-# Landing page on the default server (anything not matching a named site)
+# For the apps behind nginx: presentations, control panel, CTFd
+# WebSocket upgrade map (SlideSynq is RFC 6455 WebSockets)
+cat > /etc/nginx/conf.d/ripple-websocket.conf <<'EOF'
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+EOF
+
+install -d /var/www/ripple-landing/_ripple
+cp "$RIPPLE_FILES_DIR/landing/not-installed.html" /var/www/ripple-landing/_ripple/not-installed.html
+
+cat > /etc/nginx/snippets/ripple-proxy.conf <<'EOF'
+proxy_http_version 1.1;
+proxy_set_header Upgrade $http_upgrade;
+proxy_set_header Connection $connection_upgrade;
+proxy_set_header Host $host;
+proxy_set_header X-Real-IP $remote_addr;
+proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+proxy_set_header X-Forwarded-Proto $scheme;
+proxy_read_timeout 3600s;
+proxy_send_timeout 3600s;
+proxy_buffering off;
+EOF
+
+# Landing page on the default server (anything not matching a named site).
+# 75-landing.sh writes the page once it's known what is installed.
 install -d /var/www/ripple-landing
-sed -e "s/@DOMAIN@/${RIPPLE_DOMAIN}/g" -e "s/@TLD@/${RIPPLE_TLD}/g" \
-  "$RIPPLE_FILES_DIR/landing/index.html" > /var/www/ripple-landing/index.html
 
 rm -f /etc/nginx/sites-enabled/default
 cat > /etc/nginx/sites-available/00-landing <<'EOF'

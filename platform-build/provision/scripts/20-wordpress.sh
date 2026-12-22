@@ -5,6 +5,7 @@ set -euo pipefail
 # shellcheck source=SCRIPTDIR/../config/lib/common.sh
 source "$RIPPLE_CONFIG_DIR/lib/common.sh"
 
+ripple_on WORDPRESS || { echo "==> [20] WordPress sites: left out"; exit 0; }
 echo "==> [20] WordPress sites"
 
 fetch https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar \
@@ -14,6 +15,16 @@ wp --allow-root --info >/dev/null
 
 # Cached core: also lets ripple-wp-site create new sites later while offline
 fetch https://wordpress.org/latest.tar.gz "$RIPPLE_CACHE/wordpress-latest.tar.gz"
+
+# One administrator password for all the sites. Kept, so ripple-wp-site uses it for sites added later.
+saved=/etc/ripple/wordpress.env
+if [[ -z "${WP_ADMIN_PASSWORD:-}" && -f "$saved" ]]; then
+  # shellcheck disable=SC1090
+  source "$saved"
+fi
+WP_ADMIN_PASSWORD="${WP_ADMIN_PASSWORD:-$(new_password)}"
+(umask 077; printf 'WP_ADMIN_PASSWORD=%q\n' "$WP_ADMIN_PASSWORD" > "$saved")
+credential "WordPress admin (all sites)" "${WP_ADMIN_USER} / ${WP_ADMIN_PASSWORD}"
 
 # sites.list format:  domain|Site Title     (# comments and blank lines ignored)
 export WP_ADMIN_PASSWORD

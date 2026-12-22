@@ -3,7 +3,7 @@
  * Demo data for Fakebook.
  *
  * Creates an admin account (admin, password from ADMIN_PASSWORD or admin123) plus a handful of demo users,
- * each with password: password. Also builds a small social graph, posts and
+ * each with the password from DEMO_PASSWORD, or "password". Also builds a small social graph, posts and
  * likes. Called automatically on first run, or explicitly via setup.php.
  */
 
@@ -61,7 +61,7 @@ function seed_run(PDO $pdo): void
         $insUser->execute([
             $uname,
             $display,
-            password_hash('password', PASSWORD_DEFAULT),
+            password_hash(getenv('DEMO_PASSWORD') ?: 'password', PASSWORD_DEFAULT),
             $isBio ? '' : $headline,
             $isBio ? $headline : '',
             $colors[$i % count($colors)],

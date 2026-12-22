@@ -11,6 +11,10 @@ title="${2:-$domain}"
 
 # shellcheck disable=SC1091
 source /etc/ripple/ripple.env
+if [[ -z "${WP_ADMIN_PASSWORD:-}" && -r /etc/ripple/wordpress.env ]]; then
+  # shellcheck disable=SC1091
+  source /etc/ripple/wordpress.env
+fi
 WP_ADMIN_PASSWORD="${WP_ADMIN_PASSWORD:-}"
 if [[ -z "$WP_ADMIN_PASSWORD" ]]; then
   read -rsp "WordPress admin password for ${domain}: " WP_ADMIN_PASSWORD; echo
@@ -76,7 +80,8 @@ server {
 }
 EOF
 ln -sf "/etc/nginx/sites-available/${domain}" "/etc/nginx/sites-enabled/${domain}"
-nginx -t -q && systemctl reload nginx
+nginx -t -q
+systemctl reload nginx
 
 echo "WordPress ${domain}: db=${db} dbuser=${dbuser} dbpass=${dbpass}" \
   >> /root/ripple/credentials.txt

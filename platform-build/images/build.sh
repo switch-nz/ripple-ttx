@@ -42,6 +42,9 @@ for t in "${targets[@]}"; do
   case "$t" in iso-amd64|iso-arm64|pi) ;; *) echo "Unknown target: $t" >&2; exit 2;; esac
 done
 
+if [[ "${RIPPLE_ENABLE_CONTROL_PANEL:-1}" == 1 && "${RIPPLE_ENABLE_MAIL:-1}" != 1 ]]; then
+  echo "The control panel needs mail. Turn mail on, or leave out the control panel too." >&2; exit 1
+fi
 command -v docker >/dev/null || { echo "Docker is required" >&2; exit 1; }
 mkdir -p "$WORK"
 
@@ -52,7 +55,7 @@ ENVFILE="$WORK/docker.env"
 : > "$ENVFILE"
 for v in RIPPLE_USER RIPPLE_PASSWORD WP_ADMIN_USER WP_ADMIN_PASSWORD WP_ADMIN_EMAIL \
          RIPPLE_TLD RIPPLE_DOMAIN MAIL_DOMAIN PARTICIPANT_SMB_USER PARTICIPANT_SMB_PASSWORD \
-         RIPPLE_ENABLE_CTFD RIPPLE_ENABLE_FIREWALL ROUNDCUBE_VERSION CYBERCHEF_VERSION CYBERCHEF_COMMIT \
+         ${!RIPPLE_ENABLE_@} RIPPLE_SOCIAL_SITES CTFD_USER_MODE ROUNDCUBE_VERSION CYBERCHEF_VERSION CYBERCHEF_COMMIT \
          CTFD_IMAGE CTFD_DB_IMAGE CTFD_CACHE_IMAGE UBUNTU_VERSION UBUNTU_CODENAME \
          UBUNTU_AMD64_BASE UBUNTU_PORTS_BASE RIPPLE_VERSION RIPPLE_GIT_SHA; do
   printf '%s=%s\n' "$v" "${!v}" >> "$ENVFILE"

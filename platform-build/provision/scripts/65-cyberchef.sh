@@ -5,6 +5,7 @@ set -euo pipefail
 # shellcheck source=SCRIPTDIR/../config/lib/common.sh
 source "$RIPPLE_CONFIG_DIR/lib/common.sh"
 
+ripple_on CYBERCHEF || { echo "==> [65] CyberChef: left out"; exit 0; }
 echo "==> [65] CyberChef ${CYBERCHEF_VERSION}"
 
 zip="$RIPPLE_CACHE/CyberChef_v${CYBERCHEF_VERSION}.zip"

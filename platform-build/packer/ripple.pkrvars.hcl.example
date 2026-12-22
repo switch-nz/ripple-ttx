@@ -13,7 +13,7 @@ ripple_domain     = "ripple.rpl"
 mail_domain       = "ripple.rpl"   # must match the domains in config/mail-users.list
 
 wp_admin_user     = "facilitator"
-wp_admin_password = "change-this-too"
+wp_admin_password = ""                # empty: generated during the build
 wp_admin_email    = "facilitator@ripple.rpl"
 
 headless          = true

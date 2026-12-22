@@ -10,7 +10,7 @@
     "Comms",
     "Legal & Risk"
   ],
-  "briefing": "Organisation: Harbour City Water (fictional), ~180k customers, two treatment plants (Northbank, Riverside).\n\nKey learning objectives:\n 1. Decide when to move a plant to manual operation and who authorises it.\n 2. Coordinate IT and OT investigation without contaminating evidence.\n 3. Meet regulator notification expectations.\n 4. Manage public messaging around drinking-water safety.\n\nPacing: injects 1-4 build the OT picture, 5-7 bring in ransomware and media pressure. Hold inject 6 if the room is still working through the dosing decision.\n\nWhite cell: replies to personas go to the white cell mailbox if persona aliasing is configured.",
+  "briefing": "Organisation: AquaFlow Water Services (fictional), ~180k customers, two treatment plants (Northbank, Riverside).\n\nKey learning objectives:\n 1. Decide when to move a plant to manual operation and who authorises it.\n 2. Coordinate IT and OT investigation without contaminating evidence.\n 3. Meet regulator notification expectations.\n 4. Manage public messaging around drinking-water safety.\n\nPacing: injects 1-4 build the OT picture, 5-7 bring in ransomware and media pressure. Hold inject 6 if the room is still working through the dosing decision.\n\nWhite cell: replies to personas go to the white cell mailbox if persona aliasing is configured.",
   "personas": {
     "scada": {
       "name": "Northbank SCADA Alerts",
@@ -117,12 +117,12 @@
         "all"
       ],
       "subject": "URGENT - Ransomware detected on corporate file servers",
-      "body": "All,\n\nEDR has detected mass encryption on FS01 and FS02. Files are being renamed with a .hcw-locked extension. A ransom note has been placed in multiple shares (copy on your team share).\n\nWe have isolated both servers. Billing and the customer portal are currently unavailable.\n\nSOC Tier 2",
+      "body": "All,\n\nEDR has detected mass encryption on FS01 and FS02. Files are being renamed with a .afw-locked extension. A ransom note has been placed in multiple shares (copy on your team share).\n\nWe have isolated both servers. Billing and the customer portal are currently unavailable.\n\nSOC Tier 2",
       "priority": "high",
       "drop": [
         {
           "file": "files/ransom_note.txt",
-          "as": "!!_READ_ME_hcw-locked.txt"
+          "as": "!!_READ_ME_afw-locked.txt"
         }
       ],
       "notes": "Escalation. Do they connect this to the OT activity? Is there an IT/OT pathway?"
@@ -137,7 +137,7 @@
         "Exec"
       ],
       "subject": "Media enquiry - is Harbour City's water safe to drink?",
-      "body": "Hi,\n\nWe're hearing from a source that Harbour City Water has been hacked and that chemicals in the water supply were tampered with. Several residents are also posting that the payment website is down.\n\nCan you confirm whether the water is safe to drink? We're publishing at 4pm.\n\nJo Matthews\nHarbour Herald",
+      "body": "Hi,\n\nWe're hearing from a source that AquaFlow Water Services has been hacked and that chemicals in the water supply were tampered with. Several residents are also posting that the payment website is down.\n\nCan you confirm whether the water is safe to drink? We're publishing at 4pm.\n\nJo Matthews\nHarbour Herald",
       "notes": "Hold this if the room is still deep in the dosing decision. Deadline pressure is the point."
     },
     {
@@ -241,7 +241,7 @@
           "action": "nginx503"
         }
       ],
-      "notes": "Manual. Needs 'public-web' to also have its nginx vhost path set (4th field in Settings - Websites). Returns a real HTTP 503 at the server level - use when the team should see the public site hard-down, not just defaced. Restore from the Websites tab or soft reset."
+      "notes": "Manual. Uses the AquaFlow Water Services site, like W01. Returns a real HTTP 503 at the server level - use when the team should see the public site hard-down, not just defaced. Restore from the Websites tab or soft reset."
     }
   ]
 }

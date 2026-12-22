@@ -38,7 +38,8 @@ automatically: a change that reaches `main` builds new images as a draft release
 | Add or change mailboxes | `provision/config/mail-users.list` (`email\|password\|Name`) |
 | Add an Ubuntu package | `provision/config/packages.list` (it goes into the offline repo automatically) |
 | Add or change file shares | `provision/config/shares.list` (`name\|path\|ro or rw\|comment`) |
-| Turn CTFd or the firewall off, or change versions | `images/defaults.env` |
+| Leave components out | `install.sh --without ctf,shares`, or `images/defaults.env` for images. See section 3a of the build guide |
+| Change versions | `images/defaults.env` |
 | Change install behaviour | `provision/scripts/NN-*.sh` (run in order on every build type) |
 
 ## Layout

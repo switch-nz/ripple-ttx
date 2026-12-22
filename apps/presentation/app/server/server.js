@@ -8,6 +8,7 @@ const { WSServer } = require('./websocket');
 
 // ── Config ────────────────────────────────────────────────────────────────────
 const PORT   = parsePort(process.env.PORT);
+const HOST   = process.env.HOST || '0.0.0.0';
 const PUBLIC = path.resolve(__dirname, '..', 'public');
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.resolve(__dirname, '..', 'data');
 const LIBRARY_FILE = path.join(DATA_DIR, 'library.json');
@@ -289,9 +290,18 @@ const AUTH_WINDOW_MS    = 60_000;
 const AUTH_LOCKOUT_MS   = 60_000;
 const authFailures = new Map(); // ip → { count, first, lockedUntil }
 
+// Behind nginx every connection comes from this machine, so use the address nginx
+// passes on. Otherwise one participant's wrong guesses would lock out the presenter.
+// Only believed from this machine: anyone else could make the header up.
+function clientAddress(req) {
+  const ip = req.socket.remoteAddress || '?';
+  const local = ip === '::1' || /^(::ffff:)?127\./.test(ip);
+  return (local && req.headers['x-real-ip']) || ip;
+}
+
 // → 'ok' | 'missing' | 'wrong' | 'locked'
 function checkPresenterKey(req, k) {
-  const ip = req.socket.remoteAddress || '?';
+  const ip = clientAddress(req);
   const now = Date.now();
   let f = authFailures.get(ip);
   if (f && f.lockedUntil > now) return 'locked';
@@ -936,7 +946,7 @@ setInterval(() => {
 }, PING_MS);
 
 // ── Startup ───────────────────────────────────────────────────────────────────
-httpServer.listen(PORT, '0.0.0.0', () => {
+httpServer.listen(PORT, HOST, () => {
   const ips = Object.values(os.networkInterfaces()).flat()
     .filter(i => i && i.family === 'IPv4' && !i.internal)
     .map(i => i.address);

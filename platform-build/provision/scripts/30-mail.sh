@@ -5,6 +5,12 @@ set -euo pipefail
 : "${RIPPLE_CONFIG_DIR:=/tmp/ripple-config}"
 # shellcheck source=SCRIPTDIR/../config/lib/common.sh
 source "$RIPPLE_CONFIG_DIR/lib/common.sh"
+if ! ripple_on MAIL; then
+  echo "==> [30] Mail: left out"
+  # The packages start themselves with Ubuntu's settings, so stop them
+  ripple_has MAIL || systemctl disable --now postfix dovecot >/dev/null 2>&1 || true
+  exit 0
+fi
 echo "==> [30] Mail stack"
 
 # vmail owner for all virtual mailboxes
@@ -117,6 +123,22 @@ EOF
 touch /etc/dovecot/users
 chown root:dovecot /etc/dovecot/users
 chmod 0640 /etc/dovecot/users
+
+# The platform's mailboxes. "generate" becomes a password of this server's own.
+# Addresses already on this server are kept as they are, with any changes made here.
+users=/etc/ripple/mail-users.list
+[[ -f "$users" ]] || install -m 0600 /dev/null "$users"
+while IFS='|' read -r email pass name || [[ -n "$email" ]]; do
+  email="$(trim "$email")"
+  if [[ -z "$email" || "$email" == \#* ]]; then continue; fi
+  if awk -F'|' -v e="$email" '{gsub(/ /, "", $1)} $1 == e {f=1} END {exit !f}' "$users"; then continue; fi
+  pass="$(trim "$pass")"
+  if [[ "$pass" == generate ]]; then pass="$(new_password)"; fi
+  printf '%s|%s|%s\n' "$email" "$pass" "$name" >> "$users"
+done < "$RIPPLE_CONFIG_DIR/mail-users.list"
+while IFS='|' read -r email pass _; do
+  if [[ -n "$email" && "$email" != \#* ]]; then credential "Mailbox $email" "$pass"; fi
+done < "$users"
 
 /usr/local/sbin/ripple-mail-sync
 
