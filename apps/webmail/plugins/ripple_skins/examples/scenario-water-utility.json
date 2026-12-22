@@ -1,0 +1,13 @@
+{
+    "default": "outlook",
+    "lock": true,
+    "users": {
+        "ciso@harbourwater.rpl": "outlook",
+        "soc.lead@harbourwater.rpl": "elastic"
+    },
+    "rules": [
+        { "pattern": "*@harbourwater.rpl", "skin": "outlook" },
+        { "pattern": "*@pumpvendor.example", "skin": "gmail" },
+        { "pattern": "/^(press|media)\\./", "skin": "gmail" }
+    ]
+}

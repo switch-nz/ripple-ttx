@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# ripple-wp-site <domain> [title]
+# Creates an offline WordPress site at /var/www/html/<domain> with its own DB
+# and nginx server block. Works without internet (uses the cached core tarball).
+# A static index.html dropped into the site root takes precedence over WordPress
+# (used for defacement / outage injects).
+set -euo pipefail
+
+domain="${1:?usage: ripple-wp-site <domain> [title]}"
+title="${2:-$domain}"
+
+# shellcheck disable=SC1091
+source /etc/ripple/ripple.env
+WP_ADMIN_PASSWORD="${WP_ADMIN_PASSWORD:-}"
+if [[ -z "$WP_ADMIN_PASSWORD" ]]; then
+  read -rsp "WordPress admin password for ${domain}: " WP_ADMIN_PASSWORD; echo
+fi
+
+root="/var/www/html/${domain}"
+tarball=/opt/ripple/cache/wordpress-latest.tar.gz
+export WP_CLI_CACHE_DIR=/tmp/wp-cli-cache
+
+if [[ -e "$root/wp-config.php" ]]; then
+  echo "    ${domain}: already exists, skipping"
+  exit 0
+fi
+
+echo "    ${domain}: creating"
+db="wp_$(echo "$domain" | tr '.-' '__' | cut -c1-60)"
+dbuser="$(echo "$db" | cut -c1-32)"
+dbpass="$(openssl rand -hex 16)"
+
+mariadb <<SQL
+CREATE DATABASE IF NOT EXISTS \`${db}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS '${dbuser}'@'localhost' IDENTIFIED BY '${dbpass}';
+ALTER USER '${dbuser}'@'localhost' IDENTIFIED BY '${dbpass}';
+GRANT ALL PRIVILEGES ON \`${db}\`.* TO '${dbuser}'@'localhost';
+FLUSH PRIVILEGES;
+SQL
+
+install -d -o www-data -g www-data "$root"
+tar -xzf "$tarball" -C "$root" --strip-components=1
+chown -R www-data:www-data "$root"
+
+wpc() { runuser -u www-data -- wp --path="$root" "$@"; }
+
+wpc config create --dbname="$db" --dbuser="$dbuser" --dbpass="$dbpass" \
+  --dbhost=localhost --skip-check --quiet
+# Offline hardening: no update checks or outbound HTTP
+wpc config set AUTOMATIC_UPDATER_DISABLED true --raw --quiet
+wpc config set WP_AUTO_UPDATE_CORE false --raw --quiet
+wpc config set WP_HTTP_BLOCK_EXTERNAL true --raw --quiet
+wpc config set DISALLOW_FILE_EDIT false --raw --quiet
+
+wpc core install --url="http://${domain}" --title="$title" \
+  --admin_user="$WP_ADMIN_USER" --admin_password="$WP_ADMIN_PASSWORD" \
+  --admin_email="$WP_ADMIN_EMAIL" --skip-email --quiet
+wpc rewrite structure '/%postname%/' --quiet
+
+cat > "/etc/nginx/sites-available/${domain}" <<EOF
+server {
+    include snippets/ripple-listen.conf;
+    server_name ${domain} www.${domain};
+    root ${root};
+
+    # index.html first: drop one in to deface / take the site "down"
+    index index.html index.php;
+
+    location / {
+        try_files \$uri \$uri/ /index.php?\$args;
+    }
+
+    location ~* /(?:uploads|files)/.*\.php\$ { deny all; }
+
+    include snippets/ripple-php.conf;
+}
+EOF
+ln -sf "/etc/nginx/sites-available/${domain}" "/etc/nginx/sites-enabled/${domain}"
+nginx -t -q && systemctl reload nginx
+
+echo "WordPress ${domain}: db=${db} dbuser=${dbuser} dbpass=${dbpass}" \
+  >> /root/ripple/credentials.txt
+echo "    ${domain}: done"

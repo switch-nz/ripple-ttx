@@ -1,0 +1,121 @@
+# RIPPLE — offline installer images
+
+Every platform runs **Ubuntu Server 26.04 LTS**, so packages, versions and
+config are identical on a PC, an ARM box, a Raspberry Pi and the Packer VM.
+The images reimage a machine into a working RIPPLE server **with no network
+at all**. Everything is on the image: every package, WordPress, WP-CLI,
+Roundcube, CyberChef, and CTFd's Docker images. What the server runs is
+described in [`../docs/BUILD-GUIDE.md`](../docs/BUILD-GUIDE.md).
+
+| File | Target | How it installs |
+|---|---|---|
+| `ripple-<ver>-amd64.iso` | x86-64 PCs and servers (BIOS or UEFI) | Write to USB, boot, choose **Install RIPPLE**. Ubuntu's installer runs unattended and wipes the **largest internal disk** (never the USB stick). On first boot RIPPLE provisions itself (5–15 min, progress on screen). |
+| `ripple-<ver>-arm64.iso` | ARM64 UEFI machines and VMs (UTM / Parallels / VMware Fusion on Apple Silicon, Ampere, etc.) | Same as above |
+| `ripple-<ver>-pi-arm64.img.xz` | Raspberry Pi 4B / 5 / CM4 / 400 | Flash to SD with Raspberry Pi Imager (*Use custom*) or Etcher. **Don't** use Imager's OS customisation; the image already sets the user, hostname and SSH. On first boot it resizes, applies its cloud-init settings, then provisions. |
+
+Raspberry Pis don't boot ISOs, so the Pi gets Ubuntu's preinstalled server
+image instead. Turing Pi / SOQuartz (RK3566) modules aren't covered by
+Ubuntu's Pi image and would need their own target.
+
+## Get the images
+
+- **Easiest:** download them from the repo's **Releases** page. CI rebuilds them
+  on every platform change. The ISOs are split into parts because GitHub caps file
+  size; the release notes give the one-line join command.
+- **Build locally:** this needs only Docker. It works on Linux, macOS (Docker
+  Desktop) and Windows (WSL2).
+
+```bash
+bash platform-build/load-apps.sh   # copy in the apps first
+cp platform-build/images/defaults.env platform-build/images/ripple.env   # optional: edit passwords (git-ignored)
+platform-build/images/build.sh              # all three
+platform-build/images/build.sh iso-amd64    # or one at a time: iso-amd64 | iso-arm64 | pi
+```
+
+Output goes to `build/ripple/` with `SHA256SUMS`. The first build downloads
+roughly 8 GB (three Ubuntu images, packages, and CTFd's Docker images for each architecture). Later builds reuse what's
+cached. Set `RIPPLE_REFRESH_DEBS=1` to pull fresh security updates without any
+other change.
+
+CTFd's Docker images are pulled and saved for each architecture on the
+build host. Set `RIPPLE_ENABLE_CTFD=0` to leave them out; that saves about
+1 GB per image.
+
+ARM64 packages are downloaded inside an ARM64 container. On an x86 host,
+`build.sh` enables QEMU emulation automatically (the reverse applies on Apple
+Silicon).
+
+## How it works
+
+1. **Base images** (`fetch-base.sh`): the official Ubuntu live-server ISOs and
+   the Pi image are downloaded and checked against Ubuntu's `SHA256SUMS`. Each
+   one's published package manifest is saved.
+2. **Offline repo** (`fetch-debs.sh`): a local apt repository holds two things:
+   - everything in `provision/config/packages.list`, plus dependencies;
+   - the **current version of every package in the base image**, except
+     kernels, firmware and bootloaders.
+
+   The target can then install RIPPLE *and* apply the security updates
+   published since the image was released, all offline, with no version clashes.
+3. **ISO** (`build-iso.sh`): the RIPPLE payload is added under `/ripple`, along
+   with an Ubuntu autoinstall config (`/ripple/nocloud/user-data`). A GRUB
+   entry is added and the boot timeout is turned off, so the machine waits
+   for a keypress before it can erase anything. Boot records are copied
+   unchanged.
+4. **Pi** (`build-pi.sh`): the payload is copied into the image's root
+   partition. Its cloud-init `user-data` (user, hostname, SSH) is replaced.
+5. **First boot** (`ripple-firstboot.service`): waits for cloud-init, then:
+   - updates the base and installs RIPPLE from `/opt/ripple-installer/repo`;
+   - runs the same `provision/scripts/` as every other build;
+   - disables itself.
+
+   The console shows **RIPPLE is ready** with the IP address. The log is
+   `/var/log/ripple-firstboot.log`.
+
+**Networking:** DHCP on any wired NIC. On the ISO installs it's set by the
+autoinstall config; on the Pi, by Ubuntu's default `network-config`. For a fixed
+address, run `sudo ripple-net static 10.10.0.1/24`. DNS for `*.rpl` follows the
+address automatically.
+
+**If provisioning fails:** read the log, fix the problem, then run
+`sudo rm -f /var/lib/ripple/.provisioned && sudo systemctl restart ripple-firstboot`.
+
+## Writing the ISO to USB
+
+- **Windows / macOS:** balenaEtcher or Rufus (choose *DD mode* in Rufus).
+- **Linux:** `sudo dd if=ripple-<ver>-amd64.iso of=/dev/sdX bs=4M status=progress conv=fsync`
+
+## Credentials
+
+The defaults are in `defaults.env`. Override them with `ripple.env` locally, or
+with repository secrets in CI.
+
+The WordPress password is stored in the image (`/ripple/build.env`), so anyone
+who has the image file can read it. These are exercise credentials. If the
+repo or its Releases are public, assume they are public too.
+
+## Bumping versions
+
+Edit `defaults.env`:
+
+- **Ubuntu point release:** change `UBUNTU_VERSION` and both base URLs. Ubuntu
+  removes old point releases from its download servers, so a stale pin fails
+  with a clear "not listed in SHA256SUMS" error.
+- **Roundcube:** change `ROUNDCUBE_VERSION`.
+
+Also change the Packer equivalents in `../packer/ripple.pkr.hcl`.
+
+## Files
+
+```
+build.sh                  host entry point (Docker)
+defaults.env              versions, URLs, default accounts
+lib/Dockerfile.builder    build tools container (ubuntu:26.04)
+lib/fetch-payload.sh      WP-CLI, WordPress, Roundcube
+lib/fetch-base.sh         Ubuntu ISO / Pi image + manifest, checksum-verified
+lib/fetch-debs.sh         offline apt repo (runs as the target architecture)
+lib/stage.sh              assembles /ripple: payload, autoinstall, Pi user-data
+lib/build-iso.sh          remasters the Ubuntu live-server ISO
+lib/build-pi.sh           Ubuntu preinstalled Pi image + payload
+lib/target/               runs on the target: autoinstall, Pi user-data, firstboot
+```

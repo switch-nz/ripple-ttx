@@ -1,0 +1,40 @@
+{
+  "name": "AquaFlow Water",
+  "note": "FICTIONAL example. Copy to social-seed.json and edit.",
+  "tagline": "Safe water for every household",
+  "colours": {
+    "AFW": "#1668a8"
+  },
+  "accounts": [
+    {
+      "username": "aquaflow.comms",
+      "email": "comms@aquaflow-water.rpl",
+      "display_name": "AquaFlow Water Services",
+      "org": "AFW",
+      "verified": "yes",
+      "created": "2024-01-15"
+    }
+  ],
+  "profiles": [
+    {
+      "username": "aquaflow.comms",
+      "page_slug": "aquaflow-water",
+      "display_name": "AquaFlow Water Services",
+      "about": "Official account of AquaFlow Water Services. Monitored during office hours.",
+      "website": "http://aquaflow-water.rpl/",
+      "location": "Harbour City",
+      "followers": 4200,
+      "category": "Utilities"
+    }
+  ],
+  "posts": [
+    {
+      "username": "aquaflow.comms",
+      "posted_at": "2026-06-15 09:30:00",
+      "body": "Planned maintenance on Hill Street this Thursday, 9am to 2pm. Some homes may notice low pressure.",
+      "likes": 24,
+      "shares": 6,
+      "comments": 3
+    }
+  ]
+}

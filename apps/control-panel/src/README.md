@@ -1,0 +1,156 @@
+# RIPPLE Control Panel v2
+
+Facilitator console for the RIPPLE offline TTX platform. One Python file, one HTML file, no dependencies, no internet. Runs on Raspberry Pi (ARM) and x86 with Python 3.8+.
+
+## What it does
+
+| Tab | For the facilitator |
+|---|---|
+| **Run** | Big exercise clock (start / pause / resume / end, ±1/5 min nudges), next-inject countdown, full inject timeline with *Send now*, *Hold*, *Skip*, *Re-send*, preview with facilitator notes, and ad-hoc emails from any persona. Auto-send can be switched off so every inject waits for you. |
+| **Participants** | Add people one at a time or paste a list; usernames and passwords fill themselves in. *Save & apply* rewrites the Dovecot passwd-file and Postfix vmailbox map, then runs postmap/reload. Prints credential slips. |
+| **Exercises** | Lists every exercise pack, flags missing files or bad JSON, selects the exercise to run, shows the facilitator briefing. |
+| **Websites** | Simulate a defacement or an outage on the platform's hosted sites by swapping in an `index.html`, with one-click restore. See below. |
+| **Reset** | Soft reset with a checklist: rewind run, empty mailboxes (`doveadm expunge`), clear shares, restore websites, empty extra state paths, run restart commands. Type `RESET` to confirm. |
+| **Settings** | Every path and command, service status, facilitator password. |
+| **Log** | Everything that happened, with wall-clock and exercise time. |
+
+## Try it safely first
+
+```bash
+python3 ripple_panel.py --dry-run
+# open http://localhost:8088, set a facilitator password, pick "Murky Waters"
+```
+
+Dry-run runs no commands, writes emails as `.eml` files to `./outbox/`, and redirects every system path (Dovecot, Postfix, shares, reset paths) into `./sandbox/`. Inspect those folders to see exactly what live mode would do.
+
+## Install on a server that isn't RIPPLE
+
+RIPPLE's installer sets the panel up for you. These steps are for running it by itself.
+
+```bash
+sudo mkdir -p /opt/ripple-panel && sudo cp -r . /opt/ripple-panel
+cd /opt/ripple-panel
+sudo python3 ripple_panel.py --set-password      # or set it on first visit
+sudo cp ripple-panel.service /etc/systemd/system/
+sudo systemctl enable --now ripple-panel
+```
+
+It runs as root because it writes `/etc/dovecot/users` and `/etc/postfix/vmailbox` and calls `postmap`, `systemctl` and `doveadm`. Bind it to your facilitator interface with `listen_host` if participants share the network.
+
+### Mail server expectations
+
+* **Dovecot** `passdb { driver = passwd-file; args = /etc/dovecot/users }`. Hashes are `{SSHA512}`. Default line is `{email}:{hash}` (suits a static userdb); change *Dovecot line template* if your userdb reads uid/gid/home from the same file, e.g. `{email}:{hash}:5000:5000::/var/mail/vhosts/{domain}/{local}::`.
+* **Postfix** `virtual_mailbox_maps = hash:/etc/postfix/vmailbox`.
+* The panel **owns** both files. It keeps their existing owner and permissions when it rewrites them. Back up the originals before the first save.
+* **Persona replies (optional).** Set *White cell mailbox* and *Postfix virtual alias map* (e.g. `/etc/postfix/virtual`, wired up as `virtual_alias_maps`), and add `postmap /etc/postfix/virtual` to *Commands after saving accounts*. Persona addresses on the mail domain then deliver to the white cell. Personas on outside domains (`*.example`) will bounce replies, which is realistic for media and vendors.
+
+### File shares
+
+Dropped files land in `share_path_template` (default `/srv/ripple/shares/{role}`). Point your Samba shares at those folders. Use `{role_slug}` instead of `{role}` if you want folder names without spaces or `&`. Files are chmod 664; set *Owner for dropped files* if Samba needs a specific owner.
+
+## Website incident simulation
+
+The platform's hosted sites all run WordPress, which serves `index.php`. Apache's default `DirectoryIndex` serves `index.html` **ahead** of `index.php`, so dropping an `index.html` into a site's document root overrides the live site without touching WordPress — and deleting it hands control straight back. That's the whole mechanism; it's instant and fully reversible.
+
+### Finding the sites: auto-discovery + protection
+
+Set **Auto-discover sites under** (`vhosts_root`, default `/var/www/html` — the folder that holds one directory per site) and the panel scans it on every refresh. Only folders whose name looks like a host — `<name>.<tld>`, i.e. containing a dot (`viruspartial.rpl`, `ctf.rpl`, …) — are treated as sites, so stray non-site folders (`cgi-bin`, backups, `lost+found`, a default `html`) are skipped. Tune this with `vhosts_match` (the folder-name regex) and `vhosts_ignore` (exact names to drop even if they match). For each site it:
+
+- picks the document root — the folder itself, or an auto-detected `httpdocs` / `public_html` / `public` sub-folder (override with `vhosts_docroot_subdir`);
+- finds the matching nginx vhost by scanning `nginx_sites_available` for a config whose **filename, `server_name`, or `root` directive** matches the site (the `root` match catches generically-named configs like `000-default`), so the **503 (nginx)** action lights up automatically. You can point `nginx_sites_available` at either `sites-available` or `sites-enabled` — symlinks are followed, and the sibling directory is scanned too. When a config is reached via a `sites-enabled` symlink, the 503 edits the real file in `sites-available` and keeps its backup there, so nothing extra ever ends up in `sites-enabled`;
+- builds the URL as `http://<host>`.
+
+Discovered sites are tagged *discovered* on the Websites tab. You don't have to hand-list anything — but you still can (see "Extra / override sites" below) when discovery can't infer the URL or config, or to add a site that lives elsewhere.
+
+**If discovery shows nothing**, the Websites tab prints a diagnostic panel: the exact folder it scanned, whether it could read it, how many sub-folders it saw, how many it kept as sites, and which it skipped and why (ignored, or didn't match the name rule). That tells you at a glance whether the path is wrong, unreadable, or your folders simply aren't matching the `<domain>.<tld>` rule.
+
+**Protected sites (exclude from impact).** List hosts or globs in **Protected sites** (`websites_protected`) — e.g. `ctf.rpl`, `*.scoring.rpl` — and they can **never** be defaced, taken offline, or 503'd, by a manual click *or* a scheduled inject. On the Websites tab they show 🔒 Protected with the controls removed; the API refuses them too. The panel's own vhost (`nginx_panel_vhost`, default `ripple.rpl`) is always protected on top of that list. This is how you keep the CTF scoreboard, auth portals, and the panel itself out of the blast radius while the rest of the sites are fair game.
+
+### Adding or overriding sites manually
+
+Discovery is additive — to add a site by hand, or override a discovered one (same host) with an explicit URL or config, use **Extra / override sites** (`websites`), one per line:
+
+```
+Label | http://host | /var/www/site | /etc/nginx/sites-available/site
+public-web | http://water.ripple.rpl | /var/www/public | /etc/nginx/sites-available/public
+Staff Portal | http://portal.ripple.rpl | /var/www/portal
+```
+
+Field 3 is the document root. Field 4 (optional) is the site's nginx vhost config — only needed for the nginx 503 action below. A manual line with the same name as a discovered site overrides it. Then on the **Websites** tab each site has:
+
+- **Deface** — drops the scenario page you pick from the dropdown.
+- **Offline (page)** — drops the built-in `outage.html`. The site returns HTTP 200 with a 503-styled page — a content-layer outage, no config touched.
+- **503 (nginx)** — swaps the site's vhost for one that returns a real **HTTP 503** at the server level (see below). Only shown when field 4 is set.
+- **Restore** — reverts both layers: removes the page (restoring any original `index.html` from `<root>/.ripple-web-backup/`) and puts the original nginx config back.
+
+Scenario pages live in `web_pages/` (set by `web_pages_dir`). Two ship built-in: `defacement.html` and `outage.html`. Drop any other `*.html` in there and it appears in the dropdown — its `<title>` is the label. All pages carry a visible "TTX simulation / training only" footer.
+
+### nginx 503 (server-level outage)
+
+This is the realistic "the site is down" that the `index.html` page swap can't give you — participants get a true 503 status code, which is what their monitoring/curl will show. It's scoped to one site, so other sites and webmail keep serving.
+
+How it works: the panel backs up the site's vhost to `<conf>.ripple-orig`, writes a minimal `server { … return 503; }` block (reusing the original `server_name`/`listen`, dropping a styled 503 body from `outage.html`), runs **`nginx -t`**, and only reloads if the test passes. **If the test fails it rolls straight back — a broken config is never reloaded.** Restore puts the original vhost back, tests, and reloads again.
+
+**About `.htaccess`:** on nginx + php-fpm `.htaccess` is ignored (it's an Apache mechanism), so editing it wouldn't change what participants see. The two mechanisms above are the nginx-native equivalents: `index.html` for the content layer, the vhost swap for the server layer.
+
+### The panel is proxied too (ripple.rpl)
+
+The panel is a standalone Python server on its own port, so no nginx action can stop the **process**. But if you reach it at `ripple.rpl` through nginx, protect your way in:
+
+- The panel **refuses to apply a 503 to its own vhost** — set `nginx_panel_vhost` (default `ripple.rpl`) and any site matching that host or config filename is blocked, in the UI and on the API.
+- `nginx -t` gates every reload, so a scoped per-site 503 never breaks the panel's proxy block.
+- **Keep the out-of-band route handy:** `http://<box-ip>:<port>` (default 8088) reaches the Python server directly, bypassing nginx entirely. Bookmark it — it's your lifeline if nginx ever misbehaves.
+
+**Permissions.** The panel writes files as the user it runs as (root), page chmod 644. If php-fpm/nginx needs the dropped page owned by the web user, set **Owner for the dropped page** to e.g. `www-data:www-data`. The `.ripple-web-backup` folder and `*.ripple-orig` files are created next to the originals, and removed again on restore.
+
+**Firing from an exercise.** Add a `web` action to any inject so a website change lands on the timeline like any other inject:
+
+```json
+{
+  "id": "W01", "title": "Public website defaced", "at_min": 55,
+  "web": [{ "site": "public-web", "action": "deface", "page": "files/deface_hacktivist.html" }],
+  "notes": "Site id must match a site configured on the Websites tab."
+}
+```
+
+`action` is `deface`, `outage`, `nginx503` or `restore`. `page` (deface/outage only) is a file inside the pack, as with `drop`; omit it to use the built-in default. `site` is the site's id — the slug of its label (`public-web` → `public-web`, `Staff Portal` → `staff_portal`), shown on the Websites tab. The sample "Murky Waters" pack includes W01 (defacement) and W02 (nginx 503) as manual injects; they use the platform's `aquaflow-water.rpl` site.
+
+## Writing an exercise pack
+
+```
+exercises/
+  my-exercise/
+    exercise.json
+    files/           # attachments and artefacts to drop
+```
+
+```json
+{
+  "title": "...", "sector": "Ports", "duration_min": 90, "summary": "...",
+  "briefing": "Facilitator-only notes shown on the Exercises tab",
+  "roles": ["Exec", "IT Security", "OT Engineering", "Comms"],
+  "personas": { "soc": { "name": "Managed SOC", "email": "soc@{domain}" } },
+  "injects": [
+    {
+      "id": "I01", "title": "Short name for the timeline", "at_min": 10,
+      "from": "soc", "to_roles": ["IT Security"], "to": ["extra@{domain}"],
+      "subject": "...", "body": "Plain text. {clock} {time} {date} {domain} {exercise} are filled in.",
+      "priority": "high",
+      "attachments": ["files/evidence.log"],
+      "drop": ["files/evidence.log", { "file": "files/note.txt", "as": "README.txt" }],
+      "drop_roles": ["IT Security"],
+      "notes": "Facilitator notes, never sent",
+      "hold": false
+    }
+  ]
+}
+```
+
+* `at_min: null` makes an inject manual-only.
+* `to_roles: ["all"]` sends to everyone. File drops for `all` go to every role in `roles`.
+* An inject with a subject/body is an email; with `drop` it also drops files; with a `web` action it changes a website (see above); with none of these it is a facilitator-delivered prompt (*Mark delivered*). An inject can combine channels — e.g. email the SOC *and* deface the public site at the same moment.
+* Click **Reload from disk** on the Exercises tab after editing a pack.
+
+## Files the panel creates
+
+`config.json` (settings and password hash, mode 600), `state.json` (participants, run state, website state, log), `web_pages/` (scenario pages), and in dry-run `outbox/` and `sandbox/` (where all system paths — mail files, shares, website roots — are redirected so nothing real is touched). Participant passwords are stored in `state.json` so slips can be reprinted — treat the box accordingly.

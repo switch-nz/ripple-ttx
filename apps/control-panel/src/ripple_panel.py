@@ -1,0 +1,1605 @@
+#!/usr/bin/env python3
+"""
+RIPPLE Control Panel  v2
+Facilitator console for the RIPPLE offline TTX platform.
+
+  * Python 3.8+ standard library only - no pip, no CDN, no internet.
+  * Runs on Raspberry Pi (ARM) and x86.
+  * Manages Postfix + Dovecot (passwd-file) accounts, exercise selection,
+    scheduled/manual injects (email + file-share drops) and soft reset.
+
+Usage
+  sudo python3 ripple_panel.py                 # live, uses ./config.json
+  python3 ripple_panel.py --dry-run            # safe test mode (nothing touches the system)
+  python3 ripple_panel.py --set-password       # set facilitator password from the terminal
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import fnmatch
+import getpass
+import hashlib
+import hmac
+import json
+import mimetypes
+import os
+import re
+import secrets
+import shlex
+import shutil
+import smtplib
+import subprocess
+import sys
+import threading
+import time
+from email.message import EmailMessage
+from email.utils import formataddr, formatdate, make_msgid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlparse
+
+VERSION = "2.1"
+BASE = Path(__file__).resolve().parent
+
+DEFAULT_CONFIG = {
+    # General
+    "platform_name": "RIPPLE",
+    "webmail_url": "http://mail.rpl",
+    "listen_host": "0.0.0.0",
+    "listen_port": 8088,
+    "dry_run": False,
+    # Mail
+    "mail_domain": "ripple.rpl",
+    "accounts_list_file": "",             # set: write email|password|name here and let after_account_change build the mail files
+    "smtp_host": "127.0.0.1",
+    "smtp_port": 25,
+    "white_cell_address": "",
+    "dovecot_passwd_file": "/etc/dovecot/users",
+    "dovecot_line_template": "{email}:{hash}",
+    "postfix_vmailbox_file": "/etc/postfix/vmailbox",
+    "postfix_vmailbox_template": "{email} {domain}/{local}/",
+    "postfix_virtual_file": "",
+    "after_account_change": [
+        "postmap /etc/postfix/vmailbox",
+        "systemctl reload postfix",
+        "systemctl reload dovecot",
+    ],
+    "mail_wipe_commands": ["doveadm expunge -u {email} mailbox * all"],
+    # File shares
+    "shares_root": "/srv/ripple/shares",
+    "share_path_template": "{shares_root}/{role}",
+    "share_owner": "",
+    "reset_shares_mode": "contents",
+    # Websites (incident simulation: swap the WordPress root index.html)
+    "websites": [],                       # one per line:  Label | http://host | /var/www/site | /etc/nginx/sites-available/site
+    "web_pages_dir": "web_pages",         # reusable scenario pages the facilitator can pick
+    "web_index_name": "index.html",       # nginx/Apache serve this ahead of index.php
+    "web_owner": "",                      # optional user:group for the dropped page, e.g. www-data:www-data
+    # nginx server-level faults (optional 4th field above = the site's vhost config file)
+    "nginx_test_cmd": "nginx -t",         # must pass before any reload - a broken config is never applied
+    "nginx_reload_cmd": "nginx -s reload",# graceful reload; the panel process is unaffected either way
+    "nginx_panel_vhost": "ripple.rpl",  # the panel's own proxied host - faults are refused against it
+    # Auto-discovery + protection
+    "vhosts_root": "/var/www/html",       # scanned to auto-discover participant sites, one folder each (blank = off)
+    "vhosts_match": "",                   # folder name must match this regex to count as a site; blank = built-in <domain>.<tld>
+    "vhosts_ignore": ["html", "cgi-bin"], # folder names never treated as sites even if they match
+    "vhosts_docroot_subdir": "",          # per-site docroot subdir, e.g. httpdocs; blank = auto-detect, else the dir itself
+    "nginx_sites_available": "/etc/nginx/sites-available",  # scanned to match each vhost to its config file
+    "websites_protected": [],             # hosts or globs injects must NEVER touch, e.g. ctf.rpl, *.scoring.rpl
+    # Reset
+    "reset_extra_paths": [],
+    "reset_commands": [],
+    # System
+    "services": ["postfix", "dovecot", "nginx"],
+    "service_status_command": "systemctl is-active {service}",
+    "exercises_dir": "exercises",
+    "state_file": "state.json",
+    "outbox_dir": "outbox",
+    "admin_password_hash": "",
+}
+EDITABLE = [k for k in DEFAULT_CONFIG if k != "admin_password_hash"]
+
+EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
+DEFAULT_VHOST_MATCH = r"^[a-z0-9_-]+(\.[a-z0-9_-]+)+$"  # a <name>.<tld>-style folder, at least one dot
+PW_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
+SESSION_TTL = 12 * 3600
+
+
+# --------------------------------------------------------------------------- helpers
+def now() -> float:
+    return time.time()
+
+
+def slug(s: str) -> str:
+    return re.sub(r"[^A-Za-z0-9._-]+", "_", str(s)).strip("_") or "x"
+
+
+def gen_password() -> str:
+    return "-".join("".join(secrets.choice(PW_ALPHABET) for _ in range(4)) for _ in range(3))
+
+
+def ssha512(pw: str) -> str:
+    """Dovecot {SSHA512} scheme: base64(sha512(pw + salt) + salt)."""
+    salt = os.urandom(8)
+    digest = hashlib.sha512(pw.encode("utf-8") + salt).digest()
+    return "{SSHA512}" + base64.b64encode(digest + salt).decode("ascii")
+
+
+def admin_hash(pw: str) -> str:
+    salt, it = secrets.token_hex(16), 200_000
+    h = hashlib.pbkdf2_hmac("sha256", pw.encode(), salt.encode(), it).hex()
+    return f"pbkdf2_sha256${it}${salt}${h}"
+
+
+def admin_verify(pw: str, stored: str) -> bool:
+    try:
+        _, it, salt, h = stored.split("$")
+        calc = hashlib.pbkdf2_hmac("sha256", pw.encode(), salt.encode(), int(it)).hex()
+        return hmac.compare_digest(calc, h)
+    except Exception:
+        return False
+
+
+def atomic_write(path: Path, data: str, default_mode: int = 0o644) -> None:
+    """Write via temp file + rename, preserving mode/owner of an existing file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(data)
+        f.flush()
+        os.fsync(f.fileno())
+    if path.exists():
+        st = path.stat()
+        os.chmod(tmp, st.st_mode & 0o7777)
+        if hasattr(os, "chown") and os.geteuid() == 0:
+            try:
+                os.chown(tmp, st.st_uid, st.st_gid)
+            except OSError:
+                pass
+    else:
+        os.chmod(tmp, default_mode)
+    os.replace(tmp, path)
+
+
+def fmt_tokens(cmd: str, **kw) -> list:
+    out = []
+    for t in shlex.split(cmd):
+        try:
+            out.append(t.format(**kw))
+        except (KeyError, IndexError, ValueError):
+            out.append(t)
+    return out
+
+
+def safe_fill(text: str, values: dict) -> str:
+    """Replace {known} placeholders only, leaving any other braces untouched."""
+    for k, v in values.items():
+        text = text.replace("{" + k + "}", str(v))
+    return text
+
+
+# --------------------------------------------------------------------------- core
+class Panel:
+    def __init__(self, config_path: Path, cli_dry: bool):
+        self.lock = threading.RLock()
+        self.config_path = config_path
+        self.cli_dry = cli_dry
+        self.cfg = dict(DEFAULT_CONFIG)
+        if config_path.exists():
+            self.cfg.update(json.loads(config_path.read_text(encoding="utf-8")))
+        else:
+            self.save_config()
+        self.sessions: dict = {}
+        self.services: dict = {}
+        self.exercises: dict = {}
+        self.state = self._load_state()
+        self.load_exercises()
+
+    # ---- config / state
+    @property
+    def dry(self) -> bool:
+        return self.cli_dry or bool(self.cfg.get("dry_run"))
+
+    def save_config(self) -> None:
+        atomic_write(self.config_path, json.dumps(self.cfg, indent=2), 0o600)
+
+    def _fresh_state(self) -> dict:
+        return {
+            "participants": [],
+            "active_exercise": None,
+            "clock": {"status": "ready", "started_at": 0, "elapsed_before": 0},
+            "auto_fire": True,
+            "injects": {},
+            "adhoc": [],
+            "dropped_files": [],
+            "site_state": {},
+            "log": [],
+        }
+
+    def _load_state(self) -> dict:
+        st = self._fresh_state()
+        p = self.local_path(self.cfg["state_file"])
+        if p.exists():
+            try:
+                st.update(json.loads(p.read_text(encoding="utf-8")))
+            except Exception as e:  # corrupt state should never stop the panel starting
+                print(f"! state file unreadable ({e}); starting fresh", file=sys.stderr)
+        # a crash mid-send leaves 'sending' behind; surface it as failed
+        for v in st["injects"].values():
+            if v.get("status") == "sending":
+                v["status"], v["detail"] = "failed", "Interrupted (panel restarted while sending)"
+        return st
+
+    def save_state(self) -> None:
+        with self.lock:
+            atomic_write(self.local_path(self.cfg["state_file"]), json.dumps(self.state, indent=1), 0o600)
+
+    def log(self, level: str, msg: str) -> None:
+        with self.lock:
+            self.state["log"].append({"t": now(), "el": self.elapsed(), "level": level, "msg": msg})
+            self.state["log"] = self.state["log"][-1000:]
+        print(f"[{time.strftime('%H:%M:%S')}] {level.upper():5} {msg}", flush=True)
+
+    # ---- paths & commands
+    def local_path(self, p) -> Path:
+        p = Path(p)
+        return p if p.is_absolute() else BASE / p
+
+    def sys_path(self, p) -> Path:
+        """System paths are redirected into ./sandbox in dry-run mode."""
+        p = self.local_path(p)
+        if self.dry:
+            return BASE / "sandbox" / str(p).lstrip("/\\")
+        return p
+
+    def run(self, cmd: str, **kw):
+        argv = fmt_tokens(cmd, **kw)
+        shown = " ".join(shlex.quote(a) for a in argv)
+        if self.dry:
+            return True, f"[dry-run] {shown}"
+        try:
+            r = subprocess.run(argv, capture_output=True, text=True, timeout=120)
+            out = (r.stdout + r.stderr).strip()
+            return r.returncode == 0, f"{shown} -> exit {r.returncode}" + (f": {out[:300]}" if out else "")
+        except FileNotFoundError:
+            return False, f"{shown} -> command not found"
+        except subprocess.TimeoutExpired:
+            return False, f"{shown} -> timed out"
+
+    # ---- services
+    def refresh_services(self) -> None:
+        res = {}
+        for svc in self.cfg.get("services", []):
+            if self.dry:
+                res[svc] = "dry-run"
+                continue
+            argv = fmt_tokens(self.cfg["service_status_command"], service=svc)
+            try:
+                r = subprocess.run(argv, capture_output=True, text=True, timeout=5)
+                res[svc] = (r.stdout.strip() or r.stderr.strip() or f"exit {r.returncode}").splitlines()[0]
+            except Exception as e:
+                res[svc] = f"unknown ({type(e).__name__})"
+        self.services = res
+
+    # ---- exercises
+    def load_exercises(self) -> None:
+        exdir = self.local_path(self.cfg["exercises_dir"])
+        exdir.mkdir(parents=True, exist_ok=True)
+        found = {}
+        for d in sorted(exdir.iterdir()):
+            f = d / "exercise.json"
+            if d.is_dir() and f.exists():
+                ex = self._parse_exercise(d, f)
+                found[ex["id"]] = ex
+        with self.lock:
+            self.exercises = found
+
+    def _parse_exercise(self, d: Path, f: Path) -> dict:
+        errors, warnings = [], []
+        try:
+            raw = json.loads(f.read_text(encoding="utf-8"))
+        except Exception as e:
+            raw = {}
+            errors.append(f"exercise.json could not be parsed: {e}")
+        ex = {
+            "id": d.name,
+            "path": str(d),
+            "title": raw.get("title") or d.name,
+            "sector": raw.get("sector", ""),
+            "duration_min": raw.get("duration_min") or 0,
+            "summary": raw.get("summary", ""),
+            "briefing": raw.get("briefing", ""),
+            "roles": [str(r) for r in raw.get("roles", [])],
+            "personas": raw.get("personas", {}) or {},
+            "injects": [],
+            "errors": errors,
+            "warnings": warnings,
+        }
+        seen = set()
+        for i, r in enumerate(raw.get("injects", [])):
+            inj = self._norm_inject(r, i)
+            if inj["id"] in seen:
+                errors.append(f"Duplicate inject id {inj['id']}")
+            seen.add(inj["id"])
+            if inj["from"] and inj["from"] not in ex["personas"] and "@" not in inj["from"]:
+                warnings.append(f"{inj['id']}: unknown persona '{inj['from']}'")
+            for rel in inj["attachments"] + [x["file"] for x in inj["drop"]]:
+                if not self.ex_file(ex, rel):
+                    warnings.append(f"{inj['id']}: file not found '{rel}'")
+            for w in inj["web"]:
+                if not w["site"]:
+                    warnings.append(f"{inj['id']}: web inject has no site id")
+                if w["action"] not in ("deface", "outage", "restore", "nginx503"):
+                    warnings.append(f"{inj['id']}: unknown web action '{w['action']}'")
+                if w["page"] and not self.ex_file(ex, w["page"]):
+                    warnings.append(f"{inj['id']}: web page not found '{w['page']}'")
+            ex["injects"].append(inj)
+        ex["injects"].sort(key=lambda x: (x["at_min"] is None, x["at_min"] or 0))
+        return ex
+
+    @staticmethod
+    def _norm_inject(r: dict, i: int) -> dict:
+        def as_list(v):
+            if v is None:
+                return []
+            return [v] if isinstance(v, str) else list(v)
+
+        at = r.get("at_min")
+        try:
+            at = None if at in (None, "", "manual") else float(at)
+        except (TypeError, ValueError):
+            at = None
+        drop = []
+        for item in as_list(r.get("drop")):
+            drop.append(item if isinstance(item, dict) else {"file": item})
+        web = []
+        for item in as_list(r.get("web")):
+            if isinstance(item, str):
+                item = {"site": item}
+            web.append({"site": str(item.get("site", "")).strip(),
+                        "action": (item.get("action") or "deface").strip().lower(),
+                        "page": item.get("page", "")})
+        inj = {
+            "id": str(r.get("id") or f"I{i + 1:02d}"),
+            "title": r.get("title") or "Untitled inject",
+            "at_min": at,
+            "to_roles": as_list(r.get("to_roles")) or ["all"],
+            "to": as_list(r.get("to")),
+            "from": r.get("from", ""),
+            "subject": r.get("subject", ""),
+            "body": r.get("body", ""),
+            "body_html": r.get("body_html", ""),
+            "priority": r.get("priority", "normal"),
+            "attachments": as_list(r.get("attachments")),
+            "drop": drop,
+            "drop_roles": as_list(r.get("drop_roles")),
+            "web": web,
+            "notes": r.get("notes", ""),
+            "hold": bool(r.get("hold", False)),
+        }
+        ch = []
+        if inj["subject"] or inj["body"]:
+            ch.append("email")
+        if inj["drop"]:
+            ch.append("files")
+        if inj["web"]:
+            ch.append("web")
+        inj["channels"] = ch or ["facilitator"]
+        return inj
+
+    @staticmethod
+    def ex_file(ex: dict, rel: str):
+        root = Path(ex["path"]).resolve()
+        p = (root / rel).resolve()
+        return p if (root in p.parents and p.is_file()) else None
+
+    def active(self):
+        return self.exercises.get(self.state.get("active_exercise") or "")
+
+    def persona(self, ex: dict, key: str):
+        dom = self.cfg["mail_domain"]
+        p = (ex or {}).get("personas", {}).get(key)
+        if p:
+            return p.get("name", key), p.get("email", "").replace("{domain}", dom)
+        if "@" in (key or ""):
+            return "", key.replace("{domain}", dom)
+        return "Exercise Control", f"control@{dom}"
+
+    def select_exercise(self, ex_id: str):
+        with self.lock:
+            if self.state["clock"]["status"] in ("running", "paused"):
+                return False, "Stop (end) the current run before switching exercise."
+            if ex_id not in self.exercises:
+                return False, "Unknown exercise"
+            self.state["active_exercise"] = ex_id
+            self._rewind()
+            self.log("info", f"Exercise selected: {self.exercises[ex_id]['title']}")
+            self.save_state()
+        if self.cfg.get("postfix_virtual_file") and self.cfg.get("white_cell_address"):
+            self.sync_accounts()  # persona aliases depend on the exercise
+        return True, "Exercise selected"
+
+    # ---- clock
+    def elapsed(self) -> float:
+        c = self.state["clock"]
+        e = c.get("elapsed_before", 0)
+        if c.get("status") == "running":
+            e += now() - c.get("started_at", now())
+        return max(0.0, e)
+
+    def clock_action(self, action: str, seconds: float = 0):
+        with self.lock:
+            c = self.state["clock"]
+            st = c["status"]
+            if action == "start" and st == "ready":
+                if not self.active():
+                    return False, "Select an exercise first"
+                c.update(status="running", started_at=now(), elapsed_before=0)
+                self.log("info", "Exercise started")
+            elif action == "pause" and st == "running":
+                c.update(status="paused", elapsed_before=self.elapsed())
+                self.log("info", "Exercise paused")
+            elif action == "resume" and st == "paused":
+                c.update(status="running", started_at=now())
+                self.log("info", "Exercise resumed")
+            elif action == "end" and st in ("running", "paused"):
+                c.update(elapsed_before=self.elapsed(), status="ended")
+                self.log("info", "Exercise ended")
+            elif action == "adjust" and st in ("running", "paused"):
+                c["elapsed_before"] = max(0.0, self.elapsed() + float(seconds))
+                c["started_at"] = now()
+                self.log("info", f"Clock adjusted {'+' if seconds >= 0 else ''}{int(seconds // 60)} min")
+            elif action == "rewind" and st in ("ready", "ended"):
+                self._rewind()
+                self.log("info", "Run rewound to T+00:00")
+            else:
+                return False, f"Can't '{action}' while {st}"
+            self.save_state()
+            return True, "ok"
+
+    def _rewind(self) -> None:
+        self.state["clock"] = {"status": "ready", "started_at": 0, "elapsed_before": 0}
+        self.state["injects"] = {}
+        self.state["adhoc"] = []
+
+    # ---- injects
+    def inject_state(self, inj: dict) -> dict:
+        st = dict(self.state["injects"].get(inj["id"], {}))
+        st.setdefault("status", "pending")
+        st.setdefault("hold", inj["hold"])
+        return st
+
+    def set_inject(self, inj_id: str, action: str, value=None):
+        with self.lock:
+            ex = self.active()
+            inj = next((i for i in (ex or {}).get("injects", []) if i["id"] == inj_id), None)
+            if not inj:
+                return False, "Unknown inject"
+            st = self.state["injects"].setdefault(inj_id, {})
+            if st.get("status") == "sending":
+                return False, "Inject is sending"
+            if action == "hold":
+                st["hold"] = bool(value)
+                self.log("info", f"{inj_id} {'held' if value else 'released'}")
+            elif action == "skip":
+                st["status"] = "skipped"
+                self.log("info", f"{inj_id} skipped")
+            elif action == "requeue":
+                st.update(status="pending", detail="")
+                self.log("info", f"{inj_id} re-queued")
+            else:
+                return False, "Unknown action"
+            self.save_state()
+            return True, "ok"
+
+    def _resolve(self, roles, emails, participants):
+        dom = self.cfg["mail_domain"]
+        want = {r.strip().lower() for r in roles}
+        people = [p for p in participants if "all" in want or p.get("role", "").strip().lower() in want]
+        extra = [e.replace("{domain}", dom) for e in emails if e]
+        return people, extra
+
+    def fire(self, inj_id: str, mode: str = "manual", claimed: bool = False):
+        with self.lock:
+            ex = self.active()
+            inj = next((i for i in (ex or {}).get("injects", []) if i["id"] == inj_id), None)
+            if not inj:
+                return False, "Unknown inject"
+            st = self.state["injects"].setdefault(inj_id, {})
+            if st.get("status") == "sending" and not claimed:
+                return False, "Already sending"
+            st["status"] = "sending"
+            participants = [dict(p) for p in self.state["participants"]]
+            el = self.elapsed()
+        ok, details = True, []
+        try:
+            if "email" in inj["channels"]:
+                good, msg = self._send_inject_email(ex, inj, participants, el)
+                ok &= good
+                details.append(msg)
+            if "files" in inj["channels"]:
+                good, msg = self._drop_files(ex, inj, participants)
+                ok &= good
+                details.append(msg)
+            if "web" in inj["channels"]:
+                good, msg = self._apply_web(ex, inj, mode)
+                ok &= good
+                details.append(msg)
+            if inj["channels"] == ["facilitator"]:
+                details.append("Facilitator-delivered (no automated channel)")
+        except Exception as e:
+            ok = False
+            details.append(f"Error: {type(e).__name__}: {e}")
+        with self.lock:
+            st = self.state["injects"].setdefault(inj_id, {})
+            st.update(status="fired" if ok else "failed", fired_at=el, fired_wall=now(),
+                      mode=mode, detail=" | ".join(details), count=st.get("count", 0) + 1)
+            self.log("ok" if ok else "error", f"{inj_id} {inj['title']} ({mode}): {' | '.join(details)}")
+            self.save_state()
+        return ok, " | ".join(details)
+
+    def _placeholders(self, ex, el):
+        m, s = divmod(int(el), 60)
+        h, m = divmod(m, 60)
+        return {"domain": self.cfg["mail_domain"], "exercise": ex.get("title", ""),
+                "clock": f"T+{h:02d}:{m:02d}:{s:02d}", "date": time.strftime("%d %B %Y"),
+                "time": time.strftime("%H:%M")}
+
+    def _send_inject_email(self, ex, inj, participants, el):
+        people, extra = self._resolve(inj["to_roles"], inj["to"], participants)
+        to = [formataddr((p.get("name", ""), p["email"])) for p in people] + extra
+        if not to:
+            return False, "Email: no recipients match " + ", ".join(inj["to_roles"])
+        name, addr = self.persona(ex, inj["from"])
+        ph = self._placeholders(ex, el)
+        attachments = []
+        for rel in inj["attachments"]:
+            p = self.ex_file(ex, rel)
+            if not p:
+                return False, f"Email: attachment missing {rel}"
+            attachments.append(p)
+        self.send_mail(name, addr, to, safe_fill(inj["subject"], ph), safe_fill(inj["body"], ph),
+                       safe_fill(inj["body_html"], ph), attachments, inj["priority"])
+        return True, f"Email to {len(to)} recipient(s)" + (f" + {len(attachments)} attachment(s)" if attachments else "")
+
+    def send_mail(self, from_name, from_addr, to, subject, body, body_html="", attachments=(), priority="normal"):
+        msg = EmailMessage()
+        msg["From"] = formataddr((from_name, from_addr))
+        msg["To"] = ", ".join(to)
+        msg["Subject"] = subject or "(no subject)"
+        msg["Date"] = formatdate(localtime=True)
+        msg["Message-ID"] = make_msgid(domain=self.cfg["mail_domain"])
+        if priority == "high":
+            msg["X-Priority"] = "1"
+            msg["Importance"] = "High"
+        msg.set_content(body or "")
+        if body_html:
+            msg.add_alternative(body_html, subtype="html")
+        for p in attachments:
+            ctype, _ = mimetypes.guess_type(p.name)
+            maintype, subtype = (ctype or "application/octet-stream").split("/", 1)
+            msg.add_attachment(p.read_bytes(), maintype=maintype, subtype=subtype, filename=p.name)
+        if self.dry:
+            out = self.local_path(self.cfg["outbox_dir"])
+            out.mkdir(parents=True, exist_ok=True)
+            (out / f"{time.strftime('%Y%m%d-%H%M%S')}-{slug(subject)[:40]}-{secrets.token_hex(2)}.eml").write_bytes(bytes(msg))
+            return
+        with smtplib.SMTP(self.cfg["smtp_host"], int(self.cfg["smtp_port"]), timeout=20) as s:
+            s.send_message(msg)
+
+    def share_dir(self, role: str) -> Path:
+        try:
+            p = self.cfg["share_path_template"].format(shares_root=self.cfg["shares_root"], role=role, role_slug=slug(role))
+        except (KeyError, IndexError, ValueError):
+            p = f"{self.cfg['shares_root']}/{role}"
+        return self.sys_path(p)
+
+    def _drop_files(self, ex, inj, participants):
+        roles = inj["drop_roles"] or inj["to_roles"]
+        if any(r.strip().lower() == "all" for r in roles):
+            roles = ex["roles"] or sorted({p.get("role", "") for p in participants if p.get("role")})
+        if not roles:
+            return False, "Files: no target roles"
+        copied, errs = 0, []
+        for item in inj["drop"]:
+            src = self.ex_file(ex, item["file"])
+            if not src:
+                errs.append(f"missing {item['file']}")
+                continue
+            for role in roles:
+                ddir = self.share_dir(role)
+                ddir.mkdir(parents=True, exist_ok=True)
+                dest = ddir / (item.get("as") or src.name)
+                shutil.copy2(src, dest)
+                os.chmod(dest, 0o664)
+                owner = self.cfg.get("share_owner", "")
+                if owner and not self.dry:
+                    u, _, g = owner.partition(":")
+                    try:
+                        shutil.chown(dest, user=u or None, group=g or None)
+                    except (LookupError, PermissionError) as e:
+                        errs.append(f"chown {dest.name}: {e}")
+                copied += 1
+                with self.lock:
+                    self.state["dropped_files"].append(str(dest))
+        msg = f"Files: {copied} copied into {len(roles)} share(s)"
+        return (not errs), msg + (f" (problems: {'; '.join(errs)})" if errs else "")
+
+    # ---- websites (incident simulation)
+    DEFAULT_WEB_PAGE = {"deface": "defacement.html", "outage": "outage.html"}
+
+    DOCROOT_SUBDIRS = ("httpdocs", "public_html", "public", "htdocs", "www")
+
+    def _manual_sites(self) -> list:
+        out = []
+        for line in self.cfg.get("websites", []):
+            parts = [x.strip() for x in str(line).split("|")]
+            if not parts or not parts[0]:
+                continue
+            out.append({"label": parts[0], "url": parts[1] if len(parts) > 1 else "",
+                        "root": parts[2] if len(parts) > 2 else "", "conf": parts[3] if len(parts) > 3 else "",
+                        "source": "manual"})
+        return out
+
+    @staticmethod
+    def _norm_path(p: str) -> str:
+        return str(p).strip().strip('"').rstrip("/")
+
+    def _nginx_conf_dirs(self):
+        """(physical, logical) dir pairs to scan - the configured one plus its sibling enabled/available."""
+        sa = str(self.cfg.get("nginx_sites_available", "")).strip()
+        if not sa:
+            return []
+        pairs, seen = [], set()
+        parent = sa.rsplit("/", 1)[0] if "/" in sa else ""
+        candidates = [sa] + [f"{parent}/{sib}" if parent else sib for sib in ("sites-available", "sites-enabled")]
+        for logical in candidates:
+            phys = self.sys_path(logical)
+            key = str(phys)
+            if key in seen:
+                continue
+            try:
+                if phys.is_dir():
+                    seen.add(key)
+                    pairs.append((phys, logical))
+            except OSError:
+                pass
+        return pairs
+
+    def _nginx_conf_index(self):
+        """Index vhost configs by host (filename / server_name) and by root directive."""
+        by_host, by_root, seen_real = {}, {}, set()
+        for phys, logical in self._nginx_conf_dirs():
+            try:
+                files = sorted(f for f in phys.iterdir() if f.is_file())  # follows symlinks in sites-enabled
+            except OSError:
+                continue
+            for f in files:
+                try:
+                    real = str(f.resolve())
+                except OSError:
+                    real = str(f)
+                if real in seen_real:
+                    continue
+                seen_real.add(real)
+                cpath = f"{logical.rstrip('/')}/{f.name}"
+                name = f.name.lower()
+                by_host.setdefault(name, cpath)
+                by_host.setdefault(name[:-5] if name.endswith(".conf") else name, cpath)
+                try:
+                    txt = f.read_text(encoding="utf-8", errors="ignore")
+                except OSError:
+                    txt = ""
+                for m in re.finditer(r"(?i)\bserver_name\s+([^;{]+);", txt):
+                    for tok in m.group(1).split():
+                        if tok not in ("_",):
+                            by_host.setdefault(tok.strip().lower(), cpath)
+                for m in re.finditer(r"(?i)\broot\s+([^;{]+);", txt):
+                    by_root.setdefault(self._norm_path(m.group(1)), cpath)
+        return by_host, by_root
+
+    def _match_conf(self, by_host, by_root, host, root_cfg, docroot):
+        c = by_host.get(host.lower())
+        if c:
+            return c
+        for key in (self._norm_path(docroot), self._norm_path(f"{root_cfg.rstrip('/')}/{host}")):
+            if key in by_root:
+                return by_root[key]
+        return ""
+
+    def _logical_docroot(self, root_cfg: str, host: str) -> str:
+        base = f"{root_cfg.rstrip('/')}/{host}"
+        sub = str(self.cfg.get("vhosts_docroot_subdir", "")).strip()
+        if sub:
+            return f"{base}/{sub}"
+        phys = self.sys_path(base)
+        for s in self.DOCROOT_SUBDIRS:
+            try:
+                if (phys / s).is_dir():
+                    return f"{base}/{s}"
+            except OSError:
+                pass
+        return base
+
+    def discover_vhosts(self) -> list:
+        rep = {"root": "", "scanned": "", "exists": False, "seen": 0, "kept": 0,
+               "skipped": [], "error": "", "nginx_dirs": [], "nginx_hosts": 0}
+        self._disc_report = rep
+        root_cfg = str(self.cfg.get("vhosts_root", "")).strip()
+        rep["root"] = root_cfg
+        if not root_cfg:
+            rep["error"] = "discovery is off (no folder set)"
+            return []
+        base = self.sys_path(root_cfg)
+        rep["scanned"] = str(base)
+        try:
+            entries = list(base.iterdir())
+        except FileNotFoundError:
+            rep["error"] = "folder not found"
+            return []
+        except OSError as e:
+            rep["error"] = f"can't read folder: {type(e).__name__}: {e}"
+            return []
+        rep["exists"] = True
+        names = []
+        for d in entries:  # one unreadable entry must not abort the whole scan
+            try:
+                if d.is_dir() and not d.name.startswith("."):
+                    names.append(d.name)
+            except OSError:
+                continue
+        names.sort()
+        rep["seen"] = len(names)
+        try:
+            pat = re.compile(str(self.cfg.get("vhosts_match", "")).strip() or DEFAULT_VHOST_MATCH, re.I)
+        except re.error:
+            pat = re.compile(DEFAULT_VHOST_MATCH, re.I)
+        ignore = {str(x).strip().lower() for x in self.cfg.get("vhosts_ignore", []) if str(x).strip()}
+        kept = []
+        for h in names:
+            if h.lower() in ignore:
+                rep["skipped"].append(f"{h} (ignored)")
+            elif not pat.search(h):
+                rep["skipped"].append(f"{h} (no dot / no pattern match)")
+            else:
+                kept.append(h)
+        rep["kept"] = len(kept)
+        by_host, by_root = self._nginx_conf_index()
+        rep["nginx_dirs"] = [l for _, l in self._nginx_conf_dirs()]
+        rep["nginx_hosts"] = len(by_host)
+        out = []
+        for h in kept:
+            docroot = self._logical_docroot(root_cfg, h)
+            out.append({"label": h, "url": f"http://{h}", "root": docroot,
+                        "conf": self._match_conf(by_host, by_root, h, root_cfg, docroot), "source": "discovered"})
+        return out
+
+    def _protected(self, site: dict):
+        pats = [self.cfg.get("nginx_panel_vhost", "")] + list(self.cfg.get("websites_protected", []))
+        host = (urlparse(site.get("url", "")).hostname or site.get("label", "")).lower()
+        confname = Path(site.get("conf", "")).name.lower()
+        sid = site.get("id", "")
+        for p in pats:
+            p = str(p).strip().lower()
+            if not p:
+                continue
+            if p in (host, sid) or (confname and (p == confname or fnmatch.fnmatch(confname, p))) or fnmatch.fnmatch(host, p):
+                return p
+        return None
+
+    def web_sites(self) -> list:
+        """Discovered vhosts merged with manual 'websites' lines (manual overrides discovered)."""
+        merged, order = {}, []
+        for s in self.discover_vhosts() + self._manual_sites():
+            sid = slug(s["label"]).lower()
+            if sid in merged:
+                for k in ("url", "root", "conf"):
+                    if s.get(k):
+                        merged[sid][k] = s[k]
+                merged[sid]["source"] = "manual+discovered"
+            else:
+                merged[sid] = dict(s, id=sid)
+                order.append(sid)
+        out = [merged[i] for i in order]
+        for s in out:
+            pr = self._protected(s)
+            s["protected"], s["protect_reason"] = bool(pr), (pr or "")
+        return out
+
+    def web_site(self, sid: str):
+        return next((s for s in self.web_sites() if s["id"] == sid), None)
+
+    @staticmethod
+    def _html_title(path: Path) -> str:
+        try:
+            m = re.search(r"<title[^>]*>(.*?)</title>", path.read_text(encoding="utf-8", errors="ignore")[:4000], re.I | re.S)
+            return re.sub(r"\s+", " ", m.group(1)).strip() if m else ""
+        except Exception:
+            return ""
+
+    def web_pages(self) -> list:
+        d = self.local_path(self.cfg["web_pages_dir"])
+        d.mkdir(parents=True, exist_ok=True)
+        return [{"id": f.name, "title": self._html_title(f) or f.stem} for f in sorted(d.glob("*.html"))]
+
+    def web_page_path(self, name: str):
+        if not name:
+            return None
+        d = self.local_path(self.cfg["web_pages_dir"]).resolve()
+        p = (d / name).resolve()
+        return p if (d == p.parent and p.is_file()) else None
+
+    def _site_root(self, site: dict) -> Path:
+        raw = str(site.get("root", "")).strip()
+        if not raw:
+            raise ValueError(f"{site['label']}: no document root configured")
+        p = self.sys_path(raw)
+        if self.dry:
+            p.mkdir(parents=True, exist_ok=True)
+        rp = p.resolve()
+        if len(rp.parts) < 3:
+            raise ValueError(f"web root {rp} is too close to the filesystem root")
+        if not rp.is_dir():
+            raise ValueError(f"{site['label']}: document root not found ({rp})")
+        return rp
+
+    def set_site(self, sid: str, action: str, page: str = None, page_path: Path = None, mode: str = "manual"):
+        site = self.web_site(sid)
+        if not site:
+            return False, f"Site '{sid}' is not configured (Settings - Websites)"
+        if action not in ("deface", "outage", "restore", "nginx503"):
+            return False, f"Unknown website action '{action}'"
+        if action != "restore":
+            pr = self._protected(site)
+            if pr:
+                return False, f"{site['label']}: protected site (matches '{pr}') - excluded from inject impact"
+        try:
+            if action == "restore":
+                good, msg, new = self._restore_site(site)
+            elif action == "nginx503":
+                good, msg, new = self._nginx_503(site)
+            else:
+                good, msg, new = self._apply_page(site, action, page, page_path)
+        except Exception as e:
+            return False, f"{site['label']}: {type(e).__name__}: {e}"
+        if not good:
+            return False, f"{site['label']}: {msg}"
+        with self.lock:
+            self.state["site_state"][sid] = new
+            self.log("ok", f"Website {site['label']}: {action} ({mode}) - {msg}")
+            self.save_state()
+        return True, f"{site['label']}: {msg}"
+
+    def _apply_page(self, site, action, page, page_path):
+        root = self._site_root(site)
+        idx = root / self.cfg.get("web_index_name", "index.html")
+        bkdir = root / ".ripple-web-backup"
+        bk = bkdir / idx.name
+        with self.lock:
+            prev = dict(self.state["site_state"].get(site["id"], {}))
+        if page_path is None:
+            page_path = self.web_page_path(page) or self.web_page_path(self.DEFAULT_WEB_PAGE.get(action, ""))
+        if page_path is None:
+            return False, f"scenario page not found: {page or self.DEFAULT_WEB_PAGE.get(action, '(none)')}", None
+        if not prev.get("page_on"):
+            created = not idx.exists()
+            if idx.exists():
+                bkdir.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(idx, bk)
+        else:
+            created = prev.get("created_index", False)
+        shutil.copy2(page_path, idx)
+        os.chmod(idx, 0o644)
+        warn = ""
+        owner = self.cfg.get("web_owner", "")
+        if owner and not self.dry:
+            u, _, g = owner.partition(":")
+            try:
+                shutil.chown(idx, user=u or None, group=g or None)
+            except (LookupError, PermissionError) as e:
+                warn = f" (chown failed: {e})"
+        status = {"deface": "defaced", "outage": "outage"}.get(action, action)
+        new = dict(prev, status=status, page=(page or page_path.name), created_index=created,
+                   page_on=True, since=now())
+        return True, f"{action} page live{warn}", new
+
+    def _restore_site(self, site):
+        msgs, ok = [], True
+        gok, gmsg = self._nginx_restore(site)
+        ok &= gok
+        if gmsg:
+            msgs.append(gmsg)
+        try:
+            root = self._site_root(site)
+            idx = root / self.cfg.get("web_index_name", "index.html")
+            bkdir = root / ".ripple-web-backup"
+            bk = bkdir / idx.name
+            with self.lock:
+                prev = dict(self.state["site_state"].get(site["id"], {}))
+            if bk.exists():
+                if idx.exists():
+                    idx.unlink()
+                shutil.move(str(bk), str(idx))
+                msgs.append("original page restored")
+            elif idx.exists() and (prev.get("created_index") or prev.get("page_on")):
+                idx.unlink()
+                msgs.append("exercise page removed")
+            try:
+                if bkdir.is_dir() and not any(bkdir.iterdir()):
+                    bkdir.rmdir()
+            except OSError:
+                pass
+        except ValueError:
+            pass  # no document root configured - nothing on the page layer to undo
+        if not msgs:
+            msgs.append("already normal, nothing to restore")
+        return ok, "; ".join(msgs), {"status": "normal"}
+
+    # ---- nginx server-level faults
+    def _nginx_test_reload(self):
+        ok, msg = self.run(self.cfg.get("nginx_test_cmd", "nginx -t"))
+        if not ok:
+            return False, f"config test failed: {msg}"
+        return self.run(self.cfg.get("nginx_reload_cmd", "nginx -s reload"))
+
+    @staticmethod
+    def _parse_vhost(text, site):
+        sn = re.search(r"\bserver_name\s+([^;]+);", text or "")
+        ln = re.search(r"\blisten\s+([^;]+);", text or "")
+        server_name = (sn.group(1).strip() if sn else "") or (urlparse(site.get("url", "")).hostname or site["id"])
+        listen_raw = ln.group(1).strip() if ln else "80"
+        # keep only the address/port token, and never try to reproduce TLS in the simulated block
+        listen = listen_raw.split()[0] if listen_raw else "80"
+        if "ssl" in listen_raw or listen in ("443",):
+            listen = "80"
+        return server_name, listen
+
+    def _nginx_503(self, site):
+        conf = str(site.get("conf", "")).strip()
+        if not conf:
+            return False, "no nginx config path set (Settings - Websites, 4th field: Label | url | root | conf)", None
+        guard = self.cfg.get("nginx_panel_vhost", "").strip().lower()
+        host = (urlparse(site.get("url", "")).hostname or "").lower()
+        if guard and (guard == host or guard in Path(conf).name.lower()):
+            return False, f"refusing to fault the panel's own vhost ({guard}); reach the panel at its direct port instead", None
+        cpath = self.sys_path(conf)
+        if self.dry:
+            cpath.parent.mkdir(parents=True, exist_ok=True)
+            if not cpath.exists():
+                cpath.write_text(f"server {{\n    listen 80;\n    server_name {host or site['id']};\n    root {site.get('root','/var/www/'+site['id'])};\n}}\n", encoding="utf-8")
+        # act on the real file, not an enabled/ symlink, so our *.ripple-orig backup
+        # doesn't land in sites-enabled/ where nginx would include it as a duplicate block
+        if cpath.is_symlink():
+            cpath = cpath.resolve()
+        if not cpath.is_file():
+            return False, f"nginx config not found: {cpath}", None
+        orig = cpath.with_name(cpath.name + ".ripple-orig")
+        original = cpath.read_text(encoding="utf-8", errors="ignore")
+        if not orig.exists():
+            orig.write_text(original, encoding="utf-8")
+        server_name, listen = self._parse_vhost(original, site)
+        docroot, page_ref = "", ""
+        try:
+            root = self._site_root(site)
+            src = self.web_page_path("outage.html")
+            if src:
+                shutil.copy2(src, root / "ripple_503.html")
+                docroot, page_ref = str(root), "/ripple_503.html"
+        except Exception:
+            pass
+        cpath.write_text(self._nginx_503_block(server_name, listen, docroot, page_ref), encoding="utf-8")
+        ok, msg = self._nginx_test_reload()
+        if not ok:
+            shutil.move(str(orig), str(cpath))  # never leave a failing config in place
+            self._nginx_test_reload()
+            return False, f"{msg} - rolled back, site unchanged", None
+        with self.lock:
+            prev = dict(self.state["site_state"].get(site["id"], {}))
+        new = dict(prev, status="nginx503", nginx_on=True, since=now())
+        return True, "nginx returning 503 (real status code)", new
+
+    @staticmethod
+    def _nginx_503_block(server_name, listen, docroot, page_ref):
+        body = f"# RIPPLE TTX - SIMULATED OUTAGE. Original saved alongside as *.ripple-orig; restore from the panel.\nserver {{\n    listen {listen};\n    server_name {server_name};\n"
+        if docroot and page_ref:
+            body += f"    root {docroot};\n    error_page 503 {page_ref};\n    location = {page_ref} {{ internal; }}\n"
+        body += "    location / { return 503; }\n}\n"
+        return body
+
+    def _nginx_restore(self, site):
+        conf = str(site.get("conf", "")).strip()
+        if not conf:
+            return True, ""
+        cpath = self.sys_path(conf)
+        if cpath.is_symlink():
+            cpath = cpath.resolve()
+        orig = cpath.with_name(cpath.name + ".ripple-orig")
+        if not orig.exists():
+            return True, ""  # nginx layer was never touched
+        shutil.move(str(orig), str(cpath))
+        ok, msg = self._nginx_test_reload()
+        try:
+            self._site_root(site).joinpath("ripple_503.html").unlink()
+        except Exception:
+            pass
+        return ok, "nginx config restored" if ok else f"nginx restore reload issue: {msg}"
+
+    def _apply_web(self, ex, inj, mode):
+        results, ok_all = [], True
+        for w in inj["web"]:
+            pp = self.ex_file(ex, w["page"]) if (w["action"] != "restore" and w["page"]) else None
+            if w["action"] != "restore" and w["page"] and pp is None:
+                results.append(f"{w['site']}: page missing '{w['page']}'")
+                ok_all = False
+                continue
+            good, msg = self.set_site(w["site"], w["action"], page=w["page"] or None, page_path=pp, mode=mode)
+            ok_all &= good
+            results.append(msg)
+        return ok_all, "Web: " + " | ".join(results)
+
+    def adhoc(self, data: dict):
+        ex = self.active() or {}
+        with self.lock:
+            participants = [dict(p) for p in self.state["participants"]]
+            el = self.elapsed()
+        roles = data.get("to_roles") or []
+        emails = [e.strip() for e in re.split(r"[,;\s]+", data.get("to_emails", "")) if e.strip()]
+        people, extra = self._resolve(roles, emails, participants)
+        to = [formataddr((p.get("name", ""), p["email"])) for p in people] + extra
+        if not to:
+            return False, "No recipients selected"
+        from_addr = (data.get("from_email") or "").strip().replace("{domain}", self.cfg["mail_domain"])
+        if not EMAIL_RE.match(from_addr):
+            return False, "Sender address is not valid"
+        ph = self._placeholders(ex, el)
+        subject = safe_fill(data.get("subject", ""), ph)
+        try:
+            self.send_mail(data.get("from_name", ""), from_addr, to, subject, safe_fill(data.get("body", ""), ph),
+                           priority="high" if data.get("high") else "normal")
+        except Exception as e:
+            self.log("error", f"Ad-hoc email failed: {e}")
+            return False, f"Send failed: {e}"
+        with self.lock:
+            self.state["adhoc"].append({"t": now(), "el": el, "subject": subject, "to": len(to), "from": from_addr})
+            self.log("ok", f"Ad-hoc email '{subject}' to {len(to)} recipient(s)")
+            self.save_state()
+        return True, f"Sent to {len(to)} recipient(s)"
+
+    def scheduler_loop(self) -> None:
+        tick = 0
+        while True:
+            time.sleep(1)
+            tick += 1
+            if tick % 10 == 1:
+                try:
+                    self.refresh_services()
+                except Exception:
+                    pass
+            due = []
+            with self.lock:
+                if self.state["clock"]["status"] != "running" or not self.state.get("auto_fire"):
+                    continue
+                ex = self.active()
+                if not ex:
+                    continue
+                el = self.elapsed()
+                for inj in ex["injects"]:
+                    if inj["at_min"] is None:
+                        continue
+                    st = self.inject_state(inj)
+                    if st["status"] == "pending" and not st["hold"] and inj["at_min"] * 60 <= el:
+                        self.state["injects"].setdefault(inj["id"], {})["status"] = "sending"
+                        due.append(inj["id"])
+            for inj_id in due:
+                threading.Thread(target=self.fire, args=(inj_id, "auto", True), daemon=True).start()
+
+    # ---- participants & accounts
+    def normalise_participants(self, rows: list):
+        dom = self.cfg["mail_domain"]
+        out, errors, seen = [], [], set()
+        for n, r in enumerate(rows, 1):
+            email = str(r.get("email", "")).strip().lower()
+            name = str(r.get("name", "")).strip()
+            if not email and name:
+                email = re.sub(r"[^a-z0-9.]+", ".", name.lower()).strip(".")
+            if email and "@" not in email:
+                email = f"{email}@{dom}"
+            if not EMAIL_RE.match(email):
+                errors.append(f"Row {n}: '{email or '(blank)'}' is not a valid address")
+                continue
+            if email in seen:
+                errors.append(f"Row {n}: duplicate {email}")
+                continue
+            password = str(r.get("password", "")).strip()
+            if re.search(r"[|\x00-\x1f]", password + name):
+                errors.append(f"Row {n}: names and passwords can't contain | or line breaks")
+                continue
+            seen.add(email)
+            out.append({
+                "email": email,
+                "name": name or email.split("@")[0].replace(".", " ").title(),
+                "role": str(r.get("role", "")).strip() or "Participant",
+                "password": password or gen_password(),
+            })
+        return out, errors
+
+    def save_participants(self, rows: list):
+        people, errors = self.normalise_participants(rows)
+        if errors:
+            return False, errors, []
+        with self.lock:
+            self.state["participants"] = people
+            self.log("info", f"Participant list saved ({len(people)} accounts)")
+            self.save_state()
+        report = self.sync_accounts()
+        return all(r["ok"] for r in report), [], report
+
+    def sync_accounts(self) -> list:
+        report = []
+        with self.lock:
+            people = [dict(p) for p in self.state["participants"]]
+            ex = self.active()
+        dom = self.cfg["mail_domain"]
+        head = "# Managed by RIPPLE Control Panel - edits here are overwritten on save\n"
+        listed = self.cfg.get("accounts_list_file", "").strip()
+        if listed:
+            try:
+                path = self.sys_path(listed)
+                atomic_write(path, head + "".join(f"{p['email']}|{p['password']}|{p['name']}\n" for p in people), 0o600)
+                report.append({"ok": True, "msg": f"Accounts: {len(people)} written to {path}"})
+            except Exception as e:
+                report.append({"ok": False, "msg": f"Accounts list: {e}"})
+        else:
+            self._write_mail_files(people, head, report)
+        self._write_aliases(people, ex, dom, head, report)
+        for cmd in self.cfg.get("after_account_change", []):
+            ok, msg = self.run(cmd)
+            report.append({"ok": ok, "msg": msg})
+        bad = [r for r in report if not r["ok"]]
+        self.log("error" if bad else "ok", f"Accounts synced ({len(people)})" + (f" with {len(bad)} problem(s)" if bad else ""))
+        with self.lock:
+            self.save_state()
+        return report
+
+    def _write_mail_files(self, people, head, report):
+        """Standalone servers: the panel writes the Dovecot and Postfix files itself."""
+        try:
+            lines = []
+            for p in people:
+                local, _, pdom = p["email"].partition("@")
+                lines.append(safe_fill(self.cfg["dovecot_line_template"], {
+                    "email": p["email"], "hash": ssha512(p["password"]), "local": local, "domain": pdom}))
+            path = self.sys_path(self.cfg["dovecot_passwd_file"])
+            atomic_write(path, head + "\n".join(lines) + "\n", 0o640)
+            report.append({"ok": True, "msg": f"Dovecot users: {len(lines)} written to {path}"})
+        except Exception as e:
+            report.append({"ok": False, "msg": f"Dovecot users file: {e}"})
+        try:
+            lines = []
+            for p in people:
+                local, _, pdom = p["email"].partition("@")
+                lines.append(safe_fill(self.cfg["postfix_vmailbox_template"], {
+                    "email": p["email"], "local": local, "domain": pdom}))
+            path = self.sys_path(self.cfg["postfix_vmailbox_file"])
+            atomic_write(path, head + "\n".join(lines) + "\n", 0o644)
+            report.append({"ok": True, "msg": f"Postfix vmailbox: {len(lines)} written to {path}"})
+        except Exception as e:
+            report.append({"ok": False, "msg": f"Postfix vmailbox: {e}"})
+
+    def _write_aliases(self, people, ex, dom, head, report):
+        """Send replies to an exercise's personas to the white cell mailbox."""
+        wc = self.cfg.get("white_cell_address", "").strip()
+        vfile = self.cfg.get("postfix_virtual_file", "").strip()
+        if vfile:
+            try:
+                aliases = []
+                if wc and ex:
+                    have = {p["email"] for p in people}
+                    for key in ex["personas"]:
+                        _, addr = self.persona(ex, key)
+                        addr = addr.lower()
+                        if addr.endswith("@" + dom) and addr not in have and addr != wc:
+                            aliases.append(f"{addr} {wc}")
+                path = self.sys_path(vfile)
+                atomic_write(path, head + "\n".join(sorted(set(aliases))) + "\n", 0o644)
+                report.append({"ok": True, "msg": f"Persona aliases: {len(set(aliases))} routed to {wc or '(no white cell set)'}"})
+            except Exception as e:
+                report.append({"ok": False, "msg": f"Postfix virtual: {e}"})
+
+    # ---- reset
+    def reset_preview(self) -> list:
+        n = len(self.state["participants"])
+        cmds = self.cfg.get("mail_wipe_commands", [])
+        extra = self.cfg.get("reset_extra_paths", [])
+        rcmds = self.cfg.get("reset_commands", [])
+        mode = self.cfg.get("reset_shares_mode", "contents")
+        sites = self.web_sites()
+        altered = sum(1 for s in sites if self.state["site_state"].get(s["id"], {}).get("status", "normal") != "normal")
+        shares = (f"Delete everything inside each folder under {self.cfg['shares_root']} (folders kept)"
+                  if mode == "contents" else
+                  f"Delete the {len(self.state['dropped_files'])} file(s) the panel dropped this run")
+        return [
+            {"id": "run", "label": "Rewind the exercise run", "default": True,
+             "detail": "Clock back to T+00:00, all injects back to pending, ad-hoc history cleared."},
+            {"id": "mail", "label": "Empty participant mailboxes", "default": True, "disabled": n == 0,
+             "detail": f"{n} mailbox(es)" + (f" via: {'; '.join(cmds)}" if cmds else " (no wipe command set)")
+                       + (" - dry-run also clears the outbox folder" if self.dry else "")},
+            {"id": "shares", "label": "Clear file shares", "default": True, "detail": shares},
+            {"id": "web", "label": "Restore defaced / offline websites", "default": altered > 0, "disabled": not sites,
+             "detail": (f"{altered} of {len(sites)} site(s) currently altered — put them back to normal"
+                        if sites else "No websites configured (Settings - Websites)")},
+            {"id": "paths", "label": "Clear extra state paths", "default": bool(extra), "disabled": not extra,
+             "detail": ", ".join(extra) if extra else "None configured (Settings - Reset)"},
+            {"id": "commands", "label": "Run reset commands", "default": bool(rcmds), "disabled": not rcmds,
+             "detail": "; ".join(rcmds) if rcmds else "None configured (Settings - Reset)"},
+            {"id": "log", "label": "Clear the event log", "default": False, "detail": "Start the next run with an empty log."},
+        ]
+
+    def _wipe_contents(self, path: Path) -> int:
+        rp = path.resolve()
+        if len(rp.parts) < 3 or rp == Path.home().resolve():
+            raise ValueError(f"refusing to wipe {rp} (too close to the filesystem root)")
+        if not rp.exists():
+            return 0
+        if rp.is_file():
+            rp.unlink()
+            return 1
+        n = 0
+        for child in rp.iterdir():
+            if child.is_dir() and not child.is_symlink():
+                shutil.rmtree(child)
+            else:
+                child.unlink()
+            n += 1
+        return n
+
+    def reset(self, steps: list) -> list:
+        report = []
+        steps = set(steps)
+        with self.lock:
+            if self.state["clock"]["status"] == "running":
+                self.clock_action("end")
+            people = [dict(p) for p in self.state["participants"]]
+        if "run" in steps:
+            with self.lock:
+                self._rewind()
+            report.append({"step": "Run", "ok": True, "msg": "Clock and injects rewound"})
+        if "mail" in steps:
+            fails = 0
+            for p in people:
+                for cmd in self.cfg.get("mail_wipe_commands", []):
+                    ok, msg = self.run(cmd, email=p["email"], local=p["email"].split("@")[0], domain=p["email"].split("@")[1])
+                    if not ok:
+                        fails += 1
+                        report.append({"step": "Mail", "ok": False, "msg": msg})
+            if self.dry:
+                try:
+                    self._wipe_contents(self.local_path(self.cfg["outbox_dir"]))
+                except Exception as e:
+                    report.append({"step": "Mail", "ok": False, "msg": f"outbox: {e}"})
+            report.append({"step": "Mail", "ok": fails == 0, "msg": f"{len(people)} mailbox(es) processed, {fails} failure(s)"})
+        if "shares" in steps:
+            try:
+                if self.cfg.get("reset_shares_mode") == "dropped":
+                    n = 0
+                    for f in self.state["dropped_files"]:
+                        try:
+                            Path(f).unlink()
+                            n += 1
+                        except FileNotFoundError:
+                            pass
+                    report.append({"step": "Shares", "ok": True, "msg": f"{n} dropped file(s) removed"})
+                else:
+                    root = self.sys_path(self.cfg["shares_root"])
+                    n = 0
+                    if root.exists():
+                        for child in root.iterdir():
+                            if child.is_dir() and not child.is_symlink():
+                                n += self._wipe_contents(child)   # keep the role folder itself
+                            else:
+                                child.unlink()
+                                n += 1
+                    report.append({"step": "Shares", "ok": True, "msg": f"{n} item(s) removed under {root}"})
+                with self.lock:
+                    self.state["dropped_files"] = []
+            except Exception as e:
+                report.append({"step": "Shares", "ok": False, "msg": str(e)})
+        if "web" in steps:
+            done, fails = 0, 0
+            for s in self.web_sites():
+                if self.state["site_state"].get(s["id"], {}).get("status", "normal") != "normal":
+                    good, msg = self.set_site(s["id"], "restore", mode="reset")
+                    done += 1
+                    if not good:
+                        fails += 1
+                        report.append({"step": "Websites", "ok": False, "msg": msg})
+            report.append({"step": "Websites", "ok": fails == 0, "msg": f"{done} site(s) restored, {fails} failure(s)"})
+        if "paths" in steps:
+            for p in self.cfg.get("reset_extra_paths", []):
+                try:
+                    n = self._wipe_contents(self.sys_path(p))
+                    report.append({"step": "Paths", "ok": True, "msg": f"{p}: {n} item(s) removed"})
+                except Exception as e:
+                    report.append({"step": "Paths", "ok": False, "msg": f"{p}: {e}"})
+        if "commands" in steps:
+            for cmd in self.cfg.get("reset_commands", []):
+                ok, msg = self.run(cmd)
+                report.append({"step": "Command", "ok": ok, "msg": msg})
+        with self.lock:
+            if "log" in steps:
+                self.state["log"] = []
+            bad = sum(1 for r in report if not r["ok"])
+            self.log("error" if bad else "ok", f"Soft reset complete ({', '.join(sorted(steps))})" + (f" - {bad} problem(s)" if bad else ""))
+            self.save_state()
+        return report
+
+    # ---- settings
+    def save_settings(self, incoming: dict):
+        changed = []
+        for k, v in incoming.items():
+            if k not in EDITABLE:
+                continue
+            d = DEFAULT_CONFIG[k]
+            try:
+                if isinstance(d, bool):
+                    v = bool(v)
+                elif isinstance(d, int):
+                    v = int(v)
+                elif isinstance(d, list):
+                    if isinstance(v, str):
+                        v = v.splitlines()
+                    v = [str(x).strip() for x in v if str(x).strip()]
+                else:
+                    v = str(v).strip()
+            except (TypeError, ValueError):
+                return False, f"Invalid value for {k}"
+            if self.cfg.get(k) != v:
+                self.cfg[k] = v
+                changed.append(k)
+        self.save_config()
+        if "exercises_dir" in changed:
+            self.load_exercises()
+        if changed:
+            self.log("info", f"Settings changed: {', '.join(changed)}")
+            self.save_state()
+        return True, changed
+
+    # ---- status snapshot for the UI
+    def snapshot(self) -> dict:
+        with self.lock:
+            ex = self.active()
+            ex_view = None
+            if ex:
+                ex_view = {k: v for k, v in ex.items() if k != "path"}
+                ex_view["personas"] = {k: {"name": self.persona(ex, k)[0], "email": self.persona(ex, k)[1]} for k in ex["personas"]}
+                ex_view["injects"] = [dict(i, state=self.inject_state(i)) for i in ex["injects"]]
+            return {
+                "version": VERSION,
+                "dry_run": self.dry,
+                "server_time": now(),
+                "clock": {"status": self.state["clock"]["status"], "elapsed": self.elapsed()},
+                "auto_fire": self.state.get("auto_fire", True),
+                "exercise": ex_view,
+                "exercises": [{"id": e["id"], "title": e["title"], "sector": e["sector"], "summary": e["summary"],
+                               "duration_min": e["duration_min"], "roles": e["roles"], "inject_count": len(e["injects"]),
+                               "errors": e["errors"], "warnings": e["warnings"]} for e in self.exercises.values()],
+                "participants": self.state["participants"],
+                "websites": [dict(s, state=self.state["site_state"].get(s["id"], {"status": "normal"})) for s in self.web_sites()],
+                "web_discovery": getattr(self, "_disc_report", {}),
+                "web_pages": self.web_pages(),
+                "adhoc": self.state["adhoc"][-50:],
+                "config": {k: self.cfg.get(k) for k in EDITABLE},
+                "services": self.services,
+                "log": self.state["log"][-300:],
+            }
+
+
+# --------------------------------------------------------------------------- HTTP
+class Handler(BaseHTTPRequestHandler):
+    panel: Panel = None  # set at startup
+    server_version = "RIPPLEPanel/" + VERSION
+
+    def log_message(self, fmt, *args):
+        pass
+
+    # helpers
+    def send_json(self, obj, code=200, headers=None):
+        body = json.dumps(obj).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        for k, v in (headers or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def session(self):
+        cookie = self.headers.get("Cookie", "")
+        m = re.search(r"rp_session=([A-Za-z0-9_-]+)", cookie)
+        if not m:
+            return None
+        exp = self.panel.sessions.get(m.group(1))
+        if not exp or exp < now():
+            self.panel.sessions.pop(m.group(1), None)
+            return None
+        return m.group(1)
+
+    def new_session_headers(self):
+        tok = secrets.token_urlsafe(32)
+        self.panel.sessions[tok] = now() + SESSION_TTL
+        return {"Set-Cookie": f"rp_session={tok}; HttpOnly; SameSite=Strict; Path=/; Max-Age={SESSION_TTL}"}
+
+    # GET
+    def do_GET(self):
+        path = urlparse(self.path).path
+        if path in ("/", "/index.html"):
+            body = (BASE / "ui.html").read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        if path == "/api/session":
+            return self.send_json({"authed": bool(self.session()),
+                                   "needs_setup": not self.panel.cfg.get("admin_password_hash"),
+                                   "platform_name": self.panel.cfg.get("platform_name")})
+        if not self.session():
+            return self.send_json({"ok": False, "error": "Not signed in"}, 401)
+        if path == "/api/status":
+            return self.send_json(self.panel.snapshot())
+        if path == "/api/reset/preview":
+            return self.send_json({"ok": True, "steps": self.panel.reset_preview()})
+        self.send_json({"ok": False, "error": "Not found"}, 404)
+
+    # POST
+    def do_POST(self):
+        path = urlparse(self.path).path
+        if self.headers.get("X-Ripple") != "1":
+            return self.send_json({"ok": False, "error": "Bad request"}, 400)
+        try:
+            n = int(self.headers.get("Content-Length", 0))
+            if n > 5_000_000:
+                return self.send_json({"ok": False, "error": "Request too large"}, 413)
+            data = json.loads(self.rfile.read(n) or b"{}")
+        except (ValueError, json.JSONDecodeError):
+            return self.send_json({"ok": False, "error": "Invalid JSON"}, 400)
+        P = self.panel
+
+        if path == "/api/setup":
+            if P.cfg.get("admin_password_hash"):
+                return self.send_json({"ok": False, "error": "Already set up"}, 400)
+            pw = data.get("password", "")
+            if len(pw) < 8:
+                return self.send_json({"ok": False, "error": "Use at least 8 characters"}, 400)
+            P.cfg["admin_password_hash"] = admin_hash(pw)
+            P.save_config()
+            P.log("info", "Facilitator password set")
+            return self.send_json({"ok": True}, headers=self.new_session_headers())
+        if path == "/api/login":
+            if admin_verify(data.get("password", ""), P.cfg.get("admin_password_hash", "")):
+                return self.send_json({"ok": True}, headers=self.new_session_headers())
+            time.sleep(1)
+            return self.send_json({"ok": False, "error": "Wrong password"}, 403)
+        tok = self.session()
+        if not tok:
+            return self.send_json({"ok": False, "error": "Not signed in"}, 401)
+        if path == "/api/logout":
+            P.sessions.pop(tok, None)
+            return self.send_json({"ok": True}, headers={"Set-Cookie": "rp_session=; Path=/; Max-Age=0"})
+
+        try:
+            res = self.route(path, data)
+        except Exception as e:
+            P.log("error", f"{path}: {type(e).__name__}: {e}")
+            return self.send_json({"ok": False, "error": f"{type(e).__name__}: {e}"}, 500)
+        if res is None:
+            return self.send_json({"ok": False, "error": "Not found"}, 404)
+        self.send_json(res, 200 if res.get("ok", True) else 400)
+
+    def route(self, path, d):
+        P = self.panel
+        if path == "/api/clock":
+            ok, msg = P.clock_action(d.get("action", ""), float(d.get("seconds", 0)))
+            return {"ok": ok, "error": None if ok else msg}
+        if path == "/api/auto":
+            with P.lock:
+                P.state["auto_fire"] = bool(d.get("enabled"))
+                P.log("info", f"Auto-fire {'ON' if P.state['auto_fire'] else 'OFF'}")
+                P.save_state()
+            return {"ok": True}
+        if path == "/api/exercise/select":
+            ok, msg = P.select_exercise(d.get("id", ""))
+            return {"ok": ok, "error": None if ok else msg}
+        if path == "/api/exercise/reload":
+            P.load_exercises()
+            P.log("info", f"Exercises reloaded ({len(P.exercises)} found)")
+            return {"ok": True}
+        if path == "/api/inject/fire":
+            ok, msg = P.fire(d.get("id", ""), "manual")
+            return {"ok": ok, "message": msg, "error": None if ok else msg}
+        if path in ("/api/inject/hold", "/api/inject/skip", "/api/inject/requeue"):
+            ok, msg = P.set_inject(d.get("id", ""), path.rsplit("/", 1)[1], d.get("hold"))
+            return {"ok": ok, "error": None if ok else msg}
+        if path == "/api/inject/adhoc":
+            ok, msg = P.adhoc(d)
+            return {"ok": ok, "message": msg, "error": None if ok else msg}
+        if path == "/api/web/set":
+            ok, msg = P.set_site(d.get("site", ""), d.get("action", ""), page=d.get("page") or None)
+            return {"ok": ok, "message": msg, "error": None if ok else msg}
+        if path == "/api/participants/save":
+            ok, errors, report = P.save_participants(d.get("participants", []))
+            if errors:
+                return {"ok": False, "error": errors[0], "errors": errors}
+            return {"ok": True, "report": report, "participants": P.state["participants"], "warn": not ok}
+        if path == "/api/participants/sync":
+            report = P.sync_accounts()
+            return {"ok": True, "report": report}
+        if path == "/api/reset":
+            if d.get("confirm") != "RESET":
+                return {"ok": False, "error": "Type RESET to confirm"}
+            return {"ok": True, "report": P.reset(d.get("steps", []))}
+        if path == "/api/settings":
+            ok, changed = P.save_settings(d.get("config", {}))
+            return {"ok": ok, "changed": changed, "error": None if ok else changed}
+        if path == "/api/password":
+            if not admin_verify(d.get("current", ""), P.cfg.get("admin_password_hash", "")):
+                return {"ok": False, "error": "Current password is wrong"}
+            if len(d.get("new", "")) < 8:
+                return {"ok": False, "error": "Use at least 8 characters"}
+            P.cfg["admin_password_hash"] = admin_hash(d["new"])
+            P.save_config()
+            P.log("info", "Facilitator password changed")
+            return {"ok": True}
+        return None
+
+
+# --------------------------------------------------------------------------- main
+def main():
+    ap = argparse.ArgumentParser(description="RIPPLE Control Panel")
+    ap.add_argument("--config", default=str(BASE / "config.json"))
+    ap.add_argument("--dry-run", action="store_true", help="simulate: no commands, mail to ./outbox, files to ./sandbox")
+    ap.add_argument("--host")
+    ap.add_argument("--port", type=int)
+    ap.add_argument("--set-password", action="store_true")
+    ap.add_argument("--set-password-stdin", action="store_true", help="read the new password from standard input (for installers)")
+    a = ap.parse_args()
+
+    panel = Panel(Path(a.config), a.dry_run)
+    if a.set_password_stdin:
+        pw = sys.stdin.readline().strip()
+        if len(pw) < 8:
+            sys.exit("The password must be at least 8 characters.")
+        panel.cfg["admin_password_hash"] = admin_hash(pw)
+        panel.save_config()
+        return
+    if a.set_password:
+        pw = getpass.getpass("New facilitator password: ")
+        if len(pw) < 8 or pw != getpass.getpass("Again: "):
+            sys.exit("Passwords must match and be at least 8 characters.")
+        panel.cfg["admin_password_hash"] = admin_hash(pw)
+        panel.save_config()
+        print("Password saved.")
+        return
+
+    Handler.panel = panel
+    panel.refresh_services()
+    threading.Thread(target=panel.scheduler_loop, daemon=True).start()
+    host = a.host or panel.cfg["listen_host"]
+    port = a.port or int(panel.cfg["listen_port"])
+    srv = ThreadingHTTPServer((host, port), Handler)
+    srv.daemon_threads = True
+    panel.log("info", f"Panel v{VERSION} started on {host}:{port}" + (" [DRY-RUN]" if panel.dry else ""))
+    panel.save_state()
+    print(f"\n  {panel.cfg['platform_name']} Control Panel  ->  http://{'localhost' if host in ('0.0.0.0', '') else host}:{port}\n")
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopping.")
+
+
+if __name__ == "__main__":
+    main()

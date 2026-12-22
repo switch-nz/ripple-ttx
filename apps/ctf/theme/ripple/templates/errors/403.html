@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% import "macros/ripple.html" as r with context %}
+{% block body_class %}r-page-error{% endblock %}
+{% block content %}
+  {{ r.error_page("403", (error or _("You can’t open this page")), None if error else _("Your account doesn’t have access to this page. If you think it should, ask the facilitator.")) }}
+{% endblock %}

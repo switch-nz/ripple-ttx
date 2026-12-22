@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# ripple-mail-sync
+# Rebuilds Postfix vdomains/vmailbox and the Dovecot users file from:
+#   /etc/ripple/mail-users.list     the platform's own mailboxes
+#   /etc/ripple/participants.list   added by the control panel (optional)
+# Each line is  email|password|Display Name.  If an address is in both, the
+# control panel's line wins. Safe to re-run: existing mail is kept.
+set -euo pipefail
+
+base=/etc/ripple/mail-users.list
+extra=/etc/ripple/participants.list
+[[ -r "$base" ]] || { echo "Cannot read $base" >&2; exit 1; }
+
+tmp_users=$(mktemp); tmp_vmb=$(mktemp); tmp_dom=$(mktemp)
+trap 'rm -f "$tmp_users" "$tmp_vmb" "$tmp_dom"' EXIT
+
+trim() { local s="$1"; s="${s#"${s%%[![:space:]]*}"}"; printf '%s' "${s%"${s##*[![:space:]]}"}"; }
+
+declare -A seen=()
+count=0
+add_list() {
+  local email pass _name user dom hash
+  while IFS='|' read -r email pass _name || [[ -n "$email" ]]; do
+    email="$(trim "$email")"; email="${email,,}"
+    [[ -z "$email" || "$email" == \#* ]] && continue
+    pass="$(trim "$pass")"
+    user="${email%@*}"; dom="${email#*@}"
+    if [[ -z "$pass" || "$user" == "$email" || ! "$email" =~ ^[a-z0-9._%+\'-]+@[a-z0-9.-]+$ ]]; then
+      echo "  skipping malformed line for '$email'" >&2; continue
+    fi
+    [[ -n "${seen[$email]:-}" ]] && continue
+    seen[$email]=1
+    hash=$(doveadm pw -s SHA512-CRYPT -p "$pass")
+    echo "${email}:${hash}::::::"   >> "$tmp_users"
+    echo "${email} ${dom}/${user}/" >> "$tmp_vmb"
+    echo "$dom"                     >> "$tmp_dom"
+    install -d -o vmail -g vmail -m 0770 "/var/mail/vhosts/${dom}"
+    count=$((count + 1))
+  done < "$1"
+}
+if [[ -r "$extra" ]]; then add_list "$extra"; fi
+add_list "$base"
+
+sort -u "$tmp_dom" > /etc/postfix/vdomains
+chmod 0644 /etc/postfix/vdomains
+install -m 0640 -o root -g dovecot "$tmp_users" /etc/dovecot/users
+install -m 0644 "$tmp_vmb" /etc/postfix/vmailbox   # texthash: no postmap needed
+
+systemctl reload postfix 2>/dev/null || true
+systemctl reload dovecot 2>/dev/null || true
+echo "ripple-mail-sync: ${count} mailbox(es) across $(wc -l < /etc/postfix/vdomains) domain(s)"

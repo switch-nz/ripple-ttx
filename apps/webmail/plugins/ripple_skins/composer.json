@@ -1,0 +1,7 @@
+{
+    "name": "ripple/ripple_skins",
+    "type": "roundcube-plugin",
+    "description": "Admin-controlled skin (theme) assignment per account, by rule or default.",
+    "license": "GPL-3.0-or-later",
+    "require": { "php": ">=7.3.0", "roundcube/plugin-installer": ">=0.1.3" }
+}

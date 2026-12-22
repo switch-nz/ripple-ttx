@@ -1,0 +1,288 @@
+// Page frame, type and shared surfaces.
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--r-nav-h) + 16px);
+}
+
+body.r-body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--r-bg);
+  color: var(--r-text);
+  font-feature-settings: "ss01" on, "cv05" on;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+.r-main {
+  flex: 1 0 auto;
+  padding-top: var(--r-nav-h);
+  padding-bottom: 4rem;
+}
+
+h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
+  color: var(--r-heading);
+  letter-spacing: -0.015em;
+}
+h1, .h1 { font-size: clamp(1.9rem, 1.4rem + 1.6vw, 2.6rem); letter-spacing: -0.025em; }
+h2, .h2 { font-size: clamp(1.45rem, 1.2rem + 0.8vw, 1.85rem); }
+h3, .h3 { font-size: 1.3rem; }
+h4, .h4 { font-size: 1.1rem; }
+
+a { text-decoration: none; }
+a:hover { text-decoration: none; }
+
+.text-muted, .text-secondary { color: var(--r-muted) !important; }
+
+code, kbd, pre, samp { font-family: var(--bs-font-monospace); font-size: 0.88em; }
+:not(pre) > code {
+  color: var(--r-tide-deep);
+  background: var(--r-tide-soft);
+  padding: 0.12em 0.42em;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+[data-bs-theme="dark"] :not(pre) > code { color: #b3cdfb; }
+pre {
+  background: var(--r-panel-2);
+  border: 1px solid var(--r-line);
+  border-radius: 12px;
+  padding: 1rem 1.1rem;
+}
+
+blockquote {
+  border-left: 3px solid var(--r-shallows);
+  padding: 0.25rem 0 0.25rem 1rem;
+  color: var(--r-muted);
+}
+
+hr { border-color: var(--r-line); opacity: 1; }
+
+::selection { background: rgba(59, 111, 227, 0.22); }
+
+:focus-visible {
+  outline: 3px solid rgba(59, 111, 227, 0.45);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.r-skip {
+  position: absolute;
+  left: 1rem;
+  top: -100px;
+  z-index: 2000;
+  background: var(--r-tide);
+  color: #fff;
+  padding: 0.6rem 1rem;
+  border-radius: 10px;
+  font-weight: 700;
+  &:focus { top: 0.75rem; color: #fff; }
+}
+
+// The mark's rings read their colours from tokens.
+.r-mark {
+  flex: none;
+  display: block;
+  .r-mark__ring1 { stroke: var(--r-ring-1); }
+  .r-mark__ring2 { stroke: var(--r-ring-2); }
+  .r-mark__ring3 { stroke: var(--r-ring-3); }
+  .r-mark__eye { fill: var(--r-face); }
+  .r-mark__smile { stroke: var(--r-face); }
+}
+
+// Surfaces
+.r-panel, .card {
+  background: var(--r-panel);
+  border: 1px solid var(--r-line);
+  border-radius: var(--r-radius-panel);
+  box-shadow: var(--r-shadow);
+}
+.r-panel { padding: 1.5rem; }
+.card { --bs-card-bg: var(--r-panel); --bs-card-border-color: var(--r-line); }
+
+// Badges
+.badge { letter-spacing: 0.01em; }
+.badge.bg-info, .badge.bg-secondary, .badge.text-bg-secondary {
+  background: var(--r-tide-soft) !important;
+  color: var(--r-tide-deep) !important;
+}
+[data-bs-theme="dark"] .badge.bg-info,
+[data-bs-theme="dark"] .badge.bg-secondary { color: #b3cdfb !important; }
+
+// Alerts: soft fills with a strong edge, never the Bootstrap pastel blocks.
+.alert {
+  border: 1px solid transparent;
+  border-left-width: 4px;
+  border-radius: 12px;
+  font-weight: 600;
+  box-shadow: var(--r-shadow-sm);
+}
+.alert-info { background: var(--r-tide-soft); border-color: var(--r-tide); color: var(--r-heading); }
+.alert-success { background: var(--r-solved-soft); border-color: var(--r-solved); color: var(--r-heading); }
+.alert-danger { background: var(--r-red-soft); border-color: var(--r-red); color: var(--r-heading); }
+.alert-warning { background: var(--r-amber-soft); border-color: var(--r-amber); color: var(--r-heading); }
+.alert .btn-close { opacity: 0.5; }
+
+// Buttons
+.btn {
+  border-radius: var(--r-radius-control);
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+}
+.btn-primary {
+  --bs-btn-bg: var(--r-tide);
+  --bs-btn-border-color: var(--r-tide);
+  --bs-btn-hover-bg: var(--r-tide-deep);
+  --bs-btn-hover-border-color: var(--r-tide-deep);
+  --bs-btn-active-bg: var(--r-tide-deep);
+  --bs-btn-active-border-color: var(--r-tide-deep);
+  --bs-btn-disabled-bg: var(--r-tide);
+  --bs-btn-disabled-border-color: var(--r-tide);
+  box-shadow: 0 2px 10px rgba(59, 111, 227, 0.28);
+}
+.btn-outline-secondary, .btn-secondary, .btn-info, .btn-outline-info, .btn-light {
+  --bs-btn-color: var(--r-heading);
+  --bs-btn-bg: var(--r-panel);
+  --bs-btn-border-color: var(--r-line-strong);
+  --bs-btn-hover-color: var(--r-tide-deep);
+  --bs-btn-hover-bg: var(--r-tide-soft);
+  --bs-btn-hover-border-color: var(--r-shallows);
+  --bs-btn-active-color: var(--r-tide-deep);
+  --bs-btn-active-bg: var(--r-tide-soft);
+  --bs-btn-active-border-color: var(--r-tide);
+}
+[data-bs-theme="dark"] {
+  .btn-outline-secondary, .btn-secondary, .btn-info, .btn-outline-info, .btn-light {
+    --bs-btn-hover-color: #d4e3fd;
+    --bs-btn-active-color: #d4e3fd;
+  }
+}
+.btn-danger, .btn-outline-danger { --bs-btn-hover-color: #fff; }
+.btn-success {
+  --bs-btn-bg: var(--r-solved);
+  --bs-btn-border-color: var(--r-solved);
+}
+.btn-link { font-weight: 600; }
+
+// Dropdowns
+.dropdown-menu {
+  --bs-dropdown-bg: var(--r-panel);
+  --bs-dropdown-border-color: var(--r-line);
+  --bs-dropdown-link-color: var(--r-text);
+  --bs-dropdown-link-hover-bg: var(--r-tide-soft);
+  --bs-dropdown-link-hover-color: var(--r-tide-deep);
+  --bs-dropdown-link-active-bg: var(--r-tide);
+  --bs-dropdown-link-active-color: #fff;
+  box-shadow: var(--r-shadow-lift);
+  padding: 0.4rem;
+}
+.dropdown-item {
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.92rem;
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+}
+
+// Nav pills (brackets, filters)
+.nav-pills {
+  --bs-nav-pills-link-active-bg: var(--r-tide);
+  gap: 0.35rem;
+  .nav-link {
+    border-radius: 99px;
+    font-weight: 700;
+    color: var(--r-muted);
+    background: var(--r-panel);
+    border: 1px solid var(--r-line);
+    &:hover { color: var(--r-tide-deep); border-color: var(--r-shallows); }
+    &.active { color: #fff; border-color: var(--r-tide); }
+  }
+}
+
+// Pagination
+.pagination {
+  --bs-pagination-border-color: var(--r-line);
+  --bs-pagination-bg: var(--r-panel);
+  --bs-pagination-color: var(--r-text);
+  --bs-pagination-hover-bg: var(--r-tide-soft);
+  --bs-pagination-active-bg: var(--r-tide);
+  --bs-pagination-active-border-color: var(--r-tide);
+  gap: 0.3rem;
+  .page-link { border-radius: 9px !important; font-weight: 700; }
+}
+
+// Toasts and modals used by CTFd notifications
+.toast {
+  --bs-toast-bg: var(--r-panel);
+  --bs-toast-header-bg: var(--r-panel);
+  --bs-toast-border-color: var(--r-line);
+  box-shadow: var(--r-shadow-lift);
+  border-left: 4px solid var(--r-tide);
+  .toast-header { border-bottom: 0; color: var(--r-heading); font-weight: 800; }
+}
+
+.spinner, .fa-spin.spinner {
+  color: var(--r-shallows);
+  opacity: 1;
+}
+
+// Loading state: three rings pulse outward instead of a spinner.
+.r-loading {
+  display: grid;
+  place-items: center;
+  min-height: 40vh;
+  .r-mark { width: 56px; height: 56px; }
+  .r-mark__ring1 { animation: r-pulse 1.6s ease-in-out infinite; }
+  .r-mark__ring2 { animation: r-pulse 1.6s ease-in-out 0.15s infinite; }
+  .r-mark__ring3 { animation: r-pulse 1.6s ease-in-out 0.3s infinite; }
+}
+@keyframes r-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+// Footer
+.r-footer {
+  flex: none;
+  border-top: 1px solid var(--r-line);
+  background: var(--r-panel);
+  font-size: 0.86rem;
+  color: var(--r-muted);
+}
+.r-footer__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-top: 1.1rem;
+  padding-bottom: 1.1rem;
+}
+.r-footer__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 800;
+  color: var(--r-heading);
+  &:hover { color: var(--r-tide); }
+}
+.r-footer__links {
+  display: flex;
+  gap: 1.1rem;
+  flex-wrap: wrap;
+  align-items: center;
+  a { color: var(--r-muted); font-weight: 600; &:hover { color: var(--r-tide); } }
+}
+
+// Email verification nudge
+.ctfdio-email-nudge { box-shadow: var(--r-shadow-lift); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

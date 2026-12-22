@@ -1,0 +1,12 @@
+# WordPress sites built into every image — one per line:  domain|Site Title
+# Each lands in /var/www/html/<domain>. Add more later on a running server with:
+#   sudo ripple-wp-site <domain> "<Title>"
+# Bind9 answers for all of *.rpl, so a new site needs no DNS change.
+# Reserved for other services (don't use here): ripple, mail, ctf, cyberchef,
+#   why, fakebook, linkup, things, viruspartial
+# The organisations below are fictional placeholders — rename to suit.
+
+aquaflow-water.rpl|AquaFlow Water Services
+northgrid-energy.rpl|NorthGrid Energy
+portmaris.rpl|Port Maris Authority
+skyharbour-airport.rpl|SkyHarbour International Airport

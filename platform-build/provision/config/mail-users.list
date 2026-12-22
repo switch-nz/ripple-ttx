@@ -1,0 +1,12 @@
+# Mailboxes — one per line:  email|password|Display Name
+# Any domain used here becomes a hosted mail domain automatically.
+# Re-apply after editing on a running server:  sudo ripple-mail-sync
+# Change these passwords before a real delivery.
+
+facilitator@ripple.rpl|ChangeMe-Ripple1|Exercise Control
+ceo@aquaflow-water.rpl|Exercise1!|Chief Executive
+ciso@aquaflow-water.rpl|Exercise1!|Chief Information Security Officer
+it.ops@aquaflow-water.rpl|Exercise1!|IT Operations
+comms@aquaflow-water.rpl|Exercise1!|Communications Lead
+legal@aquaflow-water.rpl|Exercise1!|Legal Counsel
+ot.engineer@aquaflow-water.rpl|Exercise1!|OT Engineer

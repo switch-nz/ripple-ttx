@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<title>VirusPartial</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="#">
+    <svg viewBox="0 0 34 28" aria-hidden="true"><rect x="0" y="16" width="6" height="12"/><rect x="9" y="8" width="6" height="20"/><rect class="hot" x="18" y="0" width="6" height="28"/><rect x="27" y="16" width="6" height="12"/></svg>
+    VirusPartial
+  </a>
+  <a class="again" href="#" hidden>Check another file</a>
+</header>
+<main id="main" tabindex="-1"></main>
+<footer>
+  <p><strong>Training simulation.</strong> Results are written for exercises. Files are not scanned, and they never leave your device.</p>
+</footer>
+<div class="dropping" hidden><p>Drop the file to check it</p></div>
+<noscript><p class="wrap">VirusPartial needs JavaScript to read the file.</p></noscript>
+<script src="sha256.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

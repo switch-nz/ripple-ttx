@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% import "macros/ripple.html" as r with context %}
+
+{% block body_class %}r-page-auth{% endblock %}
+
+{% block content %}
+  {% call r.auth_shell(_("Create an account"), _("Pick a name the other players will see on the scoreboard.")) %}
+    {% include "components/errors.html" %}
+
+    {% if integrations.mlc() %}
+      <a class="btn btn-outline-secondary w-100" href="{{ url_for('auth.oauth_login') }}">
+        {% trans %}Register with Major League Cyber{% endtrans %}
+      </a>
+      <div class="r-auth__or"><span>{% trans %}or{% endtrans %}</span></div>
+    {% endif %}
+
+    {% with form = Forms.auth.RegistrationForm() %}
+      {% from "macros/forms.html" import render_extra_fields %}
+
+      <form method="post" accept-charset="utf-8" role="form" class="r-auth__fields">
+        <div class="mb-3">
+          {{ form.name.label(class="form-label") }}
+          {{ form.name(class="form-control", value=name, autocomplete="username", autofocus=True) }}
+          <small class="form-text">{% trans %}Shown on the scoreboard{% endtrans %}</small>
+        </div>
+
+        <div class="mb-3">
+          {{ form.email.label(class="form-label") }}
+          {{ form.email(class="form-control", value=email, autocomplete="email") }}
+          <small class="form-text">{% trans %}Never shown to other players{% endtrans %}</small>
+        </div>
+
+        <div class="mb-3">
+          {{ form.password.label(class="form-label") }}
+          {{ form.password(class="form-control", value=password, autocomplete="new-password") }}
+        </div>
+
+        {{ form.nonce() }}
+
+        {{ render_extra_fields(form.extra) }}
+
+        {{ form.submit(class="btn btn-primary w-100 r-auth__submit", value=_("Create account")) }}
+
+        {% if Configs.tos_or_privacy %}
+          <p class="r-auth__legal">
+            {% trans trimmed privacy_link=Configs.privacy_link, tos_link=Configs.tos_link %}
+            By registering, you agree to the
+            <a href="{{ privacy_link }}" target="_blank">privacy policy</a>
+            and <a href="{{ tos_link }}" target="_blank">terms of service</a>
+            {% endtrans %}
+          </p>
+        {% endif %}
+      </form>
+    {% endwith %}
+
+    <p class="r-auth__switch">{% trans %}Already registered?{% endtrans %} <a href="{{ url_for('auth.login') }}">{% trans %}Log in{% endtrans %}</a></p>
+  {% endcall %}
+{% endblock %}

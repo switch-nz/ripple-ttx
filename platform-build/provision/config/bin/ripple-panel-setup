@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""ripple-panel-setup: first-time settings for the facilitator control panel.
+
+Writes /var/lib/ripple/control-panel/config.json to suit this server, copies in
+the exercise packs, and sets a random facilitator password, recorded in
+/root/ripple/credentials.txt. Settings and passwords that exist already are kept.
+"""
+import json, os, pathlib, secrets, shutil, subprocess, sys
+
+APP = pathlib.Path("/opt/ripple/control-panel")
+DATA = pathlib.Path("/var/lib/ripple/control-panel")
+tld = os.environ.get("RIPPLE_TLD", "rpl")
+domain = os.environ.get("RIPPLE_DOMAIN", f"ripple.{tld}")
+mail = os.environ.get("MAIL_DOMAIN", domain)
+
+os.umask(0o022)
+DATA.mkdir(parents=True, exist_ok=True)
+DATA.chmod(0o700)
+cfg_file = DATA / "config.json"
+cfg = json.loads(cfg_file.read_text(encoding="utf-8")) if cfg_file.exists() else {}
+
+social = [(n, f"{n}.{tld}") for n in ("why", "fakebook", "linkup", "things") if pathlib.Path(f"/var/www/{n}/index.html").exists()]
+services = ["nginx", "postfix", "dovecot", "bind9", "smbd", "ripple-slidesynq", "ripple-ctfd"]
+units = subprocess.run(["systemctl", "list-unit-files", "--no-legend", "--plain"], capture_output=True, text=True).stdout
+known = {line.split()[0].removesuffix(".service") for line in units.splitlines() if line.strip()}
+if "bind9" not in known and "named" in known:
+    services[services.index("bind9")] = "named"
+
+defaults = {
+    "webmail_url": f"http://mail.{tld}",
+    "mail_domain": mail,
+    "accounts_list_file": "/etc/ripple/participants.list",
+    "after_account_change": ["/usr/local/sbin/ripple-mail-sync"],
+    "white_cell_address": f"facilitator@{mail}",
+    "postfix_virtual_file": "/etc/postfix/virtual",
+    # Participants see their role's files at \\ripple.rpl\injects\<role>
+    "share_path_template": "{shares_root}/injects/{role}",
+    "websites": [f"{n} | http://{host} | /var/www/{n} | /etc/nginx/sites-available/{host}" for n, host in social],
+    "websites_protected": [f"ctf.{tld}", f"mail.{tld}", f"webmail.{tld}"],
+    "nginx_panel_vhost": domain,
+    "services": [s for s in services if s in known],
+    "reset_commands": ["/usr/local/sbin/ripple-social-reset"] if social else [],
+    "web_pages_dir": str(DATA / "web_pages"),
+    "exercises_dir": str(DATA / "exercises"),
+    "state_file": str(DATA / "state.json"),
+    "outbox_dir": str(DATA / "outbox"),
+}
+for k, v in defaults.items():
+    cfg.setdefault(k, v)
+tmp = cfg_file.with_suffix(".tmp")
+tmp.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+tmp.chmod(0o600)
+tmp.replace(cfg_file)
+
+# Packs and scenario pages live in the data folder, so your own are kept when the panel is updated
+for pack in sorted((APP / "exercises").glob("*/exercise.json")):
+    dest = DATA / "exercises" / pack.parent.name
+    if not dest.exists():
+        shutil.copytree(pack.parent, dest)
+(DATA / "web_pages").mkdir(exist_ok=True)
+for src in sorted((APP / "web_pages").glob("*.html")):
+    if not (DATA / "web_pages" / src.name).exists():
+        shutil.copy2(src, DATA / "web_pages" / src.name)
+
+if not cfg.get("admin_password_hash"):
+    alphabet = "abcdefghjkmnpqrstuvwxyz23456789"
+    pw = "-".join("".join(secrets.choice(alphabet) for _ in range(4)) for _ in range(4))
+    r = subprocess.run([sys.executable, str(APP / "ripple_panel.py"), "--config", str(cfg_file), "--set-password-stdin"], input=pw + "\n", text=True, cwd=APP)
+    if r.returncode:
+        sys.exit("Could not set the facilitator password")
+    creds = pathlib.Path("/root/ripple/credentials.txt")
+    creds.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with open(creds, "a", encoding="utf-8") as f:
+        f.write(f"Control panel: http://{domain}/control/   password {pw}\n")
+    creds.chmod(0o600)
+print("Control panel is set up")

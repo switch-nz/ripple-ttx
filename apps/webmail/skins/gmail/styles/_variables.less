@@ -1,0 +1,179 @@
+/**
+ * Gmail-style skin — variable overrides for Elastic (Material 3 palette)
+ */
+
+// ---- Light palette ---------------------------------------------------------
+@gm-primary:            #0b57d0;
+@gm-primary-hover:      #0842a0;
+@gm-on-primary:         #ffffff;
+@gm-canvas:             #f6f8fc;
+@gm-surface:            #ffffff;
+@gm-read-row:           #f2f6fc;
+@gm-hover:              rgba(68, 71, 70, .08);
+@gm-pressed:            rgba(68, 71, 70, .12);
+@gm-nav-selected:       #d3e3fd;
+@gm-row-selected:       #c2dbff;
+@gm-compose:            #c2e7ff;
+@gm-on-compose:         #001d35;
+@gm-search:             #e9eef6;
+@gm-outline:            #c4c7c5;
+@gm-divider:            #e1e3e1;
+@gm-text:               #1f1f1f;
+@gm-text-2:             #444746;
+@gm-text-3:             #5e5e5e;
+@gm-on-selected:        #041e49;
+@gm-star:               #f4b400;
+@gm-red:                #b3261e;
+@gm-green:              #146c2e;
+
+// ---- Dark palette ----------------------------------------------------------
+@gm-d-primary:          #a8c7fa;
+@gm-d-canvas:           #1b1b1b;
+@gm-d-surface:          #282a2c;
+@gm-d-read-row:         #2a2c2e;
+@gm-d-unread-row:       #333537;
+@gm-d-hover:            rgba(227, 227, 227, .08);
+@gm-d-nav-selected:     #004a77;
+@gm-d-row-selected:     #0e3a66;
+@gm-d-compose:          #004a77;
+@gm-d-on-compose:       #c2e7ff;
+@gm-d-search:           #333537;
+@gm-d-outline:          #8e918f;
+@gm-d-divider:          #444746;
+@gm-d-text:             #e3e3e3;
+@gm-d-text-2:           #c4c7c5;
+@gm-d-text-3:           #a8aaa9;
+
+@gm-appbar-height:      64px;
+@gm-rail-width:         72px;
+@gm-radius:             16px;
+
+// ---- Elastic overrides -----------------------------------------------------
+
+@layout-menu-width:     @gm-rail-width;
+@layout-header-height:  48px;
+@listing-line-height:   32px;
+
+@color-main:            @gm-primary;
+@color-main-dark:       @gm-primary-hover;
+@color-black:           @gm-text;
+@color-font:            @gm-text;
+@color-link:            @gm-primary;
+@color-link-hover:      @gm-primary-hover;
+@color-border:          @gm-divider;
+@color-error:           @gm-red;
+@color-success:         @gm-green;
+@color-warning:         #f29900;
+
+@color-black-shade-text:    @gm-text-3;
+@color-black-shade-border:  @gm-divider;
+@color-black-shade-bg:      @gm-read-row;
+
+@color-layout-border:               @gm-divider;
+@color-layout-header:               @gm-text;
+@color-layout-sidebar-background:   transparent;
+@color-layout-list-background:      @gm-surface;
+@color-layout-content-background:   @gm-surface;
+@color-layout-header-background:    @gm-surface;
+@color-layout-footer-background:    @gm-surface;
+@color-layout-mobile-header-background: @gm-surface;
+@color-layout-mobile-footer-background: @gm-surface;
+
+@color-taskmenu-background:                     @gm-canvas;
+@color-taskmenu-button:                         @gm-text-2;
+@color-taskmenu-button-selected:                @gm-text;
+@color-taskmenu-button-action:                  @gm-on-compose;
+@color-taskmenu-button-selected-background:     transparent;
+@color-taskmenu-button-action-background:       transparent;
+@color-taskmenu-button-hover:                   @gm-text;
+@color-taskmenu-button-selected-hover:          @gm-text;
+@color-taskmenu-button-action-hover:            @gm-on-compose;
+@color-taskmenu-button-background-hover:        transparent;
+@color-taskmenu-button-action-background-hover: transparent;
+@color-taskmenu-button-logout:                  @gm-text-2;
+@color-taskmenu-button-logout-hover:            @gm-red;
+
+@color-toolbar-button:                  @gm-text-2;
+@color-toolbar-button-background-hover: @gm-hover;
+@color-searchbar-background:            @gm-surface;
+
+@color-menu-hover:               @gm-text;
+@color-menu-hover-background:    @gm-hover;
+
+@color-list:                        @gm-text;
+@color-list-selected:               @gm-text;
+@color-list-selected-background:    @gm-row-selected;
+@color-list-flagged:                @gm-text;
+@color-list-deleted:                fadeout(@gm-text, 55%);
+@color-list-secondary:              @gm-text-3;
+@color-list-droptarget-background:  @gm-nav-selected;
+@color-list-focus-indicator:        @gm-primary;
+@color-list-border:                 @gm-divider;
+@color-list-badge:                  @gm-text;
+@color-list-badge-background:       transparent;
+@color-list-recent:                 @gm-text;
+@color-list-recent-badge:           @gm-text;
+@color-list-recent-badge-background: transparent;
+@color-list-pagenav:                @gm-text-3;
+@color-list-icon:                   @gm-text-3;
+@color-list-unread-status:          @gm-primary;
+
+@color-attachmentlist-border:       @gm-outline;
+@color-attachmentlist-background:   @gm-surface;
+
+@color-drag-layer:                  #fff;
+@color-drag-layer-background:       #202124;
+
+@color-message-information:         #202124;
+@color-message-success:             #202124;
+@color-message-warning:             #202124;
+@color-message-error:               @gm-red;
+@color-message-loading:             #202124;
+@color-message-warning-text:        #fff;
+
+@color-popover-shadow:              fadeout(#000, 80%);
+@color-popover-separator:           @gm-text-3;
+@color-popover-separator-background: @gm-canvas;
+@color-popover-mobile-header-background: @gm-primary;
+
+@color-dialog-overlay-background:   fade(#000, 40%);
+@color-dialog-header-border:        transparent;
+
+@color-input-border:                @gm-outline;
+@color-input-border-focus:          @gm-primary;
+@color-input-border-focus-shadow:   transparent;
+@color-input-placeholder:           @gm-text-3;
+@color-recipient-input-background:  @gm-search;
+
+@color-btn-secondary:               @gm-primary;
+@color-btn-secondary-background:    @gm-surface;
+@color-btn-primary-background:      @gm-primary;
+
+@color-quota-value:                 @gm-primary;
+@color-blockquote-0:                @gm-primary;
+@color-table-border:                @gm-divider;
+
+@color-scrollbar-thumb:     #dadce0;
+@color-scrollbar-track:     transparent;
+
+// Dark mode
+@color-dark-main:           @gm-d-primary;
+@color-dark-background:     @gm-d-canvas;
+@color-dark-font:           @gm-d-text;
+@color-dark-border:         @gm-d-divider;
+@color-dark-hint:           @gm-d-text-3;
+@color-dark-list-selected:              @gm-d-text;
+@color-dark-list-selected-background:   @gm-d-row-selected;
+@color-dark-list-badge:                 @gm-d-text;
+@color-dark-list-badge-background:      transparent;
+@color-dark-list-border:                @gm-d-divider;
+@color-dark-input-border:               @gm-d-outline;
+@color-dark-input-background:           @gm-d-surface;
+@color-dark-input-background-focus:     @gm-d-surface;
+@color-dark-input-addon-background:     @gm-d-read-row;
+@color-dark-btn-primary-background:     @gm-d-primary;
+@color-dark-btn-secondary-background:   @gm-d-unread-row;
+@color-dark-popover-background:         @gm-d-surface;
+@color-dark-popover-border:             @gm-d-divider;
+@color-dark-scrollbar-thumb:            #5f6368;
+@color-dark-scrollbar-track:            transparent;

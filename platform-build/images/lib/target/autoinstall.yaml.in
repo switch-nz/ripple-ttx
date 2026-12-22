@@ -1,0 +1,55 @@
+#cloud-config
+# RIPPLE offline autoinstall (Ubuntu Server). Rendered by images/lib/stage.sh
+# into /ripple/nocloud/user-data on the ISO.
+# Installs the Ubuntu Server base from the ISO alone (no mirror, no network
+# needed), copies the RIPPLE payload, and enables first-boot provisioning.
+autoinstall:
+  version: 1
+  interactive-sections: []
+  locale: en_US.UTF-8
+  keyboard:
+    layout: us
+  timezone: UTC
+
+  # DHCP on any wired NIC; don't hold up boot when no cable/DHCP is present
+  network:
+    version: 2
+    ethernets:
+      wired:
+        match:
+          name: "e*"
+        dhcp4: true
+        optional: true
+
+  # Offline-friendly: no geo lookup; if no mirror answers, install from the ISO
+  apt:
+    geoip: false
+    fallback: offline-install
+
+  identity:
+    realname: RIPPLE Admin
+    hostname: ripple
+    username: "@USER@"
+    password: "@PWHASH@"
+
+  ssh:
+    install-server: true
+    allow-pw: true
+
+  # Whole-disk install to the largest disk. The installer never picks the
+  # USB/DVD it booted from.
+  storage:
+    layout:
+      name: direct
+      match:
+        size: largest
+
+  late-commands:
+    - mkdir -p /target/opt/ripple-installer
+    - sh -c 'for m in /cdrom /run/live/medium /media/cdrom; do if [ -d "$m/ripple/provision" ]; then cp -a "$m/ripple/." /target/opt/ripple-installer/ && exit 0; fi; done; echo "RIPPLE payload not found on install media" >&2; exit 1'
+    - rm -rf /target/opt/ripple-installer/nocloud
+    - chmod 600 /target/opt/ripple-installer/build.env
+    - cp /target/opt/ripple-installer/ripple-firstboot.service /target/etc/systemd/system/
+    - curtin in-target --target=/target -- systemctl enable ripple-firstboot.service
+
+  shutdown: reboot

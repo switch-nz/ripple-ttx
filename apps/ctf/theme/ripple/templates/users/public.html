@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block body_class %}r-page-profile{% endblock %}
+
+{% block content %}
+  {% include "components/user_header.html" %}
+  <div class="container">
+    {% include "components/errors.html" %}
+    {% with solves = user.solves, awards = user.awards, place = account.place if account else None, score = account.score if (account and account.place) else None, graphs_xdata = "UserGraphs", show_members = False %}
+      {% include "components/profile_stats.html" %}
+    {% endwith %}
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+      window.USER = {{ {
+      'type': 'user',
+      'id': user.id,
+      'name': user.name,
+      'account_id': user.id,
+    } | tojson }};
+  </script>
+
+  {{ Assets.js("assets/js/users/public.js") }}
+{% endblock %}

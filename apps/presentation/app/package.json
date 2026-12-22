@@ -1,0 +1,13 @@
+{
+  "name": "ripple-presentations",
+  "version": "2.0.0",
+  "description": "Live presenter-controlled slide presentations with real-time audience sync, PowerPoint-style click-to-build content reveals, animated slide transitions, image support, multiple decks, and import/export",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "license": "MIT"
+}

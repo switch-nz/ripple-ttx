@@ -1,0 +1,177 @@
+/**
+ * Outlook Web skin — variable overrides for Elastic
+ *
+ * LESS variables are lazily evaluated and the last definition wins,
+ * so redefining Elastic's variables here re-colours the whole parent skin.
+ */
+
+// ---- Fluent 2 palette ------------------------------------------------------
+
+@ol-brand:              #0f6cbd;
+@ol-brand-hover:        #115ea3;
+@ol-brand-pressed:      #0c3b5e;
+@ol-brand-tint:         #ebf3fc;
+@ol-brand-tint-2:       #cfe4fa;
+@ol-canvas:             #f0f0f0;
+@ol-surface:            #ffffff;
+@ol-hover:              #f5f5f5;
+@ol-pressed:            #e0e0e0;
+@ol-selected:           #e6e6e6;
+@ol-stroke:             #e0e0e0;
+@ol-stroke-strong:      #d1d1d1;
+@ol-text:               #242424;
+@ol-text-2:             #424242;
+@ol-text-3:             #616161;
+@ol-red:                #c50f1f;
+@ol-green:              #107c10;
+@ol-yellow:             #fde300;
+
+// Dark palette
+@ol-d-brand:            #479ef5;
+@ol-d-canvas:           #141414;
+@ol-d-surface:          #292929;
+@ol-d-surface-2:        #1f1f1f;
+@ol-d-hover:            #3d3d3d;
+@ol-d-selected:         #383838;
+@ol-d-stroke:           #3d3d3d;
+@ol-d-text:             #ffffff;
+@ol-d-text-2:           #d6d6d6;
+@ol-d-text-3:           #adadad;
+
+@ol-radius:             8px;
+@ol-radius-sm:          4px;
+@ol-appbar-height:      48px;
+@ol-rail-width:         68px;
+
+// ---- Elastic overrides -----------------------------------------------------
+
+@page-font-size:        14px;
+@layout-menu-width:     @ol-rail-width;
+@layout-header-height:  48px;
+@listing-line-height:   34px;
+
+@color-main:            @ol-brand;
+@color-main-dark:       @ol-brand-pressed;
+@color-black:           @ol-text;
+@color-font:            @ol-text;
+@color-link:            @ol-brand;
+@color-link-hover:      @ol-brand-hover;
+@color-border:          @ol-stroke;
+@color-error:           @ol-red;
+@color-success:         @ol-green;
+@color-warning:         #f7630c;
+
+@color-black-shade-text:    @ol-text-3;
+@color-black-shade-border:  @ol-stroke;
+@color-black-shade-bg:      @ol-hover;
+
+@color-layout-border:               @ol-stroke;
+@color-layout-header:               @ol-text;
+@color-layout-sidebar-background:   transparent;
+@color-layout-list-background:      @ol-surface;
+@color-layout-content-background:   @ol-surface;
+@color-layout-header-background:    @ol-surface;
+@color-layout-footer-background:    @ol-surface;
+@color-layout-mobile-header-background: @ol-surface;
+@color-layout-mobile-footer-background: @ol-surface;
+
+@color-taskmenu-background:                     @ol-canvas;
+@color-taskmenu-button:                         @ol-text-3;
+@color-taskmenu-button-selected:                @ol-brand;
+@color-taskmenu-button-action:                  #fff;
+@color-taskmenu-button-selected-background:     transparent;
+@color-taskmenu-button-action-background:       transparent;
+@color-taskmenu-button-hover:                   @ol-brand;
+@color-taskmenu-button-selected-hover:          @ol-brand;
+@color-taskmenu-button-action-hover:            #fff;
+@color-taskmenu-button-background-hover:        transparent;
+@color-taskmenu-button-action-background-hover: transparent;
+@color-taskmenu-button-logout:                  @ol-text-3;
+@color-taskmenu-button-logout-hover:            @ol-red;
+
+@color-toolbar-button:                  @ol-text;
+@color-toolbar-button-background-hover: @ol-hover;
+@color-searchbar-background:            @ol-surface;
+
+@color-menu-hover:               @ol-text;
+@color-menu-hover-background:    @ol-hover;
+
+@color-list:                        @ol-text;
+@color-list-selected:               @ol-text;
+@color-list-selected-background:    @ol-brand-tint-2;
+@color-list-flagged:                @ol-text;
+@color-list-deleted:                fadeout(@ol-text, 55%);
+@color-list-secondary:              @ol-text-3;
+@color-list-droptarget-background:  @ol-brand-tint;
+@color-list-focus-indicator:        @ol-brand;
+@color-list-border:                 #f0f0f0;
+@color-list-badge:                  @ol-brand;
+@color-list-badge-background:       transparent;
+@color-list-recent:                 @ol-brand;
+@color-list-recent-badge:           @ol-brand;
+@color-list-recent-badge-background: transparent;
+@color-list-pagenav:                @ol-text-3;
+@color-list-icon:                   @ol-text-3;
+@color-list-unread-status:          @ol-brand;
+
+@color-attachmentlist-border:       @ol-stroke;
+@color-attachmentlist-background:   @ol-surface;
+
+@color-drag-layer:                  #fff;
+@color-drag-layer-background:       @ol-brand;
+@color-drag-layer-shadow:           fadeout(#000, 80%);
+
+@color-message-background:          @ol-surface;
+@color-message-information:         @ol-brand;
+@color-message-success:             @ol-green;
+@color-message-warning:             #f7630c;
+@color-message-error:               @ol-red;
+@color-message-loading:             @ol-text-2;
+
+@color-popover-shadow:              fadeout(#000, 82%);
+@color-popover-separator:           @ol-text-3;
+@color-popover-separator-background: @ol-hover;
+@color-popover-mobile-header-background: @ol-brand;
+
+@color-dialog-overlay-background:   fade(#000, 40%);
+@color-dialog-header-border:        @ol-stroke;
+
+@color-input-border:                @ol-stroke-strong;
+@color-input-border-focus:          @ol-brand;
+@color-input-border-focus-shadow:   transparent;
+@color-input-placeholder:           #707070;
+@color-recipient-input-background:  @ol-brand-tint;
+
+@color-btn-secondary:               @ol-text;
+@color-btn-secondary-background:    @ol-surface;
+@color-btn-primary-background:      @ol-brand;
+
+@color-quota-value:                 @ol-brand;
+@color-blockquote-0:                @ol-brand;
+
+@color-table-border:                @ol-stroke;
+
+@color-scrollbar-thumb:     #c7c7c7;
+@color-scrollbar-track:     transparent;
+
+// Dark mode
+@color-dark-main:           @ol-d-brand;
+@color-dark-background:     @ol-d-canvas;
+@color-dark-font:           @ol-d-text-2;
+@color-dark-border:         @ol-d-stroke;
+@color-dark-hint:           @ol-d-text-3;
+@color-dark-list-selected:              @ol-d-text;
+@color-dark-list-selected-background:   #0c3b5e;
+@color-dark-list-badge:                 @ol-d-brand;
+@color-dark-list-badge-background:      transparent;
+@color-dark-list-border:                @ol-d-surface-2;
+@color-dark-input-border:               #666;
+@color-dark-input-background:           @ol-d-surface-2;
+@color-dark-input-background-focus:     @ol-d-surface-2;
+@color-dark-input-addon-background:     @ol-d-surface;
+@color-dark-btn-primary-background:     #115ea3;
+@color-dark-btn-secondary-background:   @ol-d-hover;
+@color-dark-popover-background:         @ol-d-surface;
+@color-dark-popover-border:             @ol-d-stroke;
+@color-dark-scrollbar-thumb:            #5c5c5c;
+@color-dark-scrollbar-track:            transparent;

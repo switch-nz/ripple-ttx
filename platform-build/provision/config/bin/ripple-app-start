@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# ripple-app-start <app>  — how the systemd unit launches a RIPPLE app.
+#   /opt/ripple/<app>/start.sh   if present and executable, else
+#   node <package.json "main">   for a Node.js app (e.g. SlideSynq)
+set -euo pipefail
+app="${1:?usage: ripple-app-start <app>}"
+d="/opt/ripple/${app}"
+cd "$d"
+if [[ -x "$d/start.sh" ]]; then
+  exec "$d/start.sh"
+fi
+if [[ -f "$d/package.json" ]]; then
+  main="$(node -e 'const p=require(process.argv[1]); process.stdout.write(p.main || "index.js")' "$d/package.json")"
+  exec node "$d/$main"
+fi
+echo "ripple-app-start: nothing to run in $d" >&2
+exit 1

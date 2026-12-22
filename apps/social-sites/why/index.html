@@ -1,0 +1,443 @@
+<!DOCTYPE HTML>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>why</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --accent:#1d9bf0; --bg:#000; --panel:#16181c; --border:#2f3336; --text:#e7e9ea; --muted:#71767b; }
+  body { font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--text); }
+  a { color:inherit; text-decoration:none; }
+  button { font-family:inherit; cursor:pointer; }
+  .accent { color:var(--accent); }
+
+  /* ---------- auth ---------- */
+  #auth { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; }
+  .authcard { width:100%; max-width:400px; }
+  .bird { font-size:44px; font-weight:900; color:var(--accent); text-align:center; margin-bottom:8px; }
+  .authcard h2 { font-size:26px; margin-bottom:20px; text-align:center; }
+  .authcard input { width:100%; padding:14px; margin-bottom:12px; background:transparent; border:1px solid var(--border);
+    border-radius:6px; color:var(--text); font-size:15px; }
+  .authcard input:focus { outline:none; border-color:var(--accent); }
+  .btn { width:100%; padding:13px; border:none; border-radius:999px; background:var(--accent); color:#fff;
+    font-weight:700; font-size:15px; }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .btn.ghost { background:transparent; border:1px solid var(--border); color:var(--text); }
+  .switch { text-align:center; margin-top:16px; color:var(--muted); font-size:14px; }
+  .switch a { color:var(--accent); cursor:pointer; }
+  .err { color:#f4212e; font-size:14px; margin-bottom:12px; text-align:center; min-height:18px; }
+  .hint { color:var(--muted); font-size:12px; text-align:center; margin-top:20px; line-height:1.6; }
+
+  /* ---------- app shell ---------- */
+  #app { display:none; max-width:1100px; margin:0 auto; }
+  .layout { display:grid; grid-template-columns:230px minmax(0,600px) 320px; }
+  nav { position:sticky; top:0; height:100vh; padding:12px 8px; border-right:1px solid var(--border); }
+  nav .logo { font-size:30px; font-weight:900; color:var(--accent); padding:8px 14px; }
+  nav a.navitem, nav button.navitem { display:flex; align-items:center; gap:16px; width:100%; text-align:left;
+    padding:12px 14px; border-radius:999px; font-size:19px; background:none; border:none; color:var(--text); }
+  nav a.navitem:hover, nav button.navitem:hover { background:#181818; }
+  nav .navicon { font-size:22px; width:26px; text-align:center; }
+  nav .post-btn { margin-top:14px; width:90%; padding:14px; background:var(--accent); color:#fff; border:none;
+    border-radius:999px; font-size:16px; font-weight:700; }
+
+  main { border-right:1px solid var(--border); min-height:100vh; }
+  .topbar { position:sticky; top:0; backdrop-filter:blur(12px); background:rgba(0,0,0,.65);
+    border-bottom:1px solid var(--border); z-index:5; }
+  .topbar h1 { font-size:20px; padding:16px; }
+  .tabs { display:flex; }
+  .tab { flex:1; text-align:center; padding:16px; color:var(--muted); font-weight:600; position:relative; }
+  .tab.active { color:var(--text); }
+  .tab.active::after { content:""; position:absolute; bottom:0; left:50%; transform:translateX(-50%);
+    width:56px; height:4px; border-radius:2px; background:var(--accent); }
+  .backbtn { background:none; border:none; color:var(--text); font-size:20px; padding:8px 12px; }
+
+  .avatar { border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff;
+    font-weight:700; flex-shrink:0; }
+  .compose { display:flex; gap:12px; padding:14px 16px; border-bottom:1px solid var(--border); }
+  .compose .avatar { width:48px; height:48px; }
+  .compose textarea { flex:1; background:transparent; border:none; color:var(--text); font-size:19px;
+    resize:none; outline:none; font-family:inherit; }
+  .compose-actions { display:flex; align-items:center; justify-content:space-between; margin-top:10px; }
+  .counter { font-size:13px; color:var(--muted); }
+  .counter.warn { color:#f4212e; }
+  .compose .btn { width:auto; padding:9px 20px; }
+
+  .post { display:flex; gap:12px; padding:14px 16px; border-bottom:1px solid var(--border); cursor:pointer; }
+  .post:hover { background:#080808; }
+  .post .avatar { width:46px; height:46px; }
+  .post .head { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .post .name { font-weight:700; }
+  .post .handle, .post .dot, .post .time { color:var(--muted); }
+  .post .body { margin-top:2px; white-space:pre-wrap; word-wrap:break-word; line-height:1.4; }
+  .tag { color:var(--accent); }
+  .actions { display:flex; gap:60px; margin-top:10px; color:var(--muted); font-size:13px; }
+  .act { display:flex; align-items:center; gap:6px; background:none; border:none; color:var(--muted); }
+  .act:hover { color:var(--accent); }
+  .act.like.on { color:#f91880; }
+  .act.like:hover { color:#f91880; }
+
+  aside { padding:12px; position:sticky; top:0; height:100vh; }
+  .search { width:100%; padding:12px 16px; background:var(--panel); border:1px solid transparent;
+    border-radius:999px; color:var(--text); font-size:15px; }
+  .search:focus { outline:none; background:transparent; border-color:var(--accent); }
+  .box { background:var(--panel); border-radius:16px; margin-top:16px; padding:14px 0; }
+  .box h3 { padding:0 16px 10px; font-size:19px; }
+  .sugg { display:flex; align-items:center; gap:10px; padding:10px 16px; }
+  .sugg:hover { background:#1c1f23; }
+  .sugg .avatar { width:40px; height:40px; }
+  .sugg .meta { flex:1; min-width:0; }
+  .sugg .meta .n { font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sugg .meta .h { color:var(--muted); font-size:13px; }
+  .followbtn { padding:7px 16px; border-radius:999px; background:var(--text); color:#000; border:none; font-weight:700; font-size:13px; }
+  .followbtn.on { background:transparent; color:var(--text); border:1px solid var(--border); }
+
+  /* profile */
+  .phead { padding:16px; border-bottom:1px solid var(--border); }
+  .phead .avatar { width:80px; height:80px; font-size:30px; }
+  .prow { display:flex; justify-content:space-between; align-items:flex-start; }
+  .pname { font-size:22px; font-weight:800; margin-top:10px; }
+  .phandle { color:var(--muted); }
+  .pbio { margin:10px 0; }
+  .pstats { display:flex; gap:20px; color:var(--muted); font-size:14px; }
+  .pstats b { color:var(--text); }
+  .empty { padding:40px 16px; text-align:center; color:var(--muted); }
+
+  .admin { margin:16px; padding:14px; border:1px solid var(--border); border-radius:12px; }
+  .admin h3 { font-size:15px; margin-bottom:8px; }
+  .admin label { display:flex; align-items:center; gap:8px; font-size:14px; }
+
+  @media (max-width:900px){ .layout{grid-template-columns:70px minmax(0,1fr);} aside{display:none;}
+    nav .logo,nav .label{display:block;} nav .label{display:none;} nav a.navitem,nav button.navitem{justify-content:center;}
+    nav .post-btn{font-size:0;padding:14px;} nav .post-btn::after{content:"+";font-size:22px;} }
+</style>
+</head>
+<body>
+  <div id="auth">
+    <div class="authcard">
+      <div class="bird">why</div>
+      <h2 id="authTitle">Sign in to why</h2>
+      <div class="err" id="authErr"></div>
+      <div id="regName" style="display:none"><input id="fDisplay" placeholder="Display name"></div>
+      <input id="fUser" placeholder="Username" autocomplete="off">
+      <input id="fPass" type="password" placeholder="Password">
+      <button class="btn" id="authBtn">Sign in</button>
+      <div class="switch" id="switchRow">Don't have an account? <a id="switchLink">Sign up</a></div>
+      <div class="hint">Demo: <b>maya_dev</b> / <b>password</b></div>
+    </div>
+  </div>
+
+  <div id="app">
+    <div class="layout">
+      <nav>
+        <div class="logo">why</div>
+        <a class="navitem" data-view="home"><span class="navicon">⌂</span><span class="label">Home</span></a>
+        <a class="navitem" id="navProfile"><span class="navicon">◎</span><span class="label">Profile</span></a>
+        <button class="navitem" id="navLogout"><span class="navicon">⏻</span><span class="label">Log out</span></button>
+        <button class="post-btn" id="navPost">Post</button>
+      </nav>
+      <main id="main"></main>
+      <aside>
+        <input class="search" id="search" placeholder="Search why">
+        <div id="searchResults"></div>
+        <div class="box" id="suggBox"><h3>Who to follow</h3><div id="suggList"></div></div>
+      </aside>
+    </div>
+  </div>
+
+<script src="common.js"></script>
+<script>
+window.PLATFORM = "why";
+const state = { me:null, view:"home", scope:"all", regOpen:true, mode:"login" };
+const $ = s => document.querySelector(s);
+
+/* ---------- auth screen ---------- */
+function renderAuth() {
+  $("#authTitle").textContent = state.mode === "login" ? "Sign in to why" : "Create your account";
+  $("#authBtn").textContent = state.mode === "login" ? "Sign in" : "Sign up";
+  $("#regName").style.display = state.mode === "login" ? "none" : "block";
+  $("#switchRow").innerHTML = state.mode === "login"
+    ? `Don't have an account? <a id="switchLink">Sign up</a>`
+    : `Already registered? <a id="switchLink">Sign in</a>`;
+  $("#switchLink").onclick = () => {
+    if (state.mode === "signup" && !state.regOpen) return;
+    state.mode = state.mode === "login" ? "signup" : "login"; $("#authErr").textContent = ""; renderAuth();
+  };
+  if (!state.regOpen && state.mode === "login") {
+    $("#switchRow").innerHTML = `<span style="color:var(--muted)">Registration is currently closed.</span>`;
+  }
+}
+$("#authBtn").onclick = async () => {
+  $("#authErr").textContent = "";
+  const u = $("#fUser").value.trim(), p = $("#fPass").value;
+  try {
+    if (state.mode === "login") { state.me = await API.login(u, p); }
+    else { state.me = await API.register({ username:u, password:p, display_name:$("#fDisplay").value.trim() }); }
+    enterApp();
+  } catch (e) { $("#authErr").textContent = e.message; }
+};
+[ "fUser","fPass","fDisplay" ].forEach(id => {
+  const el = $("#"+id); el && el.addEventListener("keydown", e => { if (e.key==="Enter") $("#authBtn").click(); });
+});
+
+/* ---------- shell ---------- */
+async function enterApp() {
+  $("#auth").style.display = "none";
+  $("#app").style.display = "block";
+  $("#navProfile").onclick = () => showProfile(state.me.username);
+  $("#navLogout").onclick = async () => { await API.logout(); location.reload(); };
+  $("#navPost").onclick = () => { showHome(); setTimeout(()=>$("#composeBox")?.focus(), 50); };
+  document.querySelector('[data-view="home"]').onclick = showHome;
+  $("#search").addEventListener("input", debounce(doSearch, 250));
+  loadSuggestions();
+  showHome();
+}
+
+function avatar(name, color, size, image) {
+  const s = size || 46;
+  const inner = image
+    ? `<img src="${H.esc(image)}" alt="" style="width:100%;height:100%;object-fit:cover">`
+    : H.initials(name);
+  return `<div class="avatar" style="width:${s}px;height:${s}px;background:${color||'#1d9bf0'};font-size:${Math.round(s/2.4)}px;overflow:hidden">${inner}</div>`;
+}
+
+/* ---------- home / timeline ---------- */
+async function showHome() {
+  state.view = "home";
+  const admin = state.me.is_admin ? `
+    <div class="admin"><h3>Admin — registration</h3>
+      <label><input type="checkbox" id="regToggle" ${state.regOpen?"checked":""}> Allow new sign-ups on why</label>
+    </div>` : "";
+  $("#main").innerHTML = `
+    <div class="topbar">
+      <h1>Home</h1>
+      <div class="tabs">
+        <div class="tab ${state.scope==='all'?'active':''}" data-scope="all">For you</div>
+        <div class="tab ${state.scope==='following'?'active':''}" data-scope="following">Following</div>
+      </div>
+    </div>
+    ${admin}
+    <div class="compose">
+      ${avatar(state.me.display_name, state.me.avatar_color, 48, state.me.avatar)}
+      <div style="flex:1">
+        <textarea id="composeBox" rows="2" placeholder="What's happening?"></textarea>
+        <div class="compose-actions">
+          <span id="composeMedia"></span>
+          <span class="counter" id="counter">280</span>
+          <button class="btn" id="postBtn" disabled>Post</button>
+        </div>
+      </div>
+    </div>
+    <div id="feed"></div>`;
+  document.querySelectorAll(".tab").forEach(t => t.onclick = () => { state.scope = t.dataset.scope; showHome(); });
+  const box = $("#composeBox"), btn = $("#postBtn"), cnt = $("#counter");
+  const picker = H.mediaPicker($("#composeMedia"), () => updateBtn());
+  function updateBtn() {
+    const left = 280 - box.value.length;
+    cnt.textContent = left; cnt.classList.toggle("warn", left < 20);
+    btn.disabled = (box.value.trim().length === 0 && !picker.file()) || left < 0;
+  }
+  box.addEventListener("input", updateBtn);
+  btn.onclick = async () => {
+    const f = picker.file();
+    btn.disabled = true;
+    try {
+      let image = null;
+      if (f) { image = (await API.upload(f)).url; }
+      await API.post(box.value.trim(), image);
+    } catch (e) { alert(e.message); updateBtn(); return; }
+    box.value = ""; cnt.textContent = "280"; picker.clear(); btn.disabled = true; loadFeed();
+  };
+  if (state.me.is_admin) $("#regToggle").onchange = async e => {
+    await API.setRegistration(e.target.checked); state.regOpen = e.target.checked;
+  };
+  loadFeed();
+}
+
+async function loadFeed() {
+  const posts = await API.feed(state.scope);
+  const feed = $("#feed");
+  if (!feed) return;
+  if (!posts.length) { feed.innerHTML = `<div class="empty">No posts yet. ${state.scope==='following'?'Follow people to fill your timeline.':'Be the first to post!'}</div>`; return; }
+  feed.innerHTML = posts.map(postHTML).join("");
+  wirePosts(feed);
+}
+
+function postHTML(p) {
+  return `<div class="post" data-id="${p.id}">
+    ${avatar(p.author.display_name, p.author.avatar_color, 46, p.author.avatar)}
+    <div style="flex:1;min-width:0">
+      <div class="head">
+        <span class="name" data-user="${p.author.username}">${H.esc(p.author.display_name)}${H.tick(p.author.verified)}</span>
+        <span class="handle">@${H.esc(p.author.username)}</span>
+        <span class="dot">·</span><span class="time">${H.timeAgo(p.created_at)}</span>
+      </div>
+      <div class="body">${H.rich(p.content)}</div>
+      ${H.imgHTML(p.image)}
+      <div class="actions">
+        <button class="act reply">💬 <span>${p.replies||""}</span></button>
+        <button class="act like ${p.liked?'on':''}">${p.liked?'♥':'♡'} <span>${p.likes||""}</span></button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function wirePosts(root) {
+  root.querySelectorAll(".post").forEach(el => {
+    const id = el.dataset.id;
+    el.addEventListener("click", ev => {
+      if (ev.target.closest(".act") || ev.target.closest("[data-user]")) return;
+      showThread(id);
+    });
+    el.querySelector(".like").onclick = async (ev) => {
+      ev.stopPropagation();
+      const r = await API.like(id);
+      const b = ev.currentTarget;
+      b.classList.toggle("on", r.liked);
+      b.innerHTML = `${r.liked?'♥':'♡'} <span>${r.likes||""}</span>`;
+    };
+    el.querySelector(".reply").onclick = ev => { ev.stopPropagation(); showThread(id); };
+    const nameEl = el.querySelector("[data-user]");
+    if (nameEl) nameEl.onclick = ev => { ev.stopPropagation(); showProfile(nameEl.dataset.user); };
+  });
+}
+
+/* ---------- thread ---------- */
+async function showThread(id) {
+  const data = await API.getPost(id);
+  const p = data.post;
+  $("#main").innerHTML = `
+    <div class="topbar" style="display:flex;align-items:center;gap:6px">
+      <button class="backbtn" id="back">←</button><h1 style="padding:12px 0">Post</h1>
+    </div>
+    <div class="post" style="cursor:default">
+      ${avatar(p.author.display_name, p.author.avatar_color, 46, p.author.avatar)}
+      <div style="flex:1;min-width:0">
+        <div class="head"><span class="name" data-user="${p.author.username}">${H.esc(p.author.display_name)}${H.tick(p.author.verified)}</span>
+          <span class="handle">@${H.esc(p.author.username)}</span><span class="dot">·</span><span class="time">${H.timeAgo(p.created_at)}</span></div>
+        <div class="body" style="font-size:18px">${H.rich(p.content)}</div>
+        ${H.imgHTML(p.image)}
+        <div class="actions">
+          <button class="act like ${p.liked?'on':''}" id="tlike">${p.liked?'♥':'♡'} <span>${p.likes||""}</span></button>
+        </div>
+      </div>
+    </div>
+    <div class="compose">
+      ${avatar(state.me.display_name, state.me.avatar_color, 48, state.me.avatar)}
+      <div style="flex:1"><textarea id="replyBox" rows="2" placeholder="Post your reply"></textarea>
+        <div class="compose-actions"><span id="replyMedia"></span><button class="btn" id="replyBtn" disabled>Reply</button></div></div>
+    </div>
+    <div id="replies">${data.replies.map(postHTML).join("")}</div>`;
+  $("#back").onclick = showHome;
+  $("#main").querySelector("[data-user]").onclick = e => showProfile(e.target.dataset.user);
+  $("#tlike").onclick = async e => { const r = await API.like(id); e.currentTarget.classList.toggle("on", r.liked);
+    e.currentTarget.innerHTML = `${r.liked?'♥':'♡'} <span>${r.likes||""}</span>`; };
+  const rb = $("#replyBox"), rbtn = $("#replyBtn");
+  const rpick = H.mediaPicker($("#replyMedia"), () => updateReplyBtn());
+  function updateReplyBtn() { rbtn.disabled = rb.value.trim().length === 0 && !rpick.file(); }
+  rb.addEventListener("input", updateReplyBtn);
+  rbtn.onclick = async () => {
+    const f = rpick.file();
+    rbtn.disabled = true;
+    try {
+      let image = null;
+      if (f) { image = (await API.upload(f)).url; }
+      await API.reply(id, rb.value.trim(), image);
+    } catch (e) { alert(e.message); updateReplyBtn(); return; }
+    showThread(id);
+  };
+  wirePosts($("#replies"));
+}
+
+/* ---------- profile ---------- */
+async function showProfile(username) {
+  const data = await API.user(username);
+  const u = data.user;
+  const isMe = u.id === state.me.id;
+  const followLabel = u.is_linked ? "Following" : "Follow";
+  $("#main").innerHTML = `
+    <div class="topbar" style="display:flex;align-items:center;gap:6px">
+      <button class="backbtn" id="back">←</button>
+      <div style="padding:8px 0"><div style="font-size:19px;font-weight:800">${H.esc(u.display_name)}${H.tick(u.verified)}</div>
+        <div style="color:var(--muted);font-size:13px">${u.post_count} posts</div></div>
+    </div>
+    <div class="phead">
+      <div class="prow">
+        <div class="avatar-wrap"${isMe?' id="avatarWrap" style="cursor:pointer" title="Change profile photo"':''}>${avatar(u.display_name, u.avatar_color, 80, u.avatar)}${isMe?'<span class="avatar-cam">📷</span>':''}</div>
+        ${isMe ? `<button class="followbtn on" id="editBtn" style="margin-top:10px">Edit profile</button>`
+               : `<button class="followbtn ${u.is_linked?'on':''}" id="followBtn" style="margin-top:10px">${followLabel}</button>`}
+      </div>
+      <div class="pname">${H.esc(u.display_name)}${H.tick(u.verified)}</div>
+      <div class="phandle">@${H.esc(u.username)}</div>
+      <div class="pbio">${H.rich(u.headline||"")}</div>
+      <div class="pstats"><span><b>${u.following}</b> Following</span><span><b>${u.followers}</b> Followers</span></div>
+    </div>
+    <div id="feed">${data.posts.length?data.posts.map(postHTML).join(""):'<div class="empty">No posts yet.</div>'}</div>`;
+  $("#back").onclick = showHome;
+  wirePosts($("#feed"));
+  if (!isMe) $("#followBtn").onclick = async e => {
+    const r = await API.follow(username);
+    e.target.textContent = r.linked ? "Following" : "Follow";
+    e.target.classList.toggle("on", r.linked);
+  };
+  if (isMe) $("#editBtn").onclick = editProfile;
+  if (isMe) $("#avatarWrap").onclick = () => H.chooseImage(async f => {
+    try { const up = await API.upload(f); state.me = await API.updateMe({ avatar: up.url }); showProfile(username); }
+    catch (e) { alert(e.message); }
+  });
+}
+
+async function editProfile() {
+  const bio = prompt("Your bio / headline:", state.me.headline || "");
+  if (bio === null) return;
+  const name = prompt("Display name:", state.me.display_name);
+  if (name === null) return;
+  state.me = await API.updateMe({ headline: bio, display_name: name });
+  showProfile(state.me.username);
+}
+
+/* ---------- search + suggestions ---------- */
+function debounce(fn, ms){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a), ms); }; }
+async function doSearch(e){
+  const q = e.target.value.trim();
+  const box = $("#searchResults");
+  if (!q){ box.innerHTML=""; $("#suggBox").style.display="block"; return; }
+  $("#suggBox").style.display="none";
+  const users = await API.search(q);
+  box.innerHTML = `<div class="box"><h3>People</h3>${users.map(suggHTML).join("")||'<div class="sugg">No results</div>'}</div>`;
+  wireSugg(box);
+}
+async function loadSuggestions(){
+  const users = await API.suggestions();
+  $("#suggList").innerHTML = users.map(suggHTML).join("") || '<div class="sugg">Nobody new right now</div>';
+  wireSugg($("#suggList"));
+}
+function suggHTML(u){
+  return `<div class="sugg" data-user="${u.username}">
+    ${avatar(u.display_name, u.avatar_color, 40, u.avatar)}
+    <div class="meta"><div class="n">${H.esc(u.display_name)}${H.tick(u.verified)}</div><div class="h">@${H.esc(u.username)}</div></div>
+    ${u.id!==state.me.id?`<button class="followbtn ${u.is_linked?'on':''}" data-follow="${u.username}">${u.is_linked?'Following':'Follow'}</button>`:''}
+  </div>`;
+}
+function wireSugg(root){
+  root.querySelectorAll(".sugg").forEach(el=>{
+    el.addEventListener("click", ev=>{ if(ev.target.dataset.follow) return; showProfile(el.dataset.user); });
+  });
+  root.querySelectorAll("[data-follow]").forEach(b=> b.onclick = async ev=>{
+    ev.stopPropagation(); const r = await API.follow(b.dataset.follow);
+    b.textContent = r.linked?"Following":"Follow"; b.classList.toggle("on", r.linked);
+  });
+}
+
+/* ---------- boot ---------- */
+(async function(){
+  try {
+    const cfg = await API.config();
+    state.regOpen = cfg.registration_open;
+    if (cfg.me) { state.me = cfg.me; enterApp(); }
+    else { renderAuth(); }
+  } catch(e){ renderAuth(); }
+})();
+</script>
+</body>
+</html>

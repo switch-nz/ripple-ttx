@@ -1,0 +1,341 @@
+// Component polish for CTFd's admin pages (Bootstrap 4 markup).
+
+body.ra {
+  h1, h2, h3, h4, h5, h6 { color: $ink; letter-spacing: -0.015em; font-family: inherit; }
+  h1, h2 { font-weight: 800; }
+  a { text-decoration: none; }
+  code { color: $tide-deep; background: $tide-soft; padding: 0.1em 0.4em; border-radius: 6px; }
+  pre code { background: none; padding: 0; }
+  hr { border-color: $line; }
+  ::selection { background: rgba($tide, 0.22); }
+}
+
+// ------------------------------------------------------------ page header (stock jumbotron)
+body.ra .jumbotron {
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 1.75rem;
+  padding: 2rem 0 1.6rem;
+  background: #fff;
+  border-bottom: 1px solid $line;
+  border-radius: 0;
+  text-align: left;
+  // the mark's rings, carried outward from the right edge
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 600' fill='none' stroke-width='2'%3E%3Crect x='30' y='30' width='540' height='540' rx='156.6' stroke='%23d9e9fc' stroke-opacity='0.9'/%3E%3Crect x='70' y='70' width='460' height='460' rx='133.4' stroke='%23d9e9fc' stroke-opacity='0.85'/%3E%3Crect x='110' y='110' width='380' height='380' rx='110.2' stroke='%238cc1f6' stroke-opacity='0.35'/%3E%3Crect x='150' y='150' width='300' height='300' rx='87.0' stroke='%238cc1f6' stroke-opacity='0.45'/%3E%3Crect x='190' y='190' width='220' height='220' rx='63.8' stroke='%238cc1f6' stroke-opacity='0.6'/%3E%3Crect x='230' y='230' width='140' height='140' rx='40.6' stroke='%233b6fe3' stroke-opacity='0.55'/%3E%3Crect x='270' y='270' width='60' height='60' rx='17.4' stroke='%233b6fe3' stroke-opacity='0.85'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 440px 440px;
+  background-position: right -150px center;
+
+  > .container, > .container-fluid {
+    position: relative;
+    z-index: 1;
+    max-width: 1240px;
+    padding-left: 1.75rem;
+    padding-right: 1.75rem;
+  }
+
+  h1 {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin: 0;
+    font-size: 1.85rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    text-align: left;
+  }
+  h1 a, h1 [role="button"], h1 .btn-fa { font-size: 1.05rem; }
+  h1 .btn-fa, h1 > a > i, h1 > i, h2 .btn-fa {
+    display: inline-grid;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 10px;
+    background: $tide-soft;
+    color: $tide;
+    transition: background-color 0.12s ease, color 0.12s ease;
+    &:hover { background: $tide; color: #fff; }
+  }
+  h1 .badge, h2 .badge, h3 .badge { font-size: 0.8rem; vertical-align: middle; }
+  h2, h3 { font-size: 1.05rem; font-weight: 700; color: $muted; margin: 0.35rem 0 0; }
+  h4, h5 { font-size: 0.95rem; color: $muted; }
+  .text-center { text-align: left !important; }
+  hr { display: none; }
+  .text-muted { color: $muted !important; }
+  .pt-3 a, .pt-2 a { color: $tide; }
+}
+@media (max-width: 991.98px) {
+  body.ra .jumbotron > .container, body.ra .jumbotron > .container-fluid { padding-left: 1rem; padding-right: 1rem; }
+  body.ra .jumbotron { background-position: right -260px center; }
+}
+
+// ------------------------------------------------------------ buttons
+body.ra .btn {
+  border-radius: 10px;
+  letter-spacing: 0;
+  font-size: 0.88rem;
+  line-height: 1.25rem;
+  font-weight: 700;
+  padding: 0.5rem 1rem;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+}
+body.ra .btn-sm { padding: 0.3rem 0.65rem; font-size: 0.8rem; border-radius: 8px; }
+body.ra .btn-lg { padding: 0.7rem 1.3rem; font-size: 1rem; }
+body.ra .btn-outlined { border-radius: 10px; }
+body.ra .btn-primary { box-shadow: 0 2px 10px rgba($tide, 0.25); &:hover { background: $tide-deep; border-color: $tide-deep; } }
+body.ra .btn-success { background: $kelp; border-color: $kelp; }
+body.ra .btn-info,
+body.ra .btn-secondary {
+  background-color: #fff !important;
+  border-color: $line-strong !important;
+  color: $ink !important;
+  &:hover, &:focus { background-color: $tide-soft !important; border-color: $shallows !important; color: $tide-deep !important; }
+}
+body.ra .btn-outline-secondary {
+  color: $gray-700;
+  border-color: $line-strong;
+  background: #fff;
+  &:hover, &.active, &:active { background: $tide-soft !important; border-color: $shallows !important; color: $tide-deep !important; }
+}
+body.ra .btn-outline-danger { background: #fff; }
+body.ra .btn-outline-primary { background: #fff; }
+body.ra .btn-group > .btn { border-radius: 0; }
+body.ra .btn-group > .btn:first-child { border-top-left-radius: 10px; border-bottom-left-radius: 10px; }
+body.ra .btn-group > .btn:last-child { border-top-right-radius: 10px; border-bottom-right-radius: 10px; }
+body.ra .btn-fa { cursor: pointer; }
+
+// ------------------------------------------------------------ forms
+body.ra .form-control,
+body.ra .custom-select {
+  border-radius: 10px;
+  border-color: $line-strong;
+  background-color: #fff;
+  color: $ink;
+  font-weight: 500;
+  &:focus { border-color: $tide; box-shadow: 0 0 0 0.2rem rgba($tide, 0.18); background-color: #fff; }
+}
+body.ra textarea.form-control { line-height: 1.55; }
+body.ra .form-group > label,
+body.ra label > b,
+body.ra .form-group > b,
+body.ra form b { font-weight: 700; color: $ink; }
+body.ra label { font-weight: 600; }
+body.ra small.form-text, body.ra .form-text { color: $muted !important; }
+body.ra .input-filled-valid { border-color: $tide; box-shadow: 0 0 0 0.1rem rgba($tide, 0.25); }
+body.ra .input-group-text { background: $panel-2; border-color: $line-strong; color: $muted; font-weight: 700; }
+body.ra .input-group > .form-control:not(:last-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+body.ra .input-group > .input-group-append > .btn { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+body.ra .custom-file-label { border-radius: 10px; border-color: $line-strong; }
+body.ra input[type="checkbox"], body.ra input[type="radio"] { accent-color: $tide; }
+
+// ------------------------------------------------------------ tables
+body.ra .table {
+  background: #fff;
+  border: 1px solid $line;
+  border-radius: 14px;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(43, 87, 189, 0.05), 0 6px 18px rgba(43, 87, 189, 0.05);
+
+  thead th, thead td {
+    background: $panel-2;
+    border-top: 0;
+    border-bottom: 1px solid $line;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: $muted;
+    padding-top: 0.7rem;
+    padding-bottom: 0.7rem;
+  }
+  td, th { border-top: 1px solid $line; vertical-align: middle; }
+  tbody tr:first-child td, tbody tr:first-child th { border-top: 0; }
+  tbody tr:hover { background: rgba($tide-soft, 0.6); }
+  a { font-weight: 700; color: $ink; &:hover { color: $tide; } }
+}
+body.ra .table-striped tbody tr:nth-of-type(odd) { background-color: transparent; }
+body.ra .table-striped tbody tr:nth-of-type(even) { background-color: rgba($panel-2, 0.7); }
+body.ra .table .thead-dark th { background: $ink; color: #fff; }
+body.ra .table-responsive > .table { margin-bottom: 0; }
+
+// ------------------------------------------------------------ cards, badges, alerts
+body.ra .card {
+  border-radius: 14px;
+  border-color: $line;
+  box-shadow: 0 1px 2px rgba(43, 87, 189, 0.05), 0 6px 18px rgba(43, 87, 189, 0.05);
+  overflow: hidden;
+}
+body.ra .card-header { background: $panel-2; border-bottom-color: $line; font-weight: 800; }
+body.ra .bg-light { background-color: $panel-2 !important; }
+
+body.ra .badge { border-radius: 7px; padding: 0.35em 0.6em; font-weight: 700; letter-spacing: 0.01em; }
+body.ra .badge-pill { border-radius: 99px; }
+body.ra .badge-info, body.ra .badge-secondary { background-color: $tide-soft !important; color: $tide-deep !important; }
+body.ra .badge-primary { background: $tide; }
+body.ra .badge-success { background: #e0f5ec; color: $kelp; }
+body.ra .badge-danger { background: #fbe8e6; color: $flare; }
+body.ra .badge-warning { background: #fbf0d8; color: $buoy; }
+body.ra .badge-dark { background: $ink; }
+
+body.ra .alert {
+  border-radius: 12px !important;
+  border: 1px solid transparent;
+  border-left-width: 4px;
+  padding: 0.8rem 1rem;
+  font-weight: 600;
+}
+body.ra .alert-info { background: $tide-soft; border-color: $tide; color: $ink; }
+body.ra .alert-success { background: #e0f5ec; border-color: $kelp; color: $ink; }
+body.ra .alert-danger { background: #fbe8e6; border-color: $flare; color: $ink; }
+body.ra .alert-warning { background: #fbf0d8; border-color: $buoy; color: $ink; }
+
+// ------------------------------------------------------------ nav: tabs and pills
+body.ra .nav-tabs {
+  border-bottom: 1px solid $line;
+  gap: 0.15rem;
+  .nav-link {
+    border: 0;
+    border-bottom: 2.5px solid transparent;
+    border-radius: 0;
+    padding: 0.6rem 0.85rem;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: $muted;
+    background: transparent;
+    &:hover { color: $ink; }
+    &.active { color: $tide; border-bottom-color: $tide; background: transparent; }
+  }
+}
+body.ra .nav-pills .nav-link {
+  border-radius: 10px !important;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: $gray-700;
+  &:hover { background: $tide-soft; color: $tide-deep; }
+  &.active { background: $tide; color: #fff; }
+}
+// Config page sidebar
+body.ra #config-sidebar {
+  position: sticky;
+  top: 76px;
+  padding: 0.5rem;
+  background: #fff;
+  border: 1px solid $line;
+  border-radius: 14px;
+  .nav-link { padding: 0.45rem 0.7rem !important; }
+  .section-title {
+    border-top: 0;
+    margin: 0.85rem 0 0.2rem;
+    padding: 0 0.7rem;
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: $gray-500;
+  }
+  .action-icon { color: inherit; opacity: 0.7; }
+}
+body.ra .tab-content > .tab-pane > h3,
+body.ra .tab-content > .tab-pane > h4 { font-weight: 800; }
+
+// ------------------------------------------------------------ dropdowns, modals, pagination
+body.ra .dropdown-menu {
+  border-radius: 12px;
+  border-color: $line;
+  padding: 0.35rem;
+  box-shadow: 0 2px 4px rgba(43, 87, 189, 0.06), 0 14px 32px rgba(43, 87, 189, 0.13);
+}
+body.ra .dropdown-item {
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 0.45rem 0.75rem;
+  i { width: 1rem; margin-right: 0.35rem; text-align: center; color: $muted; }
+}
+
+body.ra .modal-content {
+  border-radius: 1.1rem !important;
+  box-shadow: 0 24px 64px rgba(11, 20, 36, 0.35);
+  overflow: hidden;
+}
+body.ra .modal-header { padding: 1.1rem 1.4rem; background: $panel-2; }
+body.ra .modal-title { font-weight: 800; }
+body.ra .modal-body { padding: 1.4rem; }
+body.ra .modal-footer { padding: 0.9rem 1.4rem; }
+
+body.ra .pagination { gap: 0.3rem; }
+body.ra .page-link { border-radius: 9px !important; font-weight: 700; color: $ink; }
+body.ra .page-item.active .page-link { color: #fff; }
+
+body.ra .progress { border-radius: 99px; height: 0.6rem; }
+
+body.ra .list-group-item:first-child { border-top-left-radius: 12px; border-top-right-radius: 12px; }
+body.ra .list-group-item:last-child { border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; }
+
+// ------------------------------------------------------------ statistics page
+body.ra #score-graph,
+body.ra #solves-graph,
+body.ra #keys-pie-graph,
+body.ra #categories-pie-graph,
+body.ra #points-pie-graph,
+body.ra #solve-percentages-graph,
+body.ra #score-distribution-graph {
+  background: #fff;
+  border: 1px solid $line;
+  border-radius: 14px;
+  margin-bottom: 1rem;
+}
+
+// ------------------------------------------------------------ challenge editor and board
+body.ra .CodeMirror, body.ra .EasyMDEContainer .CodeMirror {
+  border-color: $line-strong;
+  border-radius: 0 0 10px 10px;
+  font-family: $font-family-monospace;
+  font-size: 0.88rem;
+}
+body.ra .editor-toolbar { border-color: $line-strong; border-radius: 10px 10px 0 0; background: $panel-2; }
+body.ra .editor-toolbar button { color: $gray-700 !important; border-radius: 6px; }
+body.ra .editor-toolbar button:hover, body.ra .editor-toolbar button.active { background: $tide-soft; border-color: transparent; }
+
+body.ra .challenge-button {
+  border: 1px solid $line !important;
+  border-radius: 14px;
+  background: #fff;
+  color: $ink;
+  box-shadow: 0 1px 2px rgba(43, 87, 189, 0.05), 0 6px 18px rgba(43, 87, 189, 0.06) !important;
+  &:hover { border-color: $shallows !important; background: #fff; }
+}
+
+// ------------------------------------------------------------ misc
+body.ra .close { opacity: 0.5; text-shadow: none; }
+body.ra .text-muted { color: $muted !important; }
+body.ra .footer { display: none; }
+body.ra .fa-spin.spinner { color: $shallows; opacity: 1; }
+body.ra [data-toggle="tooltip"] { cursor: pointer; }
+.tooltip-inner { border-radius: 8px; background: $ink; font-weight: 600; font-family: $font-family-sans-serif; }
+
+// Search rows above listings
+body.ra form.form-inline { margin-left: -15px; margin-right: -15px; }
+
+@media (max-width: 991.98px) {
+  body.ra .table { display: block; overflow-x: auto; }
+}
+
+// Action icons under page titles (edit, delete, awards...) become icon buttons
+body.ra .jumbotron i.fa-2x,
+body.ra .jumbotron i.fa-3x {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: 0.75rem 0.4rem 0 0;
+  padding: 0 !important;
+  border-radius: 11px;
+  font-size: 1.05rem;
+  color: $tide;
+  background: #fff;
+  border: 1px solid $line-strong;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+  &:hover { background: $tide-soft; border-color: $shallows; }
+  &.fa-trash-alt, &.fa-trash { color: $flare; &:hover { background: #fbe8e6; border-color: $flare; } }
+}
+body.ra .jumbotron h2, body.ra .jumbotron h3 { margin-top: 0.2rem; }

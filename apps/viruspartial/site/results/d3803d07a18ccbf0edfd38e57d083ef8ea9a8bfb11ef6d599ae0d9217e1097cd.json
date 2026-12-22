@@ -1,0 +1,179 @@
+{
+  "sha256": "d3803d07a18ccbf0edfd38e57d083ef8ea9a8bfb11ef6d599ae0d9217e1097cd",
+  "sha1": "5e7b300cc032e889735aadac5f8d463c43688164",
+  "md5": "07b4b442c11080ccfed1934bdf5439c9",
+  "size": 48409,
+  "engines": [
+    {
+      "name": "Aegisline",
+      "verdict": "malicious",
+      "label": "Trojan.Remote.HollowReed.b"
+    },
+    {
+      "name": "Baltrum",
+      "verdict": "malicious",
+      "label": "RemoteAccess.Generic"
+    },
+    {
+      "name": "Brackenfold",
+      "verdict": "malicious",
+      "label": "Trojan.Remote.HollowReed.b"
+    },
+    {
+      "name": "Cinderwall",
+      "verdict": "suspicious",
+      "label": "Unsigned remote access tool"
+    },
+    {
+      "name": "Corvane",
+      "verdict": "malicious",
+      "label": "Trojan.Remote.HollowReed.b"
+    },
+    {
+      "name": "Dunlinscan",
+      "verdict": "malicious",
+      "label": "Trojan.Remote.HollowReed.b"
+    },
+    {
+      "name": "Ebbtide AV",
+      "verdict": "malicious",
+      "label": "Backdoor.HollowReed"
+    },
+    {
+      "name": "Fernlock",
+      "verdict": "malicious",
+      "label": "Backdoor.HollowReed"
+    },
+    {
+      "name": "Gannetry",
+      "verdict": "clean"
+    },
+    {
+      "name": "Halyard Scan",
+      "verdict": "malicious",
+      "label": "Backdoor.HollowReed"
+    },
+    {
+      "name": "Ironmoss",
+      "verdict": "malicious",
+      "label": "Backdoor.HollowReed"
+    },
+    {
+      "name": "Kestavar",
+      "verdict": "malicious",
+      "label": "RemoteAccess.Generic"
+    },
+    {
+      "name": "Lanternfin",
+      "verdict": "malicious",
+      "label": "RemoteAccess.Generic"
+    },
+    {
+      "name": "Marrowgate",
+      "verdict": "malicious",
+      "label": "Backdoor.HollowReed"
+    },
+    {
+      "name": "Nightjarre",
+      "verdict": "malicious",
+      "label": "Backdoor.HollowReed"
+    },
+    {
+      "name": "Ostlery",
+      "verdict": "malicious",
+      "label": "RemoteAccess.Generic"
+    },
+    {
+      "name": "Peatguard",
+      "verdict": "suspicious",
+      "label": "Unsigned remote access tool"
+    },
+    {
+      "name": "Quillonex",
+      "verdict": "malicious",
+      "label": "Backdoor.HollowReed"
+    },
+    {
+      "name": "Rookwatch",
+      "verdict": "clean"
+    },
+    {
+      "name": "Saltmarsh AV",
+      "verdict": "suspicious",
+      "label": "Unsigned remote access tool"
+    },
+    {
+      "name": "Stoatline",
+      "verdict": "clean"
+    },
+    {
+      "name": "Tarnfield",
+      "verdict": "clean"
+    },
+    {
+      "name": "Thrumcap",
+      "verdict": "clean"
+    },
+    {
+      "name": "Umberlock",
+      "verdict": "malicious",
+      "label": "RemoteAccess.Generic"
+    },
+    {
+      "name": "Vetchley",
+      "verdict": "malicious",
+      "label": "Trojan.Remote.HollowReed.b"
+    },
+    {
+      "name": "Wharfinger",
+      "verdict": "malicious",
+      "label": "Trojan.Remote.HollowReed.b"
+    },
+    {
+      "name": "Yarrowseal",
+      "verdict": "malicious",
+      "label": "RemoteAccess.Generic"
+    },
+    {
+      "name": "Zephyrine",
+      "verdict": "unsupported"
+    }
+  ],
+  "name": "kestrel_remote_update.exe",
+  "type": "Windows program (64-bit)",
+  "summary": "Remote access tool disguised as a vendor update. It gives an attacker control of the screen, keyboard and files.",
+  "firstSeen": "2026-10-02 03:14 UTC",
+  "lastChecked": "2026-10-21 07:50 UTC",
+  "behaviour": [
+    "Copies itself to C:\\ProgramData\\KestrelSupport\\ and starts with Windows.",
+    "Records the screen and keyboard.",
+    "Lets a remote user move the mouse and type.",
+    "Looks for saved VPN and remote desktop passwords."
+  ],
+  "network": [
+    {
+      "value": "203.0.113.77",
+      "note": "Sends data every 60 seconds over port 443"
+    },
+    {
+      "value": "updates.kestrel-support.example",
+      "note": "Downloads instructions"
+    }
+  ],
+  "notes": [
+    {
+      "author": "tidewatch_ir",
+      "date": "2026-10-14",
+      "text": "Seen at two other utilities this month. Both had shared vendor support accounts with no second sign-in step."
+    },
+    {
+      "author": "mk_analyst",
+      "date": "2026-10-17",
+      "text": "The real vendor signs its updates. This one isn't signed."
+    }
+  ],
+  "details": {
+    "Signed by": "Not signed",
+    "Built": "2026-09-29"
+  }
+}

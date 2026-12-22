@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# ripple-install-app <slidesynq|control-panel> <source-dir>
+# Copies app code into /opt/ripple/<app> and (re)starts its service.
+# The app is started by ripple-app-start: an executable start.sh if there is
+# one, otherwise the "main" script of a Node.js package.json (node <main>).
+# Either way it must bind $HOST:$PORT and keep its state under $DATA_DIR
+# (all set by the systemd unit).
+set -euo pipefail
+
+app="${1:?usage: ripple-install-app <slidesynq|control-panel> <source-dir>}"
+src="${2:?usage: ripple-install-app <slidesynq|control-panel> <source-dir>}"
+
+case "$app" in slidesynq|control-panel) ;; *) echo "Unknown app: $app" >&2; exit 1;; esac
+[[ -f "$src/start.sh" || -f "$src/package.json" ]] || {
+  echo "$src has neither start.sh nor package.json" >&2; exit 1; }
+
+dest="/opt/ripple/${app}"
+install -d -m 0755 "$dest"
+rsync -a --delete --exclude '.git' --exclude '/node_modules' --exclude '/data' \
+      --exclude '/config.json' "${src%/}/" "$dest/"
+[[ -f "$dest/start.sh" ]] && chmod 0755 "$dest/start.sh"
+chown -R root:ripple-app "$dest"
+# The service account must be able to read every file, whatever the source folder allowed
+chmod -R u=rwX,go=rX "$dest"
+# The control panel gets its settings and password before it can be started
+if [[ "$app" == control-panel ]]; then /usr/local/sbin/ripple-panel-setup; fi
+date -u +%FT%TZ > "$dest/.ripple-installed"
+
+systemctl daemon-reload
+systemctl enable "ripple-${app}.service"
+systemctl restart "ripple-${app}.service" || true
+sleep 2
+systemctl --no-pager --lines=5 status "ripple-${app}.service" || true

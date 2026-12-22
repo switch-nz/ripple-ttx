@@ -1,0 +1,142 @@
+{
+  "sha256": "a545aaf7c62384000056f7c7c3d8c2a931893f083fd80766dcae056b52dc8e5c",
+  "sha1": "ad2c9344cfc82d992bbf0e3621d839999a8a2e12",
+  "md5": "c8ec99b4c447c7b13c6fff9eec138f70",
+  "size": 91535,
+  "engines": [
+    {
+      "name": "Aegisline",
+      "verdict": "suspicious",
+      "label": "Remote access tool"
+    },
+    {
+      "name": "Baltrum",
+      "verdict": "clean"
+    },
+    {
+      "name": "Brackenfold",
+      "verdict": "clean"
+    },
+    {
+      "name": "Cinderwall",
+      "verdict": "clean"
+    },
+    {
+      "name": "Corvane",
+      "verdict": "clean"
+    },
+    {
+      "name": "Dunlinscan",
+      "verdict": "clean"
+    },
+    {
+      "name": "Ebbtide AV",
+      "verdict": "clean"
+    },
+    {
+      "name": "Fernlock",
+      "verdict": "clean"
+    },
+    {
+      "name": "Gannetry",
+      "verdict": "clean"
+    },
+    {
+      "name": "Halyard Scan",
+      "verdict": "clean"
+    },
+    {
+      "name": "Ironmoss",
+      "verdict": "clean"
+    },
+    {
+      "name": "Kestavar",
+      "verdict": "clean"
+    },
+    {
+      "name": "Lanternfin",
+      "verdict": "clean"
+    },
+    {
+      "name": "Marrowgate",
+      "verdict": "clean"
+    },
+    {
+      "name": "Nightjarre",
+      "verdict": "clean"
+    },
+    {
+      "name": "Ostlery",
+      "verdict": "clean"
+    },
+    {
+      "name": "Peatguard",
+      "verdict": "clean"
+    },
+    {
+      "name": "Quillonex",
+      "verdict": "clean"
+    },
+    {
+      "name": "Rookwatch",
+      "verdict": "clean"
+    },
+    {
+      "name": "Saltmarsh AV",
+      "verdict": "clean"
+    },
+    {
+      "name": "Stoatline",
+      "verdict": "clean"
+    },
+    {
+      "name": "Tarnfield",
+      "verdict": "clean"
+    },
+    {
+      "name": "Thrumcap",
+      "verdict": "clean"
+    },
+    {
+      "name": "Umberlock",
+      "verdict": "clean"
+    },
+    {
+      "name": "Vetchley",
+      "verdict": "clean"
+    },
+    {
+      "name": "Wharfinger",
+      "verdict": "clean"
+    },
+    {
+      "name": "Yarrowseal",
+      "verdict": "clean"
+    },
+    {
+      "name": "Zephyrine",
+      "verdict": "clean"
+    }
+  ],
+  "name": "kestrel_viewer_setup.msi",
+  "type": "Windows installer",
+  "summary": "Installer for a vendor's remote support viewer. One engine flags it because it allows remote access.",
+  "firstSeen": "2025-03-18 21:40 UTC",
+  "lastChecked": "2026-10-19 11:05 UTC",
+  "behaviour": [
+    "Installs a remote support viewer.",
+    "Asks the user before each session starts."
+  ],
+  "network": [],
+  "notes": [
+    {
+      "author": "plant_it_ops",
+      "date": "2026-08-03",
+      "text": "Matches the copy on the vendor's support page. We use this version."
+    }
+  ],
+  "details": {
+    "Signed by": "Kestrel Automation Ltd (valid)",
+    "Version": "7.2.1"
+  }
+}

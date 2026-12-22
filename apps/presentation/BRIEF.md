@@ -1,0 +1,19 @@
+# Presentation system
+
+Live slides: the presenter clicks and every participant's browser follows. Node.js, no dependencies. Code is in `app/`.
+
+Version 2.0 joins SlideSynq v1.4 (access control, safe editing) with Ripple v1.8 (branding, themes). `app/README.md` lists what
+came from where. Don't go back to v1.8: it sent speaker notes to every participant's browser.
+
+**Run:** `PORT=3000 node app/server/server.js`. The presenter link, with its key, is printed at startup. Participants use `/audience`.
+
+**Test:** `python3 tests/end_to_end.py` (needs Playwright for Python and Chrome at `/usr/bin/google-chrome`). It covers sign-in,
+themes, live updates, restart and export.
+
+**Plugs in:** ripple.rpl, port 8080, `DATA_DIR`, and the presenter password in `SLIDESYNQ_KEY`. The installer still calls the
+service and folder `slidesynq`; renaming them is optional.
+
+## What's left
+1. Test with 30-40 participants on a Raspberry Pi 4.
+2. Optionally rename the `slidesynq` service, folder and settings to match the RIPPLE name.
+3. Consider using the exact RIPPLE logo and fonts from `apps/ctf/`, so all the apps match.

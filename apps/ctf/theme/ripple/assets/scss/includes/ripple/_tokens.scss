@@ -1,0 +1,81 @@
+// RIPPLE design tokens. Everything below reads from these, so a palette
+// change is a one-file edit. Bootstrap's own variables are set in main.scss.
+:root,
+[data-bs-theme="light"] {
+  --r-bg: #eef4fb;
+  --r-panel: #ffffff;
+  --r-panel-2: #f5f9fe;
+  --r-line: #dbe8f5;
+  --r-line-strong: #c6d8ec;
+  --r-text: #233247;
+  --r-heading: #172338;
+  --r-muted: #6a7b8e;
+
+  --r-tide: #3b6fe3;        // primary, inner ring
+  --r-tide-deep: #2b57bd;
+  --r-tide-ink: #ffffff;
+  --r-tide-soft: #e7f0fd;
+  --r-shallows: #8cc1f6;    // middle ring
+  --r-foam: #d9e9fc;        // outer ring
+
+  // The mark's rings. Light mode: darkest at the centre.
+  --r-ring-1: #d9e9fc;
+  --r-ring-2: #8cc1f6;
+  --r-ring-3: #3b6fe3;
+  --r-face: #3b6fe3;
+
+  --r-solved: #1a9b6b;
+  --r-solved-soft: #e0f5ec;
+  --r-amber: #c47d0a;
+  --r-amber-soft: #fbf0d8;
+  --r-red: #dd5248;
+  --r-red-soft: #fbe8e6;
+
+  --r-nav-bg: rgba(255, 255, 255, 0.86);
+  --r-shadow-sm: 0 1px 2px rgba(43, 87, 189, 0.06);
+  --r-shadow: 0 1px 2px rgba(43, 87, 189, 0.05), 0 8px 24px rgba(43, 87, 189, 0.07);
+  --r-shadow-lift: 0 2px 4px rgba(43, 87, 189, 0.06), 0 14px 32px rgba(43, 87, 189, 0.13);
+
+  --r-radius-tile: 18px;
+  --r-radius-panel: 16px;
+  --r-radius-control: 11px;
+  --r-nav-h: 64px;
+}
+
+[data-bs-theme="dark"] {
+  --r-bg: #0b1424;
+  --r-panel: #111d31;
+  --r-panel-2: #15233a;
+  --r-line: #1f2f4a;
+  --r-line-strong: #2a3d5e;
+  --r-text: #d6e2f2;
+  --r-heading: #f1f6fd;
+  --r-muted: #8d9db3;
+
+  --r-tide: #5b8ef0;
+  --r-tide-deep: #3b6fe3;
+  --r-tide-ink: #ffffff;
+  --r-tide-soft: #16294a;
+  --r-shallows: #8cc1f6;
+  --r-foam: #2a4470;
+
+  // Dark mode: the rings brighten toward the centre instead.
+  --r-ring-1: #2f4c7a;
+  --r-ring-2: #6aa5ef;
+  --r-ring-3: #b3d5fb;
+  --r-face: #b3d5fb;
+
+  --r-solved: #34c48f;
+  --r-solved-soft: #10342b;
+  --r-amber: #e9a23b;
+  --r-amber-soft: #3a2a10;
+  --r-red: #f07a70;
+  --r-red-soft: #3b1a1c;
+
+  --r-nav-bg: rgba(11, 20, 36, 0.82);
+  --r-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --r-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.28);
+  --r-shadow-lift: 0 2px 4px rgba(0, 0, 0, 0.35), 0 16px 36px rgba(0, 0, 0, 0.45);
+
+  --bs-body-bg: var(--r-bg);
+}

@@ -1,0 +1,360 @@
+<!DOCTYPE HTML>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fakebook</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  :root { --blue:#1877f2; --bg:#f0f2f5; --card:#fff; --text:#050505; --muted:#65676b; --line:#ced0d4; --hover:#f2f2f2; }
+  body { font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--text); }
+  button { font-family:inherit; cursor:pointer; }
+  a { color:inherit; text-decoration:none; }
+
+  /* auth */
+  #auth { min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; padding:20px; }
+  #auth .brand { color:var(--blue); font-size:52px; font-weight:800; letter-spacing:-2px; }
+  .authcard { background:var(--card); padding:24px; border-radius:10px; box-shadow:0 2px 12px rgba(0,0,0,.15); width:100%; max-width:396px; }
+  .authcard input { width:100%; padding:14px; margin-bottom:12px; border:1px solid var(--line); border-radius:6px; font-size:16px; }
+  .authcard input:focus { outline:none; border-color:var(--blue); }
+  .bigbtn { width:100%; padding:12px; background:var(--blue); color:#fff; border:none; border-radius:6px; font-size:19px; font-weight:700; }
+  .divider { height:1px; background:var(--line); margin:18px 0; }
+  .greenbtn { display:block; margin:0 auto; padding:12px 16px; background:#42b72a; color:#fff; border:none; border-radius:6px; font-size:16px; font-weight:700; }
+  .err { color:#f02849; font-size:14px; text-align:center; min-height:18px; margin-bottom:8px; }
+  .hint { color:var(--muted); font-size:12px; text-align:center; margin-top:10px; }
+  .link { color:var(--blue); cursor:pointer; }
+
+  /* header */
+  header { position:sticky; top:0; z-index:20; background:var(--card); box-shadow:0 1px 3px rgba(0,0,0,.1);
+    display:flex; align-items:center; gap:12px; padding:8px 16px; }
+  header .logo { color:var(--blue); font-size:26px; font-weight:800; letter-spacing:-1px; }
+  header .search { flex:0 1 260px; }
+  header .search input { width:100%; padding:9px 14px; background:var(--bg); border:none; border-radius:999px; font-size:14px; }
+  header .search input:focus { outline:none; }
+  header .spacer { flex:1; }
+  header .me { display:flex; align-items:center; gap:8px; }
+  header .logout { background:var(--bg); border:none; padding:8px 12px; border-radius:8px; color:var(--muted); font-weight:600; }
+
+  #app { display:none; }
+  .wrap { max-width:1100px; margin:0 auto; display:grid; grid-template-columns:280px minmax(0,1fr) 300px; gap:16px; padding:16px; }
+  .side .item, .side a { display:flex; align-items:center; gap:12px; padding:10px; border-radius:8px; font-weight:600; color:var(--text); }
+  .side .item:hover { background:#e4e6eb; cursor:pointer; }
+  .side h4 { color:var(--muted); font-size:15px; margin:14px 8px 6px; }
+  .sidecard { background:var(--card); border-radius:10px; padding:8px; box-shadow:0 1px 2px rgba(0,0,0,.1); }
+
+  .avatar { border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; flex-shrink:0; }
+
+  .card { background:var(--card); border-radius:10px; box-shadow:0 1px 2px rgba(0,0,0,.1); margin-bottom:16px; }
+  .compose { padding:12px 16px; }
+  .compose .row { display:flex; gap:10px; align-items:center; }
+  .compose .fake { flex:1; background:var(--bg); border-radius:999px; padding:10px 16px; color:var(--muted); cursor:text; }
+  .compose textarea { width:100%; border:none; resize:none; font-size:20px; font-family:inherit; outline:none; padding:8px 4px; }
+  .compose .post-actions { display:flex; justify-content:flex-end; margin-top:8px; }
+  .postbtn { background:var(--blue); color:#fff; border:none; padding:8px 24px; border-radius:6px; font-weight:700; }
+  .postbtn:disabled { background:#e4e6eb; color:#bcc0c4; cursor:not-allowed; }
+
+  .post { padding:12px 16px; }
+  .post .head { display:flex; gap:10px; align-items:center; }
+  .post .name { font-weight:700; cursor:pointer; }
+  .post .time { color:var(--muted); font-size:13px; }
+  .post .content { margin:10px 2px; white-space:pre-wrap; word-wrap:break-word; font-size:15px; line-height:1.4; }
+  .counts { display:flex; justify-content:space-between; color:var(--muted); font-size:14px; padding:8px 2px; border-bottom:1px solid var(--line); }
+  .counts .likecount::before { content:"👍 "; }
+  .barrow { display:flex; padding:4px 0; }
+  .barbtn { flex:1; display:flex; align-items:center; justify-content:center; gap:8px; padding:8px; color:var(--muted); font-weight:600; border-radius:6px; border:none; background:none; }
+  .barbtn:hover { background:var(--hover); }
+  .barbtn.on { color:var(--blue); }
+  .comments { padding-top:8px; }
+  .comment { display:flex; gap:8px; margin:8px 0; }
+  .comment .bubble { background:var(--bg); border-radius:16px; padding:8px 12px; }
+  .comment .bubble .cn { font-weight:700; font-size:13px; cursor:pointer; }
+  .comment .bubble .ct { font-size:14px; }
+  .addcomment { display:flex; gap:8px; margin-top:8px; }
+  .addcomment input { flex:1; background:var(--bg); border:none; border-radius:999px; padding:9px 14px; font-size:14px; }
+  .addcomment input:focus { outline:none; }
+
+  .contact { display:flex; align-items:center; gap:10px; padding:8px; border-radius:8px; cursor:pointer; }
+  .contact:hover { background:#e4e6eb; }
+  .contact .cn { font-weight:600; }
+  .addfriend { margin-left:auto; background:#e7f3ff; color:var(--blue); border:none; padding:6px 12px; border-radius:6px; font-weight:700; font-size:13px; }
+  .addfriend.on { background:var(--bg); color:var(--muted); }
+
+  /* profile */
+  .cover { height:200px; background:linear-gradient(120deg,#1877f2,#4b9bff); border-radius:0 0 10px 10px; }
+  .phead { background:var(--card); border-radius:0 0 10px 10px; padding:0 24px 16px; box-shadow:0 1px 2px rgba(0,0,0,.1); margin-bottom:16px; }
+  .phead .top { display:flex; align-items:flex-end; gap:16px; margin-top:-40px; }
+  .phead .pname { font-size:28px; font-weight:800; }
+  .phead .pbio { color:var(--muted); margin-top:2px; }
+  .phead .pmeta { color:var(--muted); font-size:14px; margin-top:4px; }
+  .phead .prow2 { display:flex; align-items:center; justify-content:space-between; margin-top:12px; }
+  .empty { text-align:center; color:var(--muted); padding:30px; }
+  .backbtn { background:var(--bg); border:none; padding:8px 14px; border-radius:8px; font-weight:600; margin-bottom:12px; cursor:pointer; }
+  .admincard { background:#fff4e5; border:1px solid #ffd8a8; }
+
+  @media (max-width:960px){ .wrap{grid-template-columns:1fr;} .side{display:none;} }
+</style>
+</head>
+<body>
+  <div id="auth">
+    <div class="brand">Fakebook</div>
+    <div class="authcard">
+      <div class="err" id="authErr"></div>
+      <div id="regName" style="display:none"><input id="fDisplay" placeholder="Full name"></div>
+      <input id="fUser" placeholder="Username" autocomplete="off">
+      <input id="fPass" type="password" placeholder="Password">
+      <button class="bigbtn" id="authBtn">Log In</button>
+      <div style="text-align:center;margin-top:12px"><span class="link" id="forgot"></span></div>
+      <div class="divider"></div>
+      <button class="greenbtn" id="switchBtn">Create new account</button>
+      <div class="hint">Demo: <b>sarah.jones</b> / <b>password</b></div>
+    </div>
+  </div>
+
+  <div id="app">
+    <header>
+      <div class="logo">Fakebook</div>
+      <div class="search"><input id="search" placeholder="Search Fakebook"></div>
+      <div class="spacer"></div>
+      <div class="me" id="meBox"></div>
+      <button class="logout" id="logout">Log out</button>
+    </header>
+    <div class="wrap">
+      <div class="side" id="leftSide"></div>
+      <div id="main"></div>
+      <div class="side">
+        <div id="searchResults"></div>
+        <div class="sidecard" id="contactsCard"><h4 style="margin-top:4px">People you may know</h4><div id="contacts"></div></div>
+      </div>
+    </div>
+  </div>
+
+<script src="common.js"></script>
+<script>
+window.PLATFORM = "fakebook";
+const state = { me:null, mode:"login", regOpen:true, openComments:{} };
+const $ = s => document.querySelector(s);
+
+function renderAuthMode(){
+  $("#authBtn").textContent = state.mode==="login" ? "Log In" : "Sign Up";
+  $("#regName").style.display = state.mode==="login" ? "none" : "block";
+  $("#switchBtn").textContent = state.mode==="login" ? "Create new account" : "Back to login";
+  $("#switchBtn").style.display = (!state.regOpen && state.mode==="login") ? "none" : "block";
+  $("#forgot").textContent = state.mode==="login" ? "" : "";
+}
+$("#switchBtn").onclick = () => { state.mode = state.mode==="login"?"signup":"login"; $("#authErr").textContent=""; renderAuthMode(); };
+$("#authBtn").onclick = async () => {
+  $("#authErr").textContent="";
+  const u=$("#fUser").value.trim(), p=$("#fPass").value;
+  try {
+    state.me = state.mode==="login" ? await API.login(u,p)
+      : await API.register({username:u, password:p, display_name:$("#fDisplay").value.trim()});
+    enterApp();
+  } catch(e){ $("#authErr").textContent = e.message; }
+};
+["fUser","fPass","fDisplay"].forEach(id=>{ const el=$("#"+id); el&&el.addEventListener("keydown",e=>{if(e.key==="Enter")$("#authBtn").click();}); });
+
+function avatar(name,color,size,image){ const s=size||40;
+  const inner = image ? `<img src="${H.esc(image)}" alt="" style="width:100%;height:100%;object-fit:cover">` : H.initials(name);
+  return `<div class="avatar" style="width:${s}px;height:${s}px;background:${color||'#1877f2'};font-size:${Math.round(s/2.4)}px;overflow:hidden">${inner}</div>`; }
+
+async function enterApp(){
+  $("#auth").style.display="none"; $("#app").style.display="block";
+  $("#meBox").innerHTML = avatar(state.me.display_name, state.me.avatar_color, 36, state.me.avatar) +
+    `<span style="font-weight:600;cursor:pointer" id="meName">${H.esc(state.me.display_name.split(" ")[0])}</span>`;
+  $("#meName").onclick = () => showProfile(state.me.username);
+  $("#logout").onclick = async () => { await API.logout(); location.reload(); };
+  $("#search").addEventListener("input", debounce(doSearch,250));
+  renderLeft(); loadContacts(); showHome();
+}
+
+function renderLeft(){
+  const admin = state.me.is_admin ? `
+    <div class="sidecard admincard" style="margin-top:12px;padding:12px">
+      <h4 style="margin:0 0 6px">Admin</h4>
+      <label style="display:flex;gap:8px;font-size:14px;font-weight:600">
+        <input type="checkbox" id="regToggle" ${state.regOpen?"checked":""}> Allow new sign-ups</label>
+    </div>` : "";
+  $("#leftSide").innerHTML = `
+    <div class="sidecard">
+      <div class="item" id="lsMe">${avatar(state.me.display_name, state.me.avatar_color,36, state.me.avatar)}<span>${H.esc(state.me.display_name)}</span></div>
+      <div class="item" id="lsHome">🏠 <span>Home</span></div>
+      <div class="item" id="lsFriends">👥 <span>Friends</span></div>
+      <div class="item">🕑 <span>Memories</span></div>
+      <div class="item">🔖 <span>Saved</span></div>
+    </div>${admin}`;
+  $("#lsMe").onclick = () => showProfile(state.me.username);
+  $("#lsHome").onclick = showHome;
+  $("#lsFriends").onclick = () => showProfile(state.me.username);
+  if (state.me.is_admin) $("#regToggle").onchange = async e => { await API.setRegistration(e.target.checked); state.regOpen=e.target.checked; };
+}
+
+async function showHome(){
+  $("#main").innerHTML = `
+    <div class="card compose">
+      <div class="row">${avatar(state.me.display_name, state.me.avatar_color,40, state.me.avatar)}
+        <div class="fake" id="composeOpen">What's on your mind, ${H.esc(state.me.display_name.split(" ")[0])}?</div></div>
+      <div id="composeArea" style="display:none;margin-top:10px">
+        <textarea id="composeBox" rows="3" placeholder="What's on your mind?"></textarea>
+        <div id="composeMedia" style="margin:8px 0"></div>
+        <div class="post-actions"><button class="postbtn" id="postBtn" disabled>Post</button></div>
+      </div>
+    </div>
+    <div id="feed"></div>`;
+  $("#composeOpen").onclick = () => { $("#composeOpen").style.display="none"; $("#composeArea").style.display="block"; $("#composeBox").focus(); };
+  const box=$("#composeBox"), btn=$("#postBtn");
+  const picker = H.mediaPicker($("#composeMedia"), () => updateBtn());
+  function updateBtn(){ btn.disabled = box.value.trim().length===0 && !picker.file(); }
+  box.addEventListener("input", updateBtn);
+  btn.onclick = async ()=>{
+    const f = picker.file();
+    btn.disabled = true;
+    try {
+      let image = null;
+      if (f) { image = (await API.upload(f)).url; }
+      await API.post(box.value.trim(), image);
+    } catch(e){ alert(e.message); updateBtn(); return; }
+    showHome();
+  };
+  loadFeed();
+}
+
+async function loadFeed(){
+  const posts = await API.feed("all");
+  const feed = $("#feed"); if(!feed) return;
+  feed.innerHTML = posts.length ? posts.map(postCard).join("") : '<div class="card"><div class="empty">No posts yet.</div></div>';
+  posts.forEach(p => wirePost(p));
+}
+
+function postCard(p){
+  const open = state.openComments[p.id];
+  return `<div class="card post" data-id="${p.id}">
+    <div class="head">${avatar(p.author.display_name, p.author.avatar_color,40, p.author.avatar)}
+      <div><div class="name" data-user="${p.author.username}">${H.esc(p.author.display_name)}${H.tick(p.author.verified)}</div>
+        <div class="time">${H.timeAgo(p.created_at)} ·  🌐</div></div></div>
+    <div class="content">${H.rich(p.content)}</div>
+    ${H.imgHTML(p.image)}
+    <div class="counts"><span class="likecount">${p.likes||0}</span><span>${p.replies||0} comments</span></div>
+    <div class="barrow">
+      <button class="barbtn like ${p.liked?'on':''}" data-act="like">👍 Like</button>
+      <button class="barbtn" data-act="comment">💬 Comment</button>
+    </div>
+    <div class="comments" data-comments style="display:${open?'block':'none'}"></div>
+  </div>`;
+}
+
+function wirePost(p){
+  const el = $(`.post[data-id="${p.id}"]`); if(!el) return;
+  el.querySelector('[data-user]').onclick = e => showProfile(e.target.dataset.user);
+  el.querySelector('[data-act="like"]').onclick = async e => {
+    const r = await API.like(p.id); const b=e.currentTarget; b.classList.toggle("on", r.liked);
+    el.querySelector(".likecount").textContent = r.likes;
+  };
+  el.querySelector('[data-act="comment"]').onclick = () => toggleComments(p.id);
+  if (state.openComments[p.id]) renderComments(p.id);
+}
+
+async function toggleComments(id){
+  state.openComments[id] = !state.openComments[id];
+  const box = $(`.post[data-id="${id}"] [data-comments]`);
+  box.style.display = state.openComments[id] ? "block" : "none";
+  if (state.openComments[id]) renderComments(id);
+}
+
+async function renderComments(id){
+  const data = await API.getPost(id);
+  const box = $(`.post[data-id="${id}"] [data-comments]`); if(!box) return;
+  box.innerHTML = data.replies.map(c=>`
+    <div class="comment">${avatar(c.author.display_name, c.author.avatar_color,32, c.author.avatar)}
+      <div class="bubble"><div class="cn" data-user="${c.author.username}">${H.esc(c.author.display_name)}</div>
+        <div class="ct">${H.rich(c.content)}</div>${H.imgHTML(c.image)}</div></div>`).join("")
+    + `<div class="addcomment">${avatar(state.me.display_name, state.me.avatar_color,32, state.me.avatar)}
+        <input placeholder="Write a comment..." data-cinput>
+        <span data-cmedia></span></div>`;
+  box.querySelectorAll('[data-user]').forEach(u=> u.onclick = ()=>showProfile(u.dataset.user));
+  const inp = box.querySelector("[data-cinput]");
+  const cpick = H.mediaPicker(box.querySelector("[data-cmedia]"));
+  inp.addEventListener("keydown", async e => {
+    if (e.key==="Enter" && (inp.value.trim() || cpick.file())){
+      const f = cpick.file();
+      try {
+        let image = null;
+        if (f) { image = (await API.upload(f)).url; }
+        await API.reply(id, inp.value.trim(), image);
+      } catch(err){ alert(err.message); return; }
+      renderComments(id); loadCountFor(id);
+    }
+  });
+}
+async function loadCountFor(id){
+  const data = await API.getPost(id);
+  const el = $(`.post[data-id="${id}"] .counts`);
+  if (el) el.children[1].textContent = data.replies.length + " comments";
+}
+
+/* profile */
+async function showProfile(username){
+  const data = await API.user(username); const u = data.user; const isMe = u.id===state.me.id;
+  $("#main").innerHTML = `
+    <button class="backbtn" id="back">← Back to feed</button>
+    <div class="cover"></div>
+    <div class="phead">
+      <div class="top"><div class="avatar-wrap"${isMe?' id="avatarWrap" style="cursor:pointer" title="Change profile photo"':''}>${avatar(u.display_name, u.avatar_color,100, u.avatar)}${isMe?'<span class="avatar-cam">📷</span>':''}</div>
+        <div style="flex:1;padding-bottom:6px">
+          <div class="pname">${H.esc(u.display_name)}${H.tick(u.verified)}</div>
+          <div class="pbio">${H.esc(u.bio||u.headline||"")}</div>
+          <div class="pmeta">${u.followers} friends · ${u.post_count} posts</div>
+        </div></div>
+      <div class="prow2"><div></div>
+        ${isMe ? `<button class="addfriend on" id="editBtn">Edit profile</button>`
+               : `<button class="addfriend ${u.is_linked?'on':''}" id="friendBtn">${u.is_linked?'✓ Friends':'+ Add Friend'}</button>`}</div>
+    </div>
+    <div id="feed">${data.posts.length?data.posts.map(postCard).join(""):'<div class="card"><div class="empty">No posts yet.</div></div>'}</div>`;
+  $("#back").onclick = showHome;
+  data.posts.forEach(p=>wirePost(p));
+  if(!isMe) $("#friendBtn").onclick = async e=>{ const r=await API.follow(username);
+    e.target.textContent = r.linked?"✓ Friends":"+ Add Friend"; e.target.classList.toggle("on", r.linked); };
+  if(isMe) $("#editBtn").onclick = async ()=>{
+    const bio = prompt("About you:", state.me.bio||""); if(bio===null) return;
+    const name = prompt("Full name:", state.me.display_name); if(name===null) return;
+    state.me = await API.updateMe({bio, display_name:name}); showProfile(state.me.username);
+  };
+  if(isMe) $("#avatarWrap").onclick = ()=> H.chooseImage(async f=>{
+    try { const up = await API.upload(f); state.me = await API.updateMe({avatar: up.url}); showProfile(username); }
+    catch(e){ alert(e.message); }
+  });
+}
+
+/* search + contacts */
+function debounce(fn,ms){ let t; return (...a)=>{clearTimeout(t); t=setTimeout(()=>fn(...a),ms);}; }
+async function doSearch(e){
+  const q=e.target.value.trim(); const box=$("#searchResults");
+  if(!q){ box.innerHTML=""; $("#contactsCard").style.display="block"; return; }
+  $("#contactsCard").style.display="none";
+  const users = await API.search(q);
+  box.innerHTML = `<div class="sidecard"><h4 style="margin-top:4px">Results</h4>${users.map(contactHTML).join("")||'<div class="contact">No results</div>'}</div>`;
+  wireContacts(box);
+}
+async function loadContacts(){
+  const users = await API.suggestions();
+  $("#contacts").innerHTML = users.map(contactHTML).join("") || '<div class="contact">Nobody new</div>';
+  wireContacts($("#contacts"));
+}
+function contactHTML(u){
+  return `<div class="contact" data-user="${u.username}">${avatar(u.display_name, u.avatar_color,36, u.avatar)}
+    <span class="cn">${H.esc(u.display_name)}${H.tick(u.verified)}</span>
+    ${u.id!==state.me.id?`<button class="addfriend ${u.is_linked?'on':''}" data-friend="${u.username}">${u.is_linked?'✓':'+ Add'}</button>`:''}</div>`;
+}
+function wireContacts(root){
+  root.querySelectorAll(".contact").forEach(el=> el.addEventListener("click", ev=>{ if(ev.target.dataset.friend) return; showProfile(el.dataset.user); }));
+  root.querySelectorAll("[data-friend]").forEach(b=> b.onclick = async ev=>{ ev.stopPropagation();
+    const r=await API.follow(b.dataset.friend); b.textContent=r.linked?"✓":"+ Add"; b.classList.toggle("on", r.linked); });
+}
+
+(async function(){
+  try { const cfg = await API.config(); state.regOpen=cfg.registration_open;
+    if(cfg.me){ state.me=cfg.me; enterApp(); } else renderAuthMode();
+  } catch(e){ renderAuthMode(); }
+})();
+</script>
+</body>
+</html>

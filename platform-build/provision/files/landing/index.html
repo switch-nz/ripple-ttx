@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIPPLE</title>
+<style>
+  :root { --bg:#0f1419; --fg:#e6e9ee; --muted:#8b95a3; --line:#1f2933; --accent:#3fb6c9; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:grid; place-items:center;
+         background:var(--bg); color:var(--fg);
+         font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { width:100%; max-width:36rem; padding:2rem 1rem; }
+  h1 { margin:0 0 .25rem; letter-spacing:.2em; font-weight:600; color:var(--accent); }
+  p { color:var(--muted); margin:0 0 1.5rem; }
+  ul { list-style:none; padding:0; margin:0; }
+  li { display:flex; justify-content:space-between; gap:1rem; padding:.55rem 0; border-top:1px solid var(--line); }
+  a { color:var(--fg); text-decoration:none; overflow-wrap:anywhere; }
+  a:hover { color:var(--accent); }
+  span { color:var(--muted); white-space:nowrap; }
+  .note { margin-top:1.5rem; font-size:.9rem; }
+  code { background:var(--line); padding:.1rem .35rem; border-radius:4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>RIPPLE</h1>
+  <p>Exercise platform is running.</p>
+  <ul>
+    <li><a href="http://@DOMAIN@/audience">http://@DOMAIN@/audience</a><span>presentation</span></li>
+    <li><a href="http://mail.@TLD@/">http://mail.@TLD@/</a><span>webmail</span></li>
+    <li><a href="http://ctf.@TLD@/">http://ctf.@TLD@/</a><span>CTF</span></li>
+    <li><a href="http://cyberchef.@TLD@/">http://cyberchef.@TLD@/</a><span>CyberChef</span></li>
+    <li><a href="http://viruspartial.@TLD@/">http://viruspartial.@TLD@/</a><span>file checker</span></li>
+  </ul>
+  <p class="note">Type addresses with <code>http://</code> in front. Browsers don't know
+  the <code>.@TLD@</code> ending and may treat it as a search otherwise.
+  File shares: <code>\\@DOMAIN@\injects</code></p>
+</main>
+</body>
+</html>

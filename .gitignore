@@ -1,0 +1,40 @@
+# Build output (images, downloaded ISOs, package repos)
+/build/
+**/output-*/
+**/packer_cache/
+*.iso
+*.img
+*.img.xz
+*.ova
+*.qcow2
+*.vmdk
+
+# Local secrets / overrides — never commit
+platform-build/images/ripple.env
+**/*.auto.pkrvars.hcl
+**/credentials.txt
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
+# Copies of app code made by platform-build/load-apps.sh. Edit apps/ instead.
+/platform-build/provision/files/slidesynq/
+/platform-build/provision/files/control-panel/
+/platform-build/provision/files/viruspartial/
+/platform-build/provision/files/ctfd/
+/platform-build/provision/files/social/*/
+/platform-build/provision/files/roundcube-skins/*/
+
+# Created when apps run
+node_modules/
+__pycache__/
+/apps/presentation/app/data/
+/apps/presentation/app/config.json
+/apps/control-panel/src/config.json
+/apps/control-panel/src/state.json
+/apps/control-panel/src/outbox/
+/apps/control-panel/src/sandbox/

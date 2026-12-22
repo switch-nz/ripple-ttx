@@ -1,0 +1,5 @@
+# Uploaded media only — never execute code in this directory.
+php_flag engine off
+<FilesMatch "\.(php|phtml|phar|php[0-9]|cgi|pl|py|sh|htaccess)$">
+    Require all denied
+</FilesMatch>

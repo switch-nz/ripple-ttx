@@ -1,0 +1,66 @@
+{% import "macros/ripple.html" as r with context %}
+<section class="r-home">
+  <div class="r-home__field" aria-hidden="true">
+    {{ r.rings("r-home__rings") }}
+  </div>
+
+  <div class="container r-home__inner">
+    <div class="r-home__copy">
+      {{ r.mark(72, "r-home__mark") }}
+      <h1 class="r-home__title">{{ Configs.ctf_name or "RIPPLE" }}</h1>
+      <p class="r-home__lede">
+        {% if Configs.ctf_description %}
+          {{ Configs.ctf_description }}
+        {% else %}
+          {% trans %}A capture-the-flag exercise. Solve challenges, find flags, and climb the scoreboard.{% endtrans %}
+        {% endif %}
+      </p>
+
+      <div class="r-home__actions">
+        {% if authed() %}
+          <a class="btn btn-primary btn-lg" href="{{ url_for('challenges.listing') }}">{% trans %}Go to challenges{% endtrans %}</a>
+          {% if Configs.account_visibility != 'admins' and Configs.score_visibility != 'admins' %}
+            <a class="btn btn-outline-secondary btn-lg" href="{{ url_for('scoreboard.listing') }}">{% trans %}View scoreboard{% endtrans %}</a>
+          {% endif %}
+        {% else %}
+          {% if registration_visible() %}
+            <a class="btn btn-primary btn-lg" href="{{ url_for('auth.register') }}">{% trans %}Create an account{% endtrans %}</a>
+          {% endif %}
+          <a class="btn btn-outline-secondary btn-lg" href="{{ url_for('auth.login') }}">{% trans %}Log in{% endtrans %}</a>
+        {% endif %}
+      </div>
+
+      {% if is_admin() %}
+        <p class="r-home__admin-note">
+          <i class="fas fa-circle-info" aria-hidden="true"></i>
+          {% trans %}Only admins see this note. Players see this welcome page until you write your own in{% endtrans %}
+          <a href="{{ url_for('admin.pages_listing') }}">{% trans %}Admin Panel, Pages{% endtrans %}</a>.
+        </p>
+      {% endif %}
+    </div>
+
+    <ol class="r-home__steps">
+      <li>
+        <span class="r-home__step-n" aria-hidden="true">1</span>
+        <div>
+          <h2>{% if authed() %}{% trans %}You're logged in{% endtrans %}{% else %}{% trans %}Sign in{% endtrans %}{% endif %}</h2>
+          <p>{% if Configs.user_mode == 'teams' %}{% trans %}Create an account, then create or join your team.{% endtrans %}{% else %}{% trans %}Create an account with the name you want on the scoreboard.{% endtrans %}{% endif %}</p>
+        </div>
+      </li>
+      <li>
+        <span class="r-home__step-n" aria-hidden="true">2</span>
+        <div>
+          <h2>{% trans %}Open a challenge{% endtrans %}</h2>
+          <p>{% trans %}Each one has a brief, sometimes files to download, and hints you can unlock.{% endtrans %}</p>
+        </div>
+      </li>
+      <li>
+        <span class="r-home__step-n" aria-hidden="true">3</span>
+        <div>
+          <h2>{% trans %}Submit the flag{% endtrans %}</h2>
+          <p>{% trans %}A correct flag scores the challenge's points straight away.{% endtrans %}</p>
+        </div>
+      </li>
+    </ol>
+  </div>
+</section>

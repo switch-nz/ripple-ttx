@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% import "macros/ripple.html" as r with context %}
+
+{% block body_class %}r-page-notifications{% endblock %}
+
+{% block content %}
+  {{ r.page_header(_("Notifications"), _("Announcements from the facilitators. New ones also pop up while you play.")) }}
+
+  <div class="container">
+    {% if not notifications %}
+      <div class="r-empty">
+        {{ r.mark(48) }}
+        <h2>{% trans %}No notifications yet{% endtrans %}</h2>
+        <p>{% trans %}Announcements from the facilitators will appear here.{% endtrans %}</p>
+      </div>
+    {% else %}
+      <ol class="r-feed">
+        {% for notification in notifications %}
+          <li class="r-feed__item">
+            <span class="r-feed__dot" aria-hidden="true"></span>
+            <article class="r-feed__card">
+              <header class="r-feed__head">
+                <h2 class="r-feed__title">{{ notification.title }}</h2>
+                <time class="r-feed__time"><span data-time="{{ notification.date | isoformat }}"></span></time>
+              </header>
+              <div class="r-feed__body">{{ notification.html }}</div>
+            </article>
+          </li>
+        {% endfor %}
+      </ol>
+    {% endif %}
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  {{ Assets.js("assets/js/notifications.js") }}
+{% endblock %}

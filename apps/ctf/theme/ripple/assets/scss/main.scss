@@ -1,0 +1,109 @@
+// RIPPLE theme for CTFd
+// Palette is taken from the RIPPLE mark: three nested rounded squares
+// (Foam #d9e9fc, Shallows #8cc1f6, Tide #3b6fe3) on a cool paper ground.
+
+@use "bootstrap/scss/bootstrap" as * with (
+  // Brand
+  $primary: #3b6fe3,
+  $secondary: #6a7b8e,
+  $success: #1a9b6b,
+  $info: #3d8fd1,
+  $warning: #c47d0a,
+  $danger: #dd5248,
+  $light: #eef4fb,
+  $dark: #172338,
+
+  // Blue-tinted greys so neutral UI sits inside the brand
+  $gray-100: #f3f8fe,
+  $gray-200: #e6eef8,
+  $gray-300: #d3dfee,
+  $gray-400: #a9b9cd,
+  $gray-500: #7f90a6,
+  $gray-600: #5f7088,
+  $gray-700: #3f4f68,
+  $gray-800: #1d2a40,
+  $gray-900: #111c2e,
+
+  $body-bg: #eef4fb,
+  $body-color: #233247,
+  $body-secondary-color: #6a7b8e,
+  $body-tertiary-bg: #f5f9fe,
+  $body-secondary-bg: #e6eef8,
+  $border-color: #dbe8f5,
+  $link-color: #3b6fe3,
+  $link-hover-color: #2b57bd,
+  $link-decoration: none,
+
+  $body-bg-dark: #0b1424,
+  $body-color-dark: #e2ebf7,
+  $body-secondary-color-dark: #8d9db3,
+  $body-secondary-bg-dark: #15233a,
+  $body-tertiary-bg-dark: #111d31,
+  $body-emphasis-color-dark: #ffffff,
+  $border-color-dark: #1f2f4a,
+  $link-color-dark: #8cb2f7,
+  $link-hover-color-dark: #b3cdfb,
+  $primary-text-emphasis-dark: #a9c4f9,
+  $primary-bg-subtle-dark: #142748,
+  $primary-border-subtle-dark: #26406e,
+
+  $font-family-sans-serif: ("Manrope Variable", system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif),
+  $font-family-monospace: ("JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, Consolas, monospace),
+  $font-size-base: 0.97rem,
+  $headings-font-weight: 800,
+  $headings-line-height: 1.15,
+  $font-weight-bold: 750,
+  $line-height-base: 1.55,
+
+  $border-radius: 0.7rem,
+  $border-radius-sm: 0.55rem,
+  $border-radius-lg: 1rem,
+  $border-radius-xl: 1.25rem,
+  $btn-padding-y: 0.55rem,
+  $btn-padding-x: 1.05rem,
+  $btn-font-weight: 700,
+  $input-padding-y: 0.62rem,
+  $input-padding-x: 0.85rem,
+  $input-btn-focus-width: 0.2rem,
+  $input-btn-focus-color-opacity: 0.22,
+  $modal-content-border-width: 0,
+  $modal-content-border-radius: 1.25rem,
+  $modal-backdrop-bg: #0b1424,
+  $modal-backdrop-opacity: 0.55,
+  $nav-tabs-border-width: 0,
+  $card-border-radius: 1rem,
+  $badge-font-weight: 700,
+  $badge-border-radius: 99px,
+  $badge-padding-x: 0.6em,
+  $badge-padding-y: 0.38em,
+  $table-cell-padding-y: 0.75rem,
+  $table-cell-padding-x: 0.9rem,
+  $dropdown-border-radius: 0.85rem,
+  $dropdown-padding-y: 0.4rem,
+  $toast-border-radius: 0.9rem
+);
+
+@use "includes/components/table";
+@use "includes/components/graphs";
+
+@use "includes/utils/fonts";
+@use "includes/utils/opacity";
+@use "includes/utils/min-height";
+@use "includes/utils/cursors";
+@use "includes/utils/lolight";
+
+@use "includes/icons/award-icons";
+@use "includes/icons/flag-icons";
+
+@use "includes/ripple/tokens";
+@use "includes/ripple/base";
+@use "includes/ripple/nav";
+@use "includes/ripple/header";
+@use "includes/ripple/forms";
+@use "includes/ripple/challenges";
+@use "includes/ripple/modal";
+@use "includes/ripple/scoreboard";
+@use "includes/ripple/auth";
+@use "includes/ripple/accounts";
+@use "includes/ripple/home";
+@use "includes/ripple/setup";

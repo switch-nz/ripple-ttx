@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# ripple-net static <address/prefix> [gateway]   e.g.  ripple-net static 10.10.0.1/24
+# ripple-net dhcp
+# ripple-net show
+# Sets this server's wired address (netplan) and re-points the exercise DNS
+# zone at it. Use a static address when this server hands out DNS to the
+# exercise Wi-Fi router.
+set -euo pipefail
+f=/etc/netplan/60-ripple.yaml
+
+case "${1:-show}" in
+  static)
+    addr="${2:?usage: ripple-net static <address/prefix> [gateway]}"
+    gw="${3:-}"
+    {
+      echo "# Managed by ripple-net"
+      echo "network:"
+      echo "  version: 2"
+      echo "  ethernets:"
+      echo "    ripple-wired:"
+      echo "      match:"
+      echo "        name: \"e*\""
+      echo "      dhcp4: false"
+      echo "      addresses: [${addr}]"
+      if [[ -n "$gw" ]]; then
+        echo "      routes:"
+        echo "        - to: default"
+        echo "          via: ${gw}"
+      fi
+      echo "      nameservers:"
+      echo "        addresses: [127.0.0.1]"
+    } > "$f"
+    chmod 600 "$f"
+    # Set aside other netplan files (installer / cloud-init DHCP) so they
+    # don't also configure the same NIC; "ripple-net dhcp" restores them.
+    for other in /etc/netplan/*.yaml; do
+      [[ "$other" == "$f" ]] && continue
+      mv "$other" "$other.ripple-off"
+    done
+    ;;
+  dhcp)
+    rm -f "$f"
+    for off in /etc/netplan/*.yaml.ripple-off; do
+      [[ -e "$off" ]] && mv "$off" "${off%.ripple-off}"
+    done
+    if ! ls /etc/netplan/*.yaml >/dev/null 2>&1; then
+      printf 'network:\n  version: 2\n  ethernets:\n    ripple-wired:\n      match:\n        name: "e*"\n      dhcp4: true\n      optional: true\n' > "$f"
+      chmod 600 "$f"
+    fi
+    ;;
+  show)
+    ip -4 -brief addr show scope global
+    exit 0
+    ;;
+  *)
+    echo "usage: ripple-net static <address/prefix> [gateway] | dhcp | show" >&2; exit 2 ;;
+esac
+
+# Other netplan files may also configure the NIC (installer / cloud-init);
+# ours is applied last because of its name.
+netplan apply
+sleep 3
+/usr/local/sbin/ripple-dns-sync --force
+ip -4 -brief addr show scope global

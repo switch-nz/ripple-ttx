@@ -1,0 +1,6 @@
+# Private scenario data: never publish
+*/data/social-seed.json
+*/data/credentials.csv
+# Generated or uploaded while running
+*/uploads/*
+!*/uploads/.htaccess

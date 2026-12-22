@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block body_class %}r-page-profile{% endblock %}
+
+{% block content %}
+  {% include "components/user_header.html" %}
+  <div class="container">
+    {% include "components/errors.html" %}
+    {% with solves = user.solves, awards = user.awards, place = account.place if account else None, score = account.get_score(admin=True) if account else None, graphs_xdata = "UserGraphs", show_members = False %}
+      {% include "components/profile_stats.html" %}
+    {% endwith %}
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  {{ Assets.js("assets/js/users/private.js") }}
+{% endblock %}

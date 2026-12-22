@@ -1,0 +1,76 @@
+// Page header: replaces CTFd's dark jumbotron. Title sits left; the RIPPLE
+// rings spread out from the right edge, the mark's three squares carried on.
+
+.r-page-header,
+.jumbotron {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  margin-bottom: 2rem;
+  padding: 3rem 0 2.25rem;
+  background: var(--r-panel) !important;
+  color: var(--r-heading) !important;
+  border-bottom: 1px solid var(--r-line);
+  text-align: left;
+
+  h1 { margin: 0; }
+}
+
+.jumbotron .container h1 { font-size: clamp(1.9rem, 1.4rem + 1.6vw, 2.6rem); }
+
+.r-page-header__inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.r-page-header__lede {
+  margin: 0.5rem 0 0;
+  max-width: 60ch;
+  font-size: 1.02rem;
+  color: var(--r-muted);
+}
+
+.r-page-header__aside {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.r-rings {
+  pointer-events: none;
+  fill: none;
+  stroke-width: 2;
+  .r-rings__ring { stroke: var(--r-ring-2); }
+  .r-rings__ring--0 { stroke: var(--r-ring-1); opacity: 0.9; }
+  .r-rings__ring--1 { stroke: var(--r-ring-1); opacity: 0.85; }
+  .r-rings__ring--2 { opacity: 0.35; }
+  .r-rings__ring--3 { opacity: 0.45; }
+  .r-rings__ring--4 { opacity: 0.6; }
+  .r-rings__ring--5 { stroke: var(--r-ring-3); opacity: 0.55; }
+  .r-rings__ring--6 { stroke: var(--r-ring-3); opacity: 0.85; }
+}
+
+.r-page-header__rings {
+  position: absolute;
+  z-index: 0;
+  right: -140px;
+  top: 50%;
+  width: 460px;
+  height: 460px;
+  transform: translateY(-50%);
+  opacity: 0.55;
+}
+
+[data-bs-theme="dark"] .r-page-header__rings { opacity: 0.45; }
+
+@media (max-width: 767.98px) {
+  .r-page-header,
+  .jumbotron { padding: 2rem 0 1.5rem; }
+  .r-page-header__rings { right: -260px; opacity: 0.35; }
+}

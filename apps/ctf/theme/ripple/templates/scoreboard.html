@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% import "macros/ripple.html" as r with context %}
+
+{% block body_class %}r-page-scoreboard{% endblock %}
+
+{% block content %}
+  {{ r.page_header(_("Scoreboard")) }}
+
+  <div class="container">
+    {% include "components/errors.html" %}
+
+    <div id="scoreboard" x-data="ScoreboardList">
+      <template x-if="brackets.length && standings.length">
+        <nav class="nav nav-pills r-brackets" aria-label="{% trans %}Brackets{% endtrans %}">
+          <button :class="{'nav-link': true, 'active': !activeBracket}" @click="activeBracket=null">{% trans %}All{% endtrans %}</button>
+          <template x-for="bracket in brackets">
+            <button :class="{'nav-link': true, 'active': activeBracket == bracket.id}" x-text="bracket.name" @click="activeBracket=bracket.id"></button>
+          </template>
+        </nav>
+      </template>
+
+      <template x-if="standings.length">
+        <ol class="r-podium" aria-label="{% trans %}Top three{% endtrans %}">
+          <template x-for="(standing, index) in standings.filter(i => activeBracket ? i.bracket_id==activeBracket : true).slice(0, 3)" :key="standing.account_id + '-' + index">
+            <li class="r-podium__place" :class="`r-podium__place--${index + 1}`">
+              <span class="r-podium__rank" x-text="index + 1"></span>
+              <a class="r-podium__name" :href="standing.account_url" x-text="standing.name"></a>
+              <span class="r-podium__score"><span x-text="standing.score"></span> {% trans %}pts{% endtrans %}</span>
+            </li>
+          </template>
+        </ol>
+      </template>
+
+      <div id="score-graph" class="align-items-center r-panel r-graph-panel" :class="{'d-flex': show, 'd-none': !show}" x-data="ScoreboardDetail" x-ref="scoregraph" @bracket-change.window="activeBracket=$event.detail; update();">
+        <div class="r-loading w-100" style="min-height: 360px">{{ r.mark(48) }}</div>
+      </div>
+
+      <div class="r-panel r-table-panel" x-show="standings.length" x-cloak>
+        <table class="table align-middle r-table r-standings">
+          <thead>
+          <tr>
+            <th scope="col" class="r-standings__place">{% trans %}Place{% endtrans %}</th>
+            <th scope="col" class="text-start">{{ get_mode_as_word(capitalize=True) }}</th>
+            <th scope="col" class="r-standings__score">{% trans %}Score{% endtrans %}</th>
+          </tr>
+          </thead>
+          <tbody>
+            <template x-for="(standing, index) in standings.filter(i => activeBracket ? i.bracket_id==activeBracket : true)">
+              <tr :class="index < 3 ? `r-standings__top r-standings__top--${index + 1}` : ''">
+                <th scope="row" class="r-standings__place"><span class="r-rank" x-text="index + 1"></span></th>
+                <td class="text-start">
+                  <a class="r-standings__name" :href="standing.account_url" x-text="standing.name"></a>
+                  <template x-if="standing.bracket_name">
+                    <span class="r-tag ms-2" x-text="standing.bracket_name"></span>
+                  </template>
+                </td>
+                <td class="r-standings__score" x-text="standing.score"></td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="r-empty" x-show="!standings.length" x-cloak>
+        {{ r.mark(48) }}
+        <h2>{% trans %}No scores yet{% endtrans %}</h2>
+        <p>{% trans %}The board fills in as soon as someone solves a challenge.{% endtrans %}</p>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  {{ Assets.js("assets/js/scoreboard.js") }}
+{% endblock %}

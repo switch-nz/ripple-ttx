@@ -1,0 +1,11 @@
+# Apache config for "things" (docroot = this directory). Requires mod_rewrite.
+DirectoryIndex index.html
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^api(/.*)?$ api.php [L,QSA]
+</IfModule>
+
+<Files "config.php">
+    Require all denied
+</Files>

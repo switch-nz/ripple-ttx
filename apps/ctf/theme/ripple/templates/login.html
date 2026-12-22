@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% import "macros/ripple.html" as r with context %}
+
+{% block body_class %}r-page-auth{% endblock %}
+
+{% block content %}
+  {% call r.auth_shell(_("Log in"), _("Use the name or email and password you registered with.")) %}
+    {% include "components/errors.html" %}
+
+    {% if integrations.mlc() %}
+      <a class="btn btn-outline-secondary w-100" href="{{ url_for('auth.oauth_login') }}">
+        {% trans %}Log in with Major League Cyber{% endtrans %}
+      </a>
+      <div class="r-auth__or"><span>{% trans %}or{% endtrans %}</span></div>
+    {% endif %}
+
+    {% with form = Forms.auth.LoginForm() %}
+      <form method="post" accept-charset="utf-8" class="r-auth__fields">
+        <div class="mb-3">
+          {{ form.name.label(class="form-label") }}
+          {{ form.name(class="form-control", value=name, autocomplete="username email", autofocus=True) }}
+        </div>
+
+        <div class="mb-2">
+          <div class="r-auth__label-row">
+            {{ form.password.label(class="form-label") }}
+            <a class="r-auth__aside-link" href="{{ url_for('auth.reset_password') }}">{% trans %}Forgot password?{% endtrans %}</a>
+          </div>
+          {{ form.password(class="form-control", value=password, autocomplete="current-password") }}
+        </div>
+
+        {{ form.submit(class="btn btn-primary w-100 r-auth__submit", value=_("Log in")) }}
+        {{ form.nonce() }}
+      </form>
+    {% endwith %}
+
+    {% if registration_visible() %}
+      <p class="r-auth__switch">{% trans %}New here?{% endtrans %} <a href="{{ url_for('auth.register') }}">{% trans %}Create an account{% endtrans %}</a></p>
+    {% endif %}
+  {% endcall %}
+{% endblock %}

@@ -1,0 +1,83 @@
+# Quick checks on every pull request, and before every release.
+# The same scripts run on your own computer: see tests/README.md.
+
+name: Checks
+
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  platform:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck php-cli python3-yaml
+      - run: bash tests/check-platform.sh
+      - uses: hashicorp/setup-packer@v3
+      - name: Packer template is valid
+        working-directory: platform-build/packer
+        run: packer init . && packer validate -syntax-only .
+
+  social-sites:
+    runs-on: ubuntu-24.04
+    services:
+      db:
+        image: mariadb:11.8
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "1"
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: "3306"
+      DB_USER: root
+      DB_PASS: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"      # what Ubuntu 26.04 ships
+          extensions: pdo_mysql, mbstring, fileinfo
+      - run: bash tests/check-social-sites.sh
+
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright && playwright install --with-deps chrome
+      - run: python3 apps/presentation/tests/end_to_end.py
+      - run: python3 apps/viruspartial/tests/end_to_end.py
+
+  # Installs everything on a clean Ubuntu 26.04 machine, then runs and resets an exercise
+  install:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Remove GitHub's own copies of what the installer brings
+        run: |
+          sudo systemctl stop docker mysql apache2 nginx postgresql 2>/dev/null || true
+          mapfile -t old < <(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' 'docker-*' 'moby-*' containerd.io 'mysql-*' 'apache2*' 'php*' nginx 'nodejs*' 2>/dev/null | awk '$1 == "ii" {print $2}')
+          if [ "${#old[@]}" -gt 0 ]; then sudo apt-get purge -y -qq "${old[@]}"; fi
+          sudo rm -rf /var/lib/mysql /etc/mysql /etc/nginx /etc/php
+      - run: bash platform-build/load-apps.sh
+      - name: Install RIPPLE
+        run: sudo platform-build/provision/install.sh
+      - name: Run and reset an exercise
+        run: sudo python3 tests/check-installed-server.py --wipe
+      - name: Show what went wrong
+        if: failure()
+        run: |
+          tail -n 80 /var/log/ripple-install.log || true
+          systemctl --failed --no-pager || true
+          sudo journalctl -p err -n 40 --no-pager || true
