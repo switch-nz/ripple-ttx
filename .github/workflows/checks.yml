@@ -67,9 +67,9 @@ jobs:
       - name: Remove GitHub's own copies of what the installer brings
         run: |
           sudo systemctl stop docker mysql apache2 nginx postgresql 2>/dev/null || true
-          mapfile -t old < <(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' 'docker-*' 'moby-*' containerd.io 'mysql-*' 'apache2*' 'php*' nginx 'nodejs*' 2>/dev/null | awk '$1 == "ii" {print $2}')
+          mapfile -t old < <(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' 'docker-*' 'moby-*' containerd.io 'mysql-*' 'apache2*' 'php*' 'nginx*' 'libnginx*' 'nodejs*' 2>/dev/null | awk '$1 == "ii" {print $2}')
           if [ "${#old[@]}" -gt 0 ]; then sudo apt-get purge -y -qq "${old[@]}"; fi
-          sudo rm -rf /var/lib/mysql /etc/mysql /etc/nginx /etc/php
+          sudo rm -rf /var/lib/mysql
       - run: bash platform-build/load-apps.sh
       - name: Install RIPPLE
         run: sudo platform-build/provision/install.sh
