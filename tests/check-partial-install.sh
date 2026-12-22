@@ -34,5 +34,7 @@ check "the landing page now has webmail" says ripple.rpl / "mail.rpl"
 check "the control panel lists why" grep -q "why.rpl" /var/lib/ripple/control-panel/config.json
 install cyberchef
 check "CyberChef can be added on its own" loads cyberchef.rpl
+install presentation
+check "the presentation system takes over ripple.rpl" says ripple.rpl /audience "<script"
 check "each password is recorded once" test -z "$(cut -d: -f1 /root/ripple/credentials.txt | sort | uniq -d)"
 exit $fail

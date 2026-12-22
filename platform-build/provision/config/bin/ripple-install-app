@@ -19,7 +19,7 @@ install -d -m 0755 "$dest"
 rsync -a --delete --exclude '.git' --exclude '/node_modules' --exclude '/data' \
       --exclude '/config.json' "${src%/}/" "$dest/"
 [[ -f "$dest/start.sh" ]] && chmod 0755 "$dest/start.sh"
-chown -R root:ripple-app "$dest"
+chown -R root:root "$dest"
 # The service account must be able to read every file, whatever the source folder allowed
 chmod -R u=rwX,go=rX "$dest"
 # The control panel gets its settings and password before it can be started
