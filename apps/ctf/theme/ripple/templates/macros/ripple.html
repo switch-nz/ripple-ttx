@@ -19,7 +19,7 @@
     <img class="r-brand__logo" src="{{ url_for('views.files', path=Configs.ctf_logo) }}" alt="{{ Configs.ctf_name }}" height="{{ size }}">
   {%- else -%}
     {%- set n = Configs.ctf_name if (Configs.ctf_name and Configs.ctf_name != "CTFd") else "RIPPLE" -%}
-    {{ mark(size) }}<span class="r-brand__name">{% if n | length > 3 and " " not in n %}{{ n[:-2] }}<span class="r-brand__hl">{{ n[-2:] }}</span>{% else %}{{ n }}{% endif %}</span>
+    {{ mark(size) }}<span class="r-brand__name">{{ n }}</span>
   {%- endif -%}
 {%- endmacro %}
 

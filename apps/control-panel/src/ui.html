@@ -24,7 +24,6 @@ a{color:var(--accent)}
 /* top bar */
 header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:11px 18px;background:#ffffffe8;border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.04em;font-size:16px;color:var(--text)}
-.brand .hl{color:var(--accent)}
 .own-logo{display:block;max-width:100%;box-sizing:border-box;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 .own-logo.panel-light{background:#fff;padding:5px 8px;border-radius:6px} .own-logo.panel-dark{background:#0f172a;padding:5px 8px;border-radius:6px}
 #hdrLogo .own-logo{max-height:32px;max-width:130px}
@@ -239,7 +238,7 @@ details.collapse.setup>summary .sum-title{font-weight:600;color:var(--muted)}
 <div id="loginView" class="hidden">
   <div class="card login">
     <div id="loginLogo"></div>
-    <div class="brand"><svg class="logo" width="56" height="56" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="3" y="3" width="42" height="42" rx="13" stroke="#d9e9fc" stroke-width="2.5"/><rect x="9" y="9" width="30" height="30" rx="10" stroke="#8cc1f6" stroke-width="2.5"/><rect x="15" y="15" width="18" height="18" rx="6.5" stroke="#3b6fe3" stroke-width="2.5"/><circle cx="20.5" cy="22.5" r="1.7" fill="#3b6fe3"/><circle cx="27.5" cy="22.5" r="1.7" fill="#3b6fe3"/><path d="M20 27.4c1 1.4 2.4 2.1 4 2.1s3-.7 4-2.1" stroke="#3b6fe3" stroke-width="2.2" stroke-linecap="round"/></svg><span>RIPP<span class="hl">LE</span> CONTROL</span></div>
+    <div class="brand"><svg class="logo" width="56" height="56" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="3" y="3" width="42" height="42" rx="13" stroke="#d9e9fc" stroke-width="2.5"/><rect x="9" y="9" width="30" height="30" rx="10" stroke="#8cc1f6" stroke-width="2.5"/><rect x="15" y="15" width="18" height="18" rx="6.5" stroke="#3b6fe3" stroke-width="2.5"/><circle cx="20.5" cy="22.5" r="1.7" fill="#3b6fe3"/><circle cx="27.5" cy="22.5" r="1.7" fill="#3b6fe3"/><path d="M20 27.4c1 1.4 2.4 2.1 4 2.1s3-.7 4-2.1" stroke="#3b6fe3" stroke-width="2.2" stroke-linecap="round"/></svg><span>RIPPLE CONTROL</span></div>
     <p class="muted small" id="loginHint" style="text-align:center">Facilitator sign-in</p>
     <form id="loginForm">
       <label class="f"><span id="pwLabel">Password</span><input type="password" id="loginPw" autocomplete="current-password" required></label>
@@ -251,7 +250,7 @@ details.collapse.setup>summary .sum-title{font-weight:600;color:var(--muted)}
 
 <div id="appView" class="hidden">
   <header>
-    <div class="brand" id="brand"><svg class="logo" width="30" height="30" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="3" y="3" width="42" height="42" rx="13" stroke="#d9e9fc" stroke-width="2.5"/><rect x="9" y="9" width="30" height="30" rx="10" stroke="#8cc1f6" stroke-width="2.5"/><rect x="15" y="15" width="18" height="18" rx="6.5" stroke="#3b6fe3" stroke-width="2.5"/><circle cx="20.5" cy="22.5" r="1.7" fill="#3b6fe3"/><circle cx="27.5" cy="22.5" r="1.7" fill="#3b6fe3"/><path d="M20 27.4c1 1.4 2.4 2.1 4 2.1s3-.7 4-2.1" stroke="#3b6fe3" stroke-width="2.2" stroke-linecap="round"/></svg><span id="brandword">RIPP<span class="hl">LE</span></span></div>
+    <div class="brand" id="brand"><svg class="logo" width="30" height="30" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="3" y="3" width="42" height="42" rx="13" stroke="#d9e9fc" stroke-width="2.5"/><rect x="9" y="9" width="30" height="30" rx="10" stroke="#8cc1f6" stroke-width="2.5"/><rect x="15" y="15" width="18" height="18" rx="6.5" stroke="#3b6fe3" stroke-width="2.5"/><circle cx="20.5" cy="22.5" r="1.7" fill="#3b6fe3"/><circle cx="27.5" cy="22.5" r="1.7" fill="#3b6fe3"/><path d="M20 27.4c1 1.4 2.4 2.1 4 2.1s3-.7 4-2.1" stroke="#3b6fe3" stroke-width="2.2" stroke-linecap="round"/></svg><span id="brandword">RIPPLE</span></div>
     <div id="hdrLogo"></div>
     <div class="hdr-ex" id="hdrEx"></div>
     <span class="badge-dry hidden" id="dryBadge">DRY-RUN</span>
@@ -614,7 +613,7 @@ async function poll(force){
 function render(){
   const st = S.st; if(!st) return;
   const brand = st.config.platform_name;
-  $("#brandword").innerHTML = brand === "RIPPLE" ? 'RIPP<span class="hl">LE</span>' : esc(brand);
+  $("#brandword").textContent = brand;
   $("#hdrEx").textContent = st.exercise ? st.exercise.title : "No exercise selected";
   $("#dryBadge").classList.toggle("hidden", !st.dry_run);
   for(const b of document.querySelectorAll("#tabs button")){

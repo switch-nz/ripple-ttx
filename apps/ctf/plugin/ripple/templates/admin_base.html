@@ -53,7 +53,7 @@
 		<a class="ra-brand" href="{{ url_for('admin.statistics') }}">
 			{{ ripple_mark(30) }}
 			<span class="ra-brand__text">
-				<span class="ra-brand__name">{% if ripple_name | length > 3 and " " not in ripple_name %}{{ ripple_name[:-2] }}<span class="ra-brand__hl">{{ ripple_name[-2:] }}</span>{% else %}{{ ripple_name }}{% endif %}</span>
+				<span class="ra-brand__name">{{ ripple_name }}</span>
 				<span class="ra-brand__sub">CTF admin</span>
 			</span>
 		</a>
