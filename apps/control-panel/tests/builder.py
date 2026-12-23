@@ -108,7 +108,7 @@ try:
         check("it's a draft with its sector and incident type", made["draft"] and made["sector"] == "Education" and made["incident_type"] == "Insider threat", made)
         check("the organisation's name is filled in", "Kestrel College" in json.dumps(made) and "{organisation}" not in json.dumps(made))
         check("drafts can't be selected", ask("exercise/select", {"id": ID})["ok"] is False)
-        check("drafts don't add a sector to the wizard", "Education" not in [s["name"] for s in ask("setup/options")["sectors"]])
+        check("drafts don't add a sector to the wizard", "Education" not in ask("setup/options")["sectors"])
         page.click('[data-act="b-ready"]')
         page.wait_for_selector("h2:text-is('To finish first')")
         check("an unfinished framework stays a draft", listed(ID)["draft"] and "Fill in" in page.inner_text("#view"))

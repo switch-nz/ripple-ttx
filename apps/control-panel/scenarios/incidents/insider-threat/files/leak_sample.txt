@@ -1,0 +1,9 @@
+TRAINING EXERCISE - every entry is invented
+
+One page sent by "A Concerned Colleague"
+
+{{concern_document}}
+
+Behind it: 3 of {{data_count}} records
+
+{{sample}}

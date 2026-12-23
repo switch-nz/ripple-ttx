@@ -416,7 +416,7 @@ const Builder = (() => {
       if(a === "b-edit") return open(el.dataset.id);
       const [f] = await choose(".zip", false); if(!f) return;
       toast(`Adding ${f.name}…`);
-      try{ const r = await send("api/builder/import", f); S.allSectors = true; await poll(true); toast(r.draft ? `${r.title} was added as a draft, because something is missing` : `${r.title} was added`, r.draft); }
+      try{ const r = await send("api/builder/import", f); S.exFilter = {sector:"", incident_type:""}; await poll(true); toast(r.draft ? `${r.title} was added as a draft, because something is missing` : `${r.title} was added`, r.draft); }
       catch(err){ toast(err.message, true); }
       return;
     }

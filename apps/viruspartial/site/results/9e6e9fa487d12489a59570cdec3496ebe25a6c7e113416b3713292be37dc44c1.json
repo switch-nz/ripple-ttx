@@ -1,0 +1,144 @@
+{
+  "sha256": "9e6e9fa487d12489a59570cdec3496ebe25a6c7e113416b3713292be37dc44c1",
+  "sha1": "1d5a50eac49e4e84844616ff846ea5ef612b9357",
+  "md5": "17baace418109d47dc1eddd84b3d9cdf",
+  "size": 20900,
+  "engines": [
+    {
+      "name": "Aegisline",
+      "verdict": "clean"
+    },
+    {
+      "name": "Baltrum",
+      "verdict": "clean"
+    },
+    {
+      "name": "Brackenfold",
+      "verdict": "clean"
+    },
+    {
+      "name": "Cinderwall",
+      "verdict": "clean"
+    },
+    {
+      "name": "Corvane",
+      "verdict": "clean"
+    },
+    {
+      "name": "Dunlinscan",
+      "verdict": "clean"
+    },
+    {
+      "name": "Ebbtide AV",
+      "verdict": "clean"
+    },
+    {
+      "name": "Fernlock",
+      "verdict": "clean"
+    },
+    {
+      "name": "Gannetry",
+      "verdict": "suspicious",
+      "label": "Unsigned old program"
+    },
+    {
+      "name": "Halyard Scan",
+      "verdict": "clean"
+    },
+    {
+      "name": "Ironmoss",
+      "verdict": "clean"
+    },
+    {
+      "name": "Kestavar",
+      "verdict": "clean"
+    },
+    {
+      "name": "Lanternfin",
+      "verdict": "clean"
+    },
+    {
+      "name": "Marrowgate",
+      "verdict": "clean"
+    },
+    {
+      "name": "Nightjarre",
+      "verdict": "clean"
+    },
+    {
+      "name": "Ostlery",
+      "verdict": "clean"
+    },
+    {
+      "name": "Peatguard",
+      "verdict": "clean"
+    },
+    {
+      "name": "Quillonex",
+      "verdict": "clean"
+    },
+    {
+      "name": "Rookwatch",
+      "verdict": "clean"
+    },
+    {
+      "name": "Saltmarsh AV",
+      "verdict": "clean"
+    },
+    {
+      "name": "Stoatline",
+      "verdict": "clean"
+    },
+    {
+      "name": "Tarnfield",
+      "verdict": "clean"
+    },
+    {
+      "name": "Thrumcap",
+      "verdict": "clean"
+    },
+    {
+      "name": "Umberlock",
+      "verdict": "clean"
+    },
+    {
+      "name": "Vetchley",
+      "verdict": "clean"
+    },
+    {
+      "name": "Wharfinger",
+      "verdict": "clean"
+    },
+    {
+      "name": "Yarrowseal",
+      "verdict": "suspicious",
+      "label": "Unsigned old program"
+    },
+    {
+      "name": "Zephyrine",
+      "verdict": "clean"
+    }
+  ],
+  "name": "invoice_batch_tool.exe",
+  "type": "Windows program (32-bit)",
+  "summary": "An old program that prints invoices in batches. Two engines are unsure because it isn't signed.",
+  "firstSeen": "2016-03-04 10:20 UTC",
+  "lastChecked": "2026-10-12 14:31 UTC",
+  "behaviour": [
+    "Prints invoices from a folder.",
+    "Starts with Windows."
+  ],
+  "network": [],
+  "notes": [
+    {
+      "author": "ledger_desk",
+      "date": "2026-04-19",
+      "text": "Fine. Ugly, but it has printed our invoices for ten years."
+    }
+  ],
+  "details": {
+    "Signed by": "Not signed",
+    "Built": "2016-01-22",
+    "Version": "3.4"
+  }
+}

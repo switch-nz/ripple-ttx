@@ -1,0 +1,7 @@
+TRAINING EXERCISE - every entry is invented
+
+Sample from Fernbrook Field Systems: 3 of 46,200 records
+
+Job 1 | home address | note: home dialysis, never cut off without a visit
+Job 2 | Heron Lane pump station | gate code and alarm code included
+Job 3 | home address | note: lives alone, key with neighbour

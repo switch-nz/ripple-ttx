@@ -1,0 +1,7 @@
+TRAINING EXERCISE - every entry is invented
+
+Sample from Larkpost Health: 3 of 88,300 records
+
+Patient A | sexual health clinic | note: never write to home address
+Patient B | mental health day unit | letter wording included
+Patient C | age 15 | pregnancy clinic | note: parents don't know

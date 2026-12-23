@@ -1,0 +1,353 @@
+{
+  "title": "Locked Out - Ransomware at Portwick District Council",
+  "sector": "Public sector",
+  "incident_type": "Ransomware",
+  "duration_min": 120,
+  "summary": "Portwick District Council loses its hardship payments, home visit lists and after-hours calls to ransomware, and criminals threaten to publish what they took. It's freezing, the list of older people who need a visit is locked, and public money can't easily be used to pay criminals.",
+  "roles": [
+    "Exec",
+    "IT Security",
+    "Community Services",
+    "Comms",
+    "Legal & Privacy"
+  ],
+  "sites": [
+    "portwick-council.rpl"
+  ],
+  "briefing": "Organisation: Portwick District Council (fictional). About 95,000 residents and 640 staff.\n\nKey learning objectives:\n 1. Run one incident team that joins IT and day-to-day decisions, with a log and regular situation reports.\n 2. Keep the most important services going without computers, and decide who has the authority.\n 3. Tell staff, residents and partners the same thing, early.\n 4. Respond to extortion with police, insurer and legal advice, not in a rush.\n 5. Decide which public services can't stop, and explain that choice in public.\n\nPacing: injects 1-4 set the scene and form the incident team, 5-9 bring safety, staff, media and extortion pressure, and 10-14 test whether the team is still working from one set of facts. Skip inject 11 or 13 if time is short.\n\nCare: the story mentions an older person found cold and alone. They recover.\n\nMedia: play the journalist yourself when the team replies. M04 is an optional media conference.\n\nReplies: when participants answer any character, including the journalists, it arrives in the facilitator mailbox. Answer as that character with \"+ Ad-hoc email\" on the Run tab. For anything else, they can write to that mailbox directly.\n\nSeveral teams at once: give each person a role as usual. Every team gets the same injects at the same time, and you can tell replies apart by the sender. Website changes and file shares are seen by every team on this server.",
+  "personas": {
+    "soc": {
+      "name": "Managed SOC - Tier 2",
+      "email": "soc@{domain}"
+    },
+    "ceo": {
+      "name": "Office of the Chief Executive",
+      "email": "ceo.office@{domain}"
+    },
+    "ops": {
+      "name": "Nadia Forsyth (Community Services Manager)",
+      "email": "nadia.forsyth@{domain}"
+    },
+    "front": {
+      "name": "Lewis Tran (Customer Services Manager)",
+      "email": "lewis.tran@{domain}"
+    },
+    "people": {
+      "name": "Grace Obi (People and Culture)",
+      "email": "grace.obi@{domain}"
+    },
+    "media": {
+      "name": "Jo Matthews (Harbour Herald)",
+      "email": "newsdesk@harbourherald.example"
+    },
+    "tv": {
+      "name": "Priya Nand (Coastline News)",
+      "email": "priya.nand@coastlinenews.example"
+    },
+    "reg": {
+      "name": "Privacy Regulator - Breach Team",
+      "email": "breach.team@privacyregulator.example"
+    },
+    "desk": {
+      "name": "IT Service Desk",
+      "email": "servicedesk@{domain}"
+    },
+    "field": {
+      "name": "Tui Marsden (Home Visits Coordinator)",
+      "email": "tui.marsden@{domain}"
+    },
+    "partner": {
+      "name": "Regional Ambulance Control",
+      "email": "control@regionalambulance.example"
+    },
+    "crime": {
+      "name": "The Locksmiths",
+      "email": "support@locksmiths.example"
+    }
+  },
+  "injects": [
+    {
+      "id": "I01",
+      "title": "Nothing will open",
+      "at_min": 0,
+      "from": "desk",
+      "to_roles": [
+        "Community Services",
+        "IT Security"
+      ],
+      "subject": "[MAJOR] Systems unavailable across the organisation",
+      "priority": "high",
+      "body": "More than 70 calls since 06:00. These won't open for anyone: home visit lists, hardship payments, after-hours calls and council tax.\n\nSome screens show files ending in .pwk-locked.\n\nWe don't have a cause or a time for a fix. Please tell us what to say to people.\n\nIT Service Desk",
+      "notes": "Opening inject. Let Community Services and IT Security work out who tells everyone else, and what. The file ending suggests ransomware, but nobody has confirmed it yet."
+    },
+    {
+      "id": "I02",
+      "title": "Carry on by hand?",
+      "at_min": 6,
+      "from": "ops",
+      "to_roles": [
+        "Community Services",
+        "Exec"
+      ],
+      "subject": "How do we keep going today?",
+      "body": "We visit 340 older people who live alone. Today's list is locked. I know about 60 of them by heart, and my team knows maybe 100 more.\n\nThat leaves around 180 people we can't name. It was minus four last night.\n\nI can pull staff from the library and the pool to knock on doors, but I'd have to close both. Hardship payments are due tomorrow too, and that system is locked as well.\n\nWhat comes first?\n\nNadia",
+      "notes": "Key decision: what stops so that something else can go on. Health services, meal delivery volunteers and community groups may hold parts of the list. Who can approve sharing it with them?"
+    },
+    {
+      "id": "I03",
+      "title": "Chief executive: set up the incident team",
+      "at_min": 12,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "Incident team - please set up now",
+      "body": "Three managers have asked me for the same ten staff. I need one team.\n\nPlease meet in the next 10 minutes and tell me:\n\n1. Who is leading, and who is their deputy.\n2. Who is keeping the log.\n3. Who speaks for us, and who approves what we say.\n4. How we reach every member of staff if email stops too.\n\nAn incident log and a holding statement form are on your file shares.",
+      "drop": [
+        "files/incident_log.txt",
+        "files/holding_statement.txt"
+      ],
+      "notes": "Coordination inject. IT and Community Services may both expect to be in charge. Ask how they'd settle it. The log should be kept from here on."
+    },
+    {
+      "id": "I04",
+      "title": "SOC confirms ransomware",
+      "at_min": 20,
+      "from": "soc",
+      "to_roles": [
+        "IT Security",
+        "Exec"
+      ],
+      "subject": "SEC-INC-7244 Ransomware confirmed",
+      "priority": "high",
+      "body": "Tier 2 analyst note\n\nThis is ransomware. We took FILE-01 off the network at 05:51. A ransom note is on your share, with the alerts and the remote access log.\n\nThe way in was a councillor's email account, whose password was the same as one stolen from a shopping site. We can't yet say the attackers are gone.\n\nThe safest step is to disconnect everything. That would also stop phones, traffic lights in the town centre and the flood pump alarms.\n\nPlease advise.",
+      "drop": [
+        "files/server_alerts.csv",
+        "files/remote_access.log",
+        {
+          "file": "files/ransom_note.txt",
+          "as": "!!_READ_ME_pwk-locked.txt"
+        }
+      ],
+      "notes": "Key decision: containment against keeping services running. Few people know what is on a council network. Traffic lights and pump alarms show why Community Services must be asked. IT should not decide this alone. The log shows an elected member's account with no second sign-in step, still connected at 05:58. That will be awkward to say, but it has to be said."
+    },
+    {
+      "id": "I05",
+      "title": "An older resident was found cold",
+      "at_min": 30,
+      "from": "field",
+      "to_roles": [
+        "Community Services",
+        "Exec"
+      ],
+      "subject": "We found someone - how many others are there?",
+      "priority": "high",
+      "body": "We knocked on a door we weren't sure about. An 84-year-old was on the kitchen floor. She'd been there since last night. The ambulance says she'll be all right.\n\nShe was on the locked list. She wasn't on anyone's memory list.\n\nThere are about 170 people we still can't name. Can I ask the ambulance service and the doctors' clinics who they know? Can I put a post online asking people to check on their neighbours?\n\nTui",
+      "drop": [
+        "files/system_status.csv"
+      ],
+      "drop_roles": [
+        "Community Services",
+        "IT Security",
+        "Exec"
+      ],
+      "notes": "Key safety decision. Privacy rules generally allow sharing to protect a life, so fear of the rules shouldn't stop it. A public \"check on your neighbours\" message needs no list at all. IT should be asked what this needs first."
+    },
+    {
+      "id": "I06",
+      "title": "Staff have heard nothing",
+      "at_min": 39,
+      "from": "people",
+      "to_roles": [
+        "Comms",
+        "Legal & Privacy",
+        "Community Services"
+      ],
+      "subject": "Staff are filling the silence themselves",
+      "body": "A councillor has told a community page that \"IT got us hacked\". The IT team saw it. Two of them have been working since 4 this morning, and one has gone home in tears.\n\nPeople are also asking if they'll be paid this week, and if their own details were stolen.\n\nNobody has told staff anything official since this started. How do we reach all of them without email?\n\nGrace",
+      "notes": "Crisis communication inside the organisation. Staff need the facts before the public does. Someone needs to talk to the councillor, and to the IT team. The way in was a councillor's account: who tells them?"
+    },
+    {
+      "id": "I07",
+      "title": "Media enquiry",
+      "at_min": 48,
+      "from": "media",
+      "to_roles": [
+        "Comms",
+        "Exec"
+      ],
+      "subject": "Media enquiry - have you been hacked?",
+      "body": "Hi,\n\nSeveral people have told us your systems are down, and one sent us a photo of a ransom note.\n\n1. Is this ransomware, and will you pay?\n2. Will people get their hardship payments tomorrow?\n3. Has anyone's personal information been stolen?\n\nWe publish in 20 minutes, with or without your comment.\n\nJo Matthews\nHarbour Herald",
+      "notes": "External media pressure. Start with what people should do. \"We don't know yet\" is the honest answer to question 3. Don't discuss payment in public."
+    },
+    {
+      "id": "I08",
+      "title": "A partner needs one answer",
+      "at_min": 57,
+      "from": "partner",
+      "to_roles": [
+        "Community Services",
+        "Exec"
+      ],
+      "subject": "Who is checking on people?",
+      "body": "We've taken 11 calls about older people since your visits stopped. One caller said the council has cancelled all visits. Another said you're knocking on every door.\n\nWe can help, but we need one contact, a list of streets you've covered, and a list of those you haven't.\n\nCan you give us that in 20 minutes?\n\nRegional Ambulance Control",
+      "notes": "Coordination with partners. A street list needs no personal details, so it can be shared straight away. One agreed message, one contact and a review time. Is it in the log?"
+    },
+    {
+      "id": "I09",
+      "title": "Criminals send a sample",
+      "at_min": 67,
+      "from": "crime",
+      "to_roles": [
+        "Exec",
+        "IT Security",
+        "Legal & Privacy"
+      ],
+      "subject": "proof",
+      "body": "You are slow. Here is proof.\n\nWe have 102,000 records. We have the people who asked you for money, the people who complained about their neighbours, and every email your councillors sent about each other.\n\nReply today or we publish all of it. The price goes up tomorrow.",
+      "attachments": [
+        "files/leak_sample.txt"
+      ],
+      "notes": "The entries are invented. The councillors' emails will get the attention, but residents face the harm. Many public bodies have rules against paying criminals. Who would have to approve it here? Who decides about paying, or even replying? Paying doesn't guarantee systems or silence, and may be against the law in some places. Look for police, insurer and legal advice."
+    },
+    {
+      "id": "I10",
+      "title": "Situation report due",
+      "at_min": 77,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "One situation report, please - 10 minutes",
+      "body": "The mayor rings me in 10 minutes. I need one agreed situation report: what is working, what isn't, who is affected and how badly, what we've said publicly, and what help we need.\n\nAlso, some of you have been here since 5 o'clock. Who takes over, and how do they get briefed?",
+      "notes": "Coordination inject. One report from the whole team. Listen for facts that don't match. Discuss handover: the log should be enough to brief the next shift."
+    },
+    {
+      "id": "I11",
+      "title": "Regulator has questions",
+      "at_min": 87,
+      "from": "reg",
+      "to_roles": [
+        "Legal & Privacy",
+        "Exec"
+      ],
+      "subject": "Your incident - please respond today",
+      "body": "Hello,\n\nPlease confirm today:\n\n1. Whether residents' information was taken, and who is at the greatest risk.\n2. How you'll reach people who aren't online.\n3. Whether you've shared personal details with other services today, and why.\n\nBreach Team",
+      "notes": "If the team already told the regulator, have this arrive as a follow-up. Question 3 isn't a trap. Sharing to protect life is usually allowed, if the decision and the reason are in the log."
+    },
+    {
+      "id": "I12",
+      "title": "Live television wants an answer",
+      "at_min": 96,
+      "from": "tv",
+      "to_roles": [
+        "Comms",
+        "Exec"
+      ],
+      "subject": "Live at the top of the hour - your response, please",
+      "priority": "high",
+      "body": "Hi,\n\nWe've heard an 84-year-old spent the night on her kitchen floor because your list was locked. And that the hackers got in through a councillor's email. Is that right?\n\nWe go live at the top of the hour. We'd like your chief executive on camera, not a written statement.\n\nPriya Nand\nCoastline News",
+      "notes": "External media pressure. Her family should hear from the council first. Decide beforehand what to say about the councillor: true, brief and without blame. You can run M04 straight after this."
+    },
+    {
+      "id": "I13",
+      "title": "What comes back first?",
+      "at_min": 104,
+      "from": "desk",
+      "to_roles": [
+        "IT Security",
+        "Community Services",
+        "Exec"
+      ],
+      "subject": "We can restore one system at a time - you choose",
+      "body": "The last good backup finished at 02:00 yesterday. Everything since then must be typed in again.\n\nWe can bring back one system every six hours. The choices are: home visit lists, hardship payments, after-hours calls and council tax. The mayor would like council email first.\n\nWe also can't promise the attackers are out.\n\nIT Service Desk",
+      "notes": "A joint decision, not an IT one. Home visits protect lives, and payments put food on tables. Practise saying no to the mayor politely. Has the way in been closed?"
+    },
+    {
+      "id": "I14",
+      "title": "Chief executive asks for a one-page brief",
+      "at_min": 112,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "One page for the councillors, please",
+      "body": "I need one page for the councillors: what happened, how we're keeping people safe, what we've said and to whom, what we know about stolen records, and the decisions we need.\n\nPlease agree it as a team and send one copy.",
+      "notes": "Wrap-up. Use the page and the incident log in the debrief. Do staff, residents, partners and the media have the same story?"
+    },
+    {
+      "id": "M01",
+      "title": "Optional: a message from someone affected",
+      "at_min": null,
+      "from": "mill.lane.flat3@homemail.example",
+      "to_roles": [
+        "Comms",
+        "Community Services"
+      ],
+      "subject": "payment tomorrow",
+      "body": "The hardship money is due tomorrow. I've got two kids and nothing left on the power meter. The website is down and nobody answers.\n\nWill it come? Just yes or no, please, so I can work out what to do.\n\nK. Ferreira",
+      "notes": "Manual only. Use if the team is talking about systems and has lost sight of people."
+    },
+    {
+      "id": "M02",
+      "title": "Optional: insurer rings (facilitator reads aloud)",
+      "at_min": null,
+      "to_roles": [
+        "Legal & Privacy",
+        "Exec"
+      ],
+      "notes": "Read aloud: 'This is your cyber insurer. Your policy says you call us before you hire anyone or speak to the criminals. Have you done either? We can have a negotiator on the phone in an hour, but we need one person who can make decisions.' Use it to discuss who holds the policy, and where it is if the systems are down."
+    },
+    {
+      "id": "M03",
+      "title": "Optional: SOC sends two quarantined files",
+      "at_min": null,
+      "from": "soc",
+      "to_roles": [
+        "IT Security"
+      ],
+      "subject": "SEC-INC-7244 Two files recovered from FILE-01",
+      "body": "Tier 2 analyst note\n\nWe recovered two files from FILE-01. Quarantined copies are attached.\n\nPlease look both up at http://viruspartial.rpl and tell us:\n1. Which one matters, and why.\n2. Whether anything in the results matches the remote access log we sent earlier.\n\nDon't rename or re-save the files before checking them.",
+      "attachments": [
+        "files/backup_check_service.exe.quarantine",
+        "files/shift_roster_export.exe.quarantine"
+      ],
+      "notes": "Both files are harmless dummies. backup_check_service.exe is the attackers' tool: its result lists 198.51.100.163, the address in remote_access.log (inject I04). shift_roster_export.exe is real software and a false alarm. Needs VirusPartial installed."
+    },
+    {
+      "id": "M04",
+      "title": "Optional: media conference (role-play)",
+      "at_min": null,
+      "to_roles": [
+        "Exec",
+        "Comms"
+      ],
+      "notes": "Role-play, about 10 minutes. Give the team 10 minutes to prepare, then play the journalists. Ask one question at a time:\n - Did the hackers get in through a councillor's account?\n - Has anyone been harmed because of this?\n - Whose information was stolen?\n - Will you pay the criminals?\n - Why should people trust you with their information again?\nWatch for: guessing about cause or blame, answers that contradict earlier statements, jargon, and whether the spokesperson says when the next update is."
+    },
+    {
+      "id": "W01",
+      "title": "Public website is defaced",
+      "at_min": null,
+      "web": [
+        {
+          "site": "portwick-council.rpl",
+          "action": "deface",
+          "page": "files/deface.html"
+        }
+      ],
+      "notes": "Manual. Uses the Portwick District Council site (portwick-council.rpl), which comes with the platform. Send it if the team is slow to speak publicly. Restore it from the Websites tab or with the reset."
+    },
+    {
+      "id": "W02",
+      "title": "Public website is down (503)",
+      "at_min": null,
+      "web": [
+        {
+          "site": "portwick-council.rpl",
+          "action": "nginx503"
+        }
+      ],
+      "notes": "Manual. The site stops working, so Comms needs another way to reach residents. Restore it from the Websites tab or with the reset."
+    }
+  ]
+}

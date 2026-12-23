@@ -1,6 +1,7 @@
 {
   "title": "Downtime - Hospital Ransomware",
   "sector": "Healthcare",
+  "incident_type": "Ransomware",
   "duration_min": 120,
   "summary": "A hospital loses patient records, medicine charts and lab results to ransomware, and criminals threaten to publish patient files. Tests keeping patients safe on paper, coordination between clinical staff, IT and ambulances, and compassionate crisis communication under media pressure.",
   "roles": [
