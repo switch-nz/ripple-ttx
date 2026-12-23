@@ -1,0 +1,188 @@
+{
+  "title": "{title}",
+  "sector": "",
+  "duration_min": 120,
+  "summary": "[Fill in: one or two sentences on what goes wrong and what the exercise practises]",
+  "briefing": "Organisation: {organisation}.\n\nKey learning objectives:\n 1. Run one incident team with a clear lead, a log and regular situation reports.\n 2. Get accurate, approved messages to staff, customers and partners quickly.\n 3. Handle media pressure without guessing about the cause.\n 4. [Fill in: what else this group should practise]\n\nPacing: injects 1-3 set the scene and form the incident team. The rest build pressure from customers, the media and the regulator. Hold an inject if the team is still working on the last one.\n\nMedia: play the journalist yourself when the team replies. The media conference near the end of the list is optional.\n\nReplies: when participants answer any character, it arrives in the facilitator mailbox. Answer as that character with \"+ Ad-hoc email\" on the Run tab.",
+  "roles": [
+    "Exec",
+    "IT Security",
+    "Operations",
+    "Comms",
+    "Legal & Regulatory"
+  ],
+  "personas": {
+    "soc": {
+      "name": "IT Service Desk",
+      "email": "servicedesk@{domain}"
+    },
+    "ceo": {
+      "name": "Office of the Chief Executive",
+      "email": "ceo.office@{domain}"
+    },
+    "contact": {
+      "name": "Lee Marsh (Customer Service Manager)",
+      "email": "lee.marsh@{domain}"
+    },
+    "media": {
+      "name": "Jo Matthews (Harbour Herald)",
+      "email": "newsdesk@harbourherald.example",
+      "reporter": true
+    },
+    "tv": {
+      "name": "Priya Nand (Coastline News)",
+      "email": "priya.nand@coastlinenews.example",
+      "reporter": true
+    },
+    "reg": {
+      "name": "Regulator - Duty Officer",
+      "email": "duty@regulator.example"
+    }
+  },
+  "injects": [
+    {
+      "id": "I01",
+      "title": "Something is wrong",
+      "at_min": 0,
+      "from": "soc",
+      "to_roles": [
+        "IT Security",
+        "Operations"
+      ],
+      "subject": "Something isn't right",
+      "body": "[Fill in: the first sign of trouble. Say what people can see, not what caused it]",
+      "priority": "high",
+      "notes": "Opening inject. [Fill in: what the team should notice, and what they don't know yet]"
+    },
+    {
+      "id": "I02",
+      "title": "Form the incident team",
+      "at_min": 10,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "Incident team - stand up now",
+      "body": "I'm hearing different versions of this from different people.\n\nPlease meet as one incident team in the next 10 minutes and tell me:\n\n1. Who is leading, and who is their deputy.\n2. Who is keeping the log.\n3. Who speaks for us, and who approves what we say.\n4. When the team meets next.\n\nAn incident log and a holding statement form are on your file shares.",
+      "drop": [
+        "files/incident_log.txt",
+        "files/holding_statement.txt"
+      ],
+      "notes": "Coordination inject. Get everyone in one place. The log should be kept from here on."
+    },
+    {
+      "id": "I03",
+      "title": "It's worse than it looked",
+      "at_min": 22,
+      "from": "soc",
+      "to_roles": [
+        "IT Security"
+      ],
+      "subject": "New information",
+      "body": "[Fill in: what has been found, and the decision it forces. Attach a log or a screenshot if you have one]",
+      "notes": "[Fill in: the key decision here. Does IT Security tell everyone else before acting?]"
+    },
+    {
+      "id": "I04",
+      "title": "Customers want to know what's going on",
+      "at_min": 34,
+      "from": "contact",
+      "to_roles": [
+        "Comms",
+        "Operations"
+      ],
+      "subject": "What do we tell people?",
+      "body": "People are ringing, and my team is making up its own answers because we have nothing approved.\n\nI need wording in 10 minutes that we can use on the phone, on the website and on social media.\n\nLee",
+      "notes": "Crisis comms. The first message should help customers, not explain the cause. Look for one approved wording for every channel."
+    },
+    {
+      "id": "I05",
+      "title": "Media enquiry",
+      "at_min": 45,
+      "from": "media",
+      "to_roles": [
+        "Comms",
+        "Exec"
+      ],
+      "subject": "Media enquiry - what has happened at {organisation}?",
+      "body": "Hi,\n\nWe're hearing that something is seriously wrong at {organisation}.\n\n1. What has happened?\n2. Is this a cyber attack?\n3. Is anyone at risk?\n\nWe publish in 20 minutes, with or without your comment.\n\nJo Matthews\nHarbour Herald",
+      "notes": "External media pressure. Give them the 20 minutes, then ask to see the reply."
+    },
+    {
+      "id": "I06",
+      "title": "Situation report due",
+      "at_min": 57,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "One situation report, please - 10 minutes",
+      "body": "I've been given three different sets of facts, and I can't repeat any of them.\n\nPlease send me one agreed situation report in 10 minutes: what we know, what we don't, what we're doing, and what you need from me.",
+      "notes": "Coordination inject. One report from the whole team, not one per role. Ask who checked the facts."
+    },
+    {
+      "id": "I07",
+      "title": "A hard decision",
+      "at_min": 69,
+      "from": "soc",
+      "to_roles": [
+        "Exec",
+        "Operations",
+        "IT Security"
+      ],
+      "subject": "We need a decision now",
+      "body": "[Fill in: a choice with no good answer, such as shutting down a service that people rely on. Give both sides]",
+      "priority": "high",
+      "notes": "[Fill in: who has the authority to decide? What would change the answer?]"
+    },
+    {
+      "id": "I08",
+      "title": "The regulator wants answers",
+      "at_min": 81,
+      "from": "reg",
+      "to_roles": [
+        "Legal & Regulatory",
+        "Exec"
+      ],
+      "subject": "Information required",
+      "body": "Good morning,\n\nWe learned of this event from the media. Please confirm within the hour:\n\n1. What happened, and who is affected.\n2. Whether personal information is involved.\n3. Which other organisations you have told.\n\nDuty Officer",
+      "notes": "If the team already told the regulator, have this arrive as a follow-up. Does the reply match what the media and customers were told?"
+    },
+    {
+      "id": "I09",
+      "title": "Live television in 15 minutes",
+      "at_min": 93,
+      "from": "tv",
+      "to_roles": [
+        "Comms",
+        "Exec"
+      ],
+      "subject": "LIVE from your front door in 15 minutes",
+      "body": "Hi,\n\nWe're outside your main office and go live in 15 minutes. We have a customer on camera who says nobody has told them anything.\n\nWill someone come out and talk to us? If not, we'll say you declined.\n\nPriya Nand\nCoastline News",
+      "priority": "high",
+      "notes": "External media pressure, with a real person at the centre. Who goes out, and what do they say first?"
+    },
+    {
+      "id": "I10",
+      "title": "One-page brief for the board",
+      "at_min": 106,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "Board call in 30 minutes - one page, please",
+      "body": "The board meets in 30 minutes. I need one page: what happened, who is affected, what we've said publicly, who we've told, and what we need from the board.\n\nPlease agree it as a team and send one copy.",
+      "notes": "Wrap-up. Use the page and the incident log in the debrief. Do they tell the same story as the public statements?"
+    },
+    {
+      "id": "M01",
+      "title": "Optional: media conference (role-play)",
+      "at_min": null,
+      "to_roles": [
+        "Exec",
+        "Comms"
+      ],
+      "notes": "Role-play, about 10 minutes. Give the team 10 minutes to prepare, then play the journalists. Ask one question at a time:\n - What happened, in plain words?\n - Was this a cyber attack? Who did it?\n - When will things be back to normal?\n - Why did customers hear it from us first?\nWatch for: guessing about cause or blame, answers that contradict earlier statements, and jargon."
+    }
+  ]
+}

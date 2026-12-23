@@ -40,7 +40,10 @@ from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, quote, urlparse
+
+import exercise_builder
+from exercise_builder import Builder, Refused
 
 VERSION = "2.2"
 BASE = Path(__file__).resolve().parent
@@ -206,6 +209,7 @@ class Panel:
         self.sessions: dict = {}
         self.services: dict = {}
         self.exercises: dict = {}
+        self.builder = Builder(self)
         self.state = self._load_state()
         self.load_exercises()
 
@@ -228,6 +232,7 @@ class Panel:
             "adhoc": [],
             "dropped_files": [],
             "site_state": {},
+            "old_decks": [],
             "log": [],
         }
 
@@ -303,7 +308,7 @@ class Panel:
         found = {}
         for d in sorted(exdir.iterdir()):
             f = d / "exercise.json"
-            if d.is_dir() and f.exists():
+            if d.is_dir() and f.exists() and not d.name.startswith("."):
                 ex = self._parse_exercise(d, f)
                 found[ex["id"]] = ex
         with self.lock:
@@ -321,6 +326,7 @@ class Panel:
             "path": str(d),
             "title": raw.get("title") or d.name,
             "sector": raw.get("sector", ""),
+            "incident_type": raw.get("incident_type", ""),
             "duration_min": raw.get("duration_min") or 0,
             "summary": raw.get("summary", ""),
             "briefing": raw.get("briefing", ""),
@@ -328,6 +334,8 @@ class Panel:
             "personas": raw.get("personas", {}) or {},
             "injects": [],
             "slides": None,
+            "made_here": bool(raw.get("made_here")),  # by the builder, which can change it
+            "draft": bool(raw.get("draft")),
             "errors": errors,
             "warnings": warnings,
         }
@@ -452,14 +460,20 @@ class Panel:
                 return False, "Stop (end) the current run before switching exercise."
             if ex_id not in self.exercises:
                 return False, "Unknown exercise"
+            if self.exercises[ex_id]["draft"]:
+                return False, "This exercise is a draft. Finish it in the builder first."
             self.state["active_exercise"] = ex_id
             self._rewind()
             self.log("info", f"Exercise selected: {self.exercises[ex_id]['title']}")
             self.save_state()
+        self.exercise_changed()
+        return True, "Exercise selected"
+
+    def exercise_changed(self) -> None:
+        """The selected exercise is a different one, or was edited."""
         if self.cfg.get("postfix_virtual_file") and self.cfg.get("white_cell_address"):
             self.sync_accounts()  # persona aliases depend on the exercise
         self.load_slides(restart=True)
-        return True, "Exercise selected"
 
     # ---- slides (the presentation system). A problem here is logged, and never stops an inject.
     def _slides_send(self, op: str, payload: dict):
@@ -491,9 +505,31 @@ class Panel:
         """Put the exercise's deck on screen. A deck the presenter has edited is kept."""
         if not self.slides_follow():
             return
-        ok, msg = self._slides_send("loadPresentation", {"presentation": self.active()["slides"], "restart": restart})
+        ex = self.active()
+        if ex["slides"]["id"] in self.state["old_decks"]:
+            # Not there is fine too. If it can't be reached, loading fails as well, and it's tried again next time.
+            self._slides_send("deletePresentation", {"id": ex["slides"]["id"]})
+        ok, msg = self._slides_send("loadPresentation", {"presentation": self._deck_with_pictures(ex), "restart": restart})
+        if ok:
+            self.state["old_decks"] = [i for i in self.state["old_decks"] if i != ex["slides"]["id"]]
         self.log("ok" if ok else "error", "Slides: the exercise's slides are on screen" if ok else f"Slides not loaded: {msg}")
         self.save_state()
+
+    def slides_changed(self, ex: dict) -> None:
+        """The builder changed this exercise's slides, so the copy in the presentation system is out of date."""
+        if ex["slides"] and ex["slides"]["id"] not in self.state["old_decks"]:
+            self.state["old_decks"].append(ex["slides"]["id"])
+
+    def _deck_with_pictures(self, ex: dict) -> dict:
+        slides = []
+        for s in ex["slides"]["slides"]:
+            s = dict(s)
+            f = self.ex_file(ex, s.pop("image_file", "") or "")
+            kind = exercise_builder.IMAGE_TYPES.get(f.suffix.lower()) if f else None
+            if kind and f.stat().st_size <= exercise_builder.MAX_SLIDE_IMAGE:
+                s["image"] = f"data:{kind};base64,{base64.b64encode(f.read_bytes()).decode()}"
+            slides.append(s)
+        return dict(ex["slides"], slides=slides)
 
     def show_slide(self, slide_id: str) -> str:
         """Show one slide, if the deck has it. Returns what happened, or nothing if there was nothing to do."""
@@ -700,6 +736,7 @@ class Panel:
             s.send_message(msg)
 
     def share_dir(self, role: str) -> Path:
+        role = re.sub(r"[/\\\x00]", "_", role).lstrip(".") or "_"  # exercises can come from other people: stay in the share
         try:
             p = self.cfg["share_path_template"].format(shares_root=self.cfg["shares_root"], role=role, role_slug=slug(role))
         except (KeyError, IndexError, ValueError):
@@ -721,7 +758,7 @@ class Panel:
             for role in roles:
                 ddir = self.share_dir(role)
                 ddir.mkdir(parents=True, exist_ok=True)
-                dest = ddir / (item.get("as") or src.name)
+                dest = ddir / (Path(str(item.get("as") or "")).name or src.name)
                 shutil.copy2(src, dest)
                 os.chmod(dest, 0o664)
                 owner = self.cfg.get("share_owner", "")
@@ -1507,13 +1544,13 @@ class Panel:
         """Usable packs for a sector. Packs without a sector suit everyone."""
         want = sector.strip().lower()
         return [e for e in self.exercises.values()
-                if not e["errors"] and (not want or e["sector"].strip().lower() in ("", want))]
+                if not e["errors"] and not e["draft"] and (not want or e["sector"].strip().lower() in ("", want))]
 
     def sectors(self) -> list:
         """The sectors that have an exercise, so adding a pack is all it takes to offer a new one."""
         names = {}
         for e in self.exercises.values():
-            if e["sector"].strip() and not e["errors"]:
+            if e["sector"].strip() and not e["errors"] and not e["draft"]:
                 names.setdefault(e["sector"].strip().lower(), e["sector"].strip())
         return [{"name": n, "exercises": [e["title"] for e in self.sector_exercises(n)]} for n in sorted(names.values())]
 
@@ -1636,9 +1673,10 @@ class Panel:
                 "slides_ready": self.slides_ready(),
                 "auto_slides": self.state.get("auto_slides", True),
                 "exercise": ex_view,
-                "exercises": [{"id": e["id"], "title": e["title"], "sector": e["sector"], "summary": e["summary"],
+                "exercises": [{"id": e["id"], "title": e["title"], "sector": e["sector"], "incident_type": e["incident_type"], "summary": e["summary"],
                                "duration_min": e["duration_min"], "roles": e["roles"], "inject_count": len(e["injects"]),
                                "slide_count": len(e["slides"]["slides"]) if e["slides"] else 0,
+                               "made_here": e["made_here"], "draft": e["draft"],
                                "errors": e["errors"], "warnings": e["warnings"]} for e in self.exercises.values()],
                 "participants": self.state["participants"],
                 "websites": [dict(s, state=self.state["site_state"].get(s["id"], {"status": "normal"})) for s in self.web_sites()],
@@ -1671,6 +1709,19 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def send_file(self, name, body, view=False):
+        """Always a download, except pictures. A page someone uploaded must never run as part of this panel."""
+        kind = exercise_builder.IMAGE_TYPES.get(Path(name).suffix.lower()) if view else None
+        self.send_response(200)
+        self.send_header("Content-Type", kind or "application/octet-stream")
+        self.send_header("Content-Disposition", ("inline" if kind else "attachment") + f"; filename*=UTF-8''{quote(name)}")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", "sandbox; default-src 'none'")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def session(self):
         cookie = self.headers.get("Cookie", "")
         m = re.search(r"rp_session=([A-Za-z0-9_-]+)", cookie)
@@ -1690,10 +1741,11 @@ class Handler(BaseHTTPRequestHandler):
     # GET
     def do_GET(self):
         path = urlparse(self.path).path
-        if path in ("/", "/index.html"):
-            body = (BASE / "ui.html").read_bytes()
+        page = {"/": ("ui.html", "text/html"), "/index.html": ("ui.html", "text/html"), "/builder.js": ("builder.js", "text/javascript")}.get(path)
+        if page:
+            body = (BASE / page[0]).read_bytes()
             self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Type", page[1] + "; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
@@ -1711,6 +1763,17 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(self.panel.setup_options())
         if path == "/api/logins":
             return self.send_json({"ok": True, "logins": self.panel.logins(), "address": self.panel.server_address()})
+        if path in ("/api/builder/open", "/api/builder/file", "/api/builder/export"):
+            q = {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items()}
+            try:
+                if path == "/api/builder/open":
+                    return self.send_json(self.panel.builder.open(q.get("id", "")))
+                if path == "/api/builder/export":
+                    return self.send_file(*self.panel.builder.export(q.get("id", "")))
+                f = self.panel.builder.file(q.get("id", ""), q.get("path", ""))
+                return self.send_file(f.name, f.read_bytes(), view=bool(q.get("view")))
+            except Refused as e:
+                return self.send_json({"ok": False, "error": str(e)}, 400)
         if path == "/api/reset/preview":
             return self.send_json({"ok": True, "steps": self.panel.reset_preview()})
         self.send_json({"ok": False, "error": "Not found"}, 404)
@@ -1720,6 +1783,8 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if self.headers.get("X-Ripple") != "1":
             return self.send_json({"ok": False, "error": "Bad request"}, 400)
+        if path in ("/api/builder/upload", "/api/builder/import"):
+            return self.receive_file(path)
         try:
             n = int(self.headers.get("Content-Length", 0))
             if n > 5_000_000:
@@ -1760,8 +1825,39 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"ok": False, "error": "Not found"}, 404)
         self.send_json(res, 200 if res.get("ok", True) else 400)
 
+    def receive_file(self, path):
+        """The file itself is the request's body, because JSON would make it a third bigger."""
+        if not self.session():
+            return self.send_json({"ok": False, "error": "Not signed in"}, 401)
+        q = {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items()}
+        try:
+            n = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            n = -1
+        if not 0 <= n <= exercise_builder.MAX_FILES_TOTAL + exercise_builder.MB:
+            return self.send_json({"ok": False, "error": "That file is too big."}, 413)
+        data = self.rfile.read(n)
+        if len(data) != n:
+            return self.send_json({"ok": False, "error": "The upload was cut off. Try again."}, 400)
+        B = self.panel.builder
+        try:
+            self.send_json(B.add_from_file(data) if path.endswith("import") else B.add_file(q.get("id", ""), q.get("name", ""), data))
+        except Refused as e:
+            self.send_json({"ok": False, "error": str(e)}, 400)
+        except Exception as e:
+            self.panel.log("error", f"{path}: {type(e).__name__}: {e}")
+            self.send_json({"ok": False, "error": "The file couldn't be saved. The Log tab says why."}, 500)
+
     def route(self, path, d, tok):
         P = self.panel
+        if path.startswith("/api/builder/"):
+            B = P.builder
+            do = {"create": B.create, "save": B.save, "check": B.check_unsaved, "delete": lambda d: B.delete(d.get("id")),
+                  "remove-file": lambda d: B.remove_file(d.get("id"), d.get("path"))}.get(path[len("/api/builder/"):])
+            try:
+                return do(d) if do else None
+            except Refused as e:
+                return {"ok": False, "error": str(e)}
         if path == "/api/setup/finish":
             ok, msg = P.finish_setup(d, tok)
             return {"ok": ok, "message": msg, "error": None if ok else msg}
