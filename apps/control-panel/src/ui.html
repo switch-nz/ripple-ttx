@@ -176,7 +176,9 @@ details.collapse.setup>summary .sum-title{font-weight:600;color:var(--muted)}
 .modal h3{margin:0 0 14px}
 .rolepick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .rolepick label{border:1px solid var(--line);border-radius:99px;padding:5px 13px;cursor:pointer;font-size:13px}
-.rolepick input{display:none}
+.rolepick label{position:relative}
+.rolepick input{position:absolute;opacity:0;width:1px;height:1px}
+.rolepick label:focus-within{outline:2px solid var(--accent)}
 .rolepick label:has(input:checked){border-color:var(--accent);background:var(--accent-soft);color:var(--accent-deep);font-weight:600}
 #toasts{position:fixed;right:16px;bottom:16px;z-index:60;display:grid;gap:8px;max-width:420px}
 .toast{background:#fff;border:1px solid var(--line);border-left:4px solid var(--accent);padding:11px 15px;border-radius:12px;font-size:14px;box-shadow:0 8px 28px rgba(43,87,189,.18)}
@@ -193,6 +195,25 @@ details.collapse.setup>summary .sum-title{font-weight:600;color:var(--muted)}
 .login{max-width:380px;margin:11vh auto;padding:30px;border-radius:20px}
 .login .brand{font-size:22px;margin-bottom:6px;justify-content:center;flex-direction:column;gap:12px}
 
+/* exercise builder */
+.b-head{position:sticky;top:96px;z-index:15;background:var(--bg);padding:8px 0;margin-top:-8px}
+.b-head h1{font-size:20px;margin:0;overflow-wrap:anywhere}
+.b-steps{display:flex;gap:6px;flex-wrap:wrap}
+.b-steps button{background:#fff;border:1px solid var(--line);color:var(--muted);border-radius:99px;padding:7px 15px;cursor:pointer;font-weight:600}
+.b-steps button.on{color:#fff;border-color:var(--accent);background:var(--accent)}
+.b-steps .count{font-size:11px;background:var(--amber);color:#fff;border-radius:99px;padding:1px 7px;margin-left:5px}
+.b-two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.b-people{display:grid;grid-template-columns:1fr 1fr auto auto;gap:8px;align-items:center;margin-bottom:8px}
+@media(max-width:700px){.b-two,.b-people{grid-template-columns:1fr}.b-head{position:static}}
+.b-part{border:1px solid var(--line);border-radius:12px;padding:13px 14px;display:grid;gap:4px}
+.b-part>.switch{font-weight:700}
+.b-part textarea,textarea.b-prose{font-family:var(--sans);font-size:14px}
+.b-part textarea.tall{min-height:190px}
+.b-drop{border:2px dashed var(--sky);border-radius:14px;padding:26px;text-align:center;background:var(--panel2)}
+.b-drop.over{background:var(--accent-soft);border-color:var(--accent)}
+.b-list{margin:0;padding:0;list-style:none} .b-list li{display:flex;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--panel2)}
+.b-thumb{width:54px;height:40px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+.b-slide{border-radius:12px;padding:16px 18px;background:#0f172a;color:#fff;min-height:96px} .b-slide b{font-size:17px} .b-slide div{white-space:pre-wrap;font-size:13px;opacity:.85;margin-top:5px}
 #print{display:none}
 @media print{
   body{background:#fff;color:#000}
@@ -244,6 +265,7 @@ details.collapse.setup>summary .sum-title{font-weight:600;color:var(--muted)}
 <div id="toasts"></div>
 <div id="print"></div>
 
+<script src="builder.js"></script>
 <script>
 "use strict";
 /* ------------------------------------------------------------------ state */
@@ -505,6 +527,7 @@ function render(){
       b.innerHTML = "Run" + (n ? `<span class="count">${n}</span>` : "");
     }
   }
+  if(S.tab === "exercises" && Builder.isOpen()) return Builder.show();
   // don't clobber forms the facilitator is editing
   const editing = document.activeElement && $("#view").contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
   if(editing && S.tab !== "run") return;
@@ -732,32 +755,36 @@ function printCreds(){
 /* ---------------- EXERCISES */
 function renderExercises(){
   const st = S.st, active = st.exercise?.id, locked = ["running","paused"].includes(st.clock.status);
-  // Starts from the set-up answers. Changing a list here only changes what's shown.
+  // Starts from the set-up answers. Changing a list here only changes what's shown. Your own are always shown.
   const F = S.exFilter ||= {sector: st.config.sector || "", incident_type: st.config.incident_type || ""};
   const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
   const suits = (e, f) => ["sector","incident_type"].every(k => !f[k] || !e[k].trim() || same(e[k], f[k]));
   const names = k => [...new Map(st.exercises.filter(e => e[k].trim()).map(e => [e[k].trim().toLowerCase(), e[k].trim()])).values()].sort();
-  const shown = st.exercises.filter(e => suits(e, F) || e.id === active || e.errors.length);
+  const shown = st.exercises.filter(e => suits(e, F) || e.made_here || e.id === active || e.errors.length);
   const matches = st.exercises.filter(e => suits(e, F)).length;
   const list = (k, label, all) => `<label class="f" style="margin:0"><span>${label}</span><select data-exfilter="${k}"><option value="">${all}</option>${
     names(k).map(n => `<option value="${esc(n)}" ${same(n, F[k])?"selected":""}>${esc(n)}</option>`).join("")}</select></label>`;
   $("#view").innerHTML = `
   <div class="grid">
-    <div class="row"><span class="muted small">Exercise packs live in <code>${esc(st.config.exercises_dir)}/</code> — one folder each with an <code>exercise.json</code>.</span><span class="spacer"></span>
-      <button class="btn" data-act="ex-reload">Reload from disk</button></div>
+    <div class="row"><button class="btn primary" data-act="b-new">+ Create an exercise</button>
+      <button class="btn" data-act="b-import">Add from a file</button><span class="spacer"></span>
+      <button class="btn ghost" data-act="ex-reload" title="Exercises are folders in ${esc(st.config.exercises_dir)}">Reload from disk</button></div>
     ${locked ? `<div class="alert">An exercise is in progress. End it before switching.</div>` : ""}
     <div class="row" style="align-items:flex-end">${list("sector", "Sector", "All sectors")}${list("incident_type", "Incident", "All kinds")}
       <span class="muted small" style="padding-bottom:9px">${matches ? `${matches} of ${st.exercises.length} exercises` : "No exercise matches both. Try all sectors, or all kinds of incident."}</span></div>
     <div class="ex-grid">${shown.map(e => `
       <div class="card ex-card ${e.id===active?"on":""}">
-        <div class="row"><span class="chip">${esc(e.sector || "General")}</span>${e.incident_type ? `<span class="chip">${esc(e.incident_type)}</span>` : ""}<span class="spacer"></span>${e.id===active?'<span class="chip st-fired">Selected</span>':""}</div>
+        <div class="row"><span class="chip">${esc(e.sector || "General")}</span>${e.incident_type ? `<span class="chip">${esc(e.incident_type)}</span>` : ""}<span class="spacer"></span>${e.draft ? '<span class="chip st-held">Draft</span>' : ""}${e.id===active?'<span class="chip st-fired">Selected</span>':""}</div>
         <h3 style="margin-top:8px">${esc(e.title)}</h3>
         <p class="small muted">${esc(e.summary)}</p>
         <div class="kv">${e.inject_count} injects · ${e.slide_count ? `${e.slide_count} slides · ` : ""}${e.duration_min||"?"} min · roles: <b>${esc(e.roles.join(", ") || "—")}</b></div>
         ${e.errors.length ? `<ul class="errlist">${e.errors.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
-        ${e.warnings.length ? `<ul class="warnlist">${e.warnings.slice(0,6).map(x => `<li>${esc(x)}</li>`).join("")}${e.warnings.length>6?`<li>…and ${e.warnings.length-6} more</li>`:""}</ul>` : ""}
+        ${e.warnings.length && !e.draft ? `<ul class="warnlist">${e.warnings.slice(0,6).map(x => `<li>${esc(x)}</li>`).join("")}${e.warnings.length>6?`<li>…and ${e.warnings.length-6} more</li>`:""}</ul>` : ""}
         <div class="row" style="margin-top:12px">${e.id===active ? `<button class="btn" data-tab-go="run">Go to Run</button>`
-          : `<button class="btn primary" data-act="ex-select" data-id="${esc(e.id)}" ${locked||e.errors.length?"disabled":""}>Select this exercise</button>`}</div>
+          : e.draft ? `<button class="btn primary" data-act="b-edit" data-id="${esc(e.id)}">Carry on editing</button>`
+          : `<button class="btn primary" data-act="ex-select" data-id="${esc(e.id)}" ${locked||e.errors.length?"disabled":""}>Select this exercise</button>`}
+          ${e.errors.length ? "" : `${e.made_here ? (e.draft ? "" : `<button class="btn" data-act="b-edit" data-id="${esc(e.id)}">Edit</button>`) : `<button class="btn" data-act="b-copy" data-id="${esc(e.id)}">Copy and edit</button>`}
+          <a class="btn ghost" style="text-decoration:none" download href="api/builder/export?id=${encodeURIComponent(e.id)}">Save to a file</a>`}</div>
       </div>`).join("") || `<div class="card empty">No exercise packs found.</div>`}</div>
     ${st.exercise?.briefing ? `<div class="card"><h2>Facilitator briefing — ${esc(st.exercise.title)}</h2><div style="white-space:pre-wrap">${esc(st.exercise.briefing)}</div></div>` : ""}
   </div>`;
@@ -1007,7 +1034,7 @@ document.addEventListener("click", async e => {
   const tabBtn = e.target.closest("#tabs button");
   if(tabBtn){ return setTab(tabBtn.dataset.tab); }
   const el = e.target.closest("[data-act]");
-  if(!el) return;
+  if(!el || el.dataset.act.startsWith("b-")) return;   // b-: the exercise builder's, in builder.js
   const a = el.dataset.act, id = el.dataset.id;
   if(a === "bg"){ if(e.target === el) closeModal(); return; }
   if(a === "auto" || a === "auto-slides") return;   // handled on 'change'; must not preventDefault the checkbox
@@ -1152,7 +1179,7 @@ document.addEventListener("input", e => {
   if(t.dataset.cfg !== undefined) S.settingsDirty = true;
 });
 document.addEventListener("keydown", e => { if(e.key === "Escape") closeModal(); });
-window.addEventListener("beforeunload", e => { if(S.draftDirty || S.settingsDirty){ e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", e => { if(S.draftDirty || S.settingsDirty || Builder.unsaved()){ e.preventDefault(); e.returnValue = ""; } });
 
 function setTab(t){
   if(S.tab === "settings" && t !== "settings" && S.settingsDirty && !confirm("Discard unsaved settings?")) return;
