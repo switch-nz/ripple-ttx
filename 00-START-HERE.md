@@ -27,7 +27,7 @@ exercise network. This folder holds the instructions to build it and the code fo
 | Webmail themes (Outlook, Gmail) | `apps/webmail/` | mail.rpl | Both skins load on Roundcube 1.7. Plugin not in the installer |
 | VirusPartial, a pretend file checker | `apps/viruspartial/` | viruspartial.rpl | In the installer. Tested on 26.04 |
 | Water plant OT simulator | `apps/ot-simulator/` | not set | Later. Code missing, see its brief |
-| WordPress exercise sites | `apps/wordpress-sites/` | <site>.rpl | Installs on 26.04. Sites start empty. Needs generic themes and content |
+| WordPress exercise sites | `apps/wordpress-sites/` | <site>.rpl | In the installer. 14 sites with their own look and pages. The setup wizard turns on the ones an exercise needs |
 
 DNS, mail, file shares and CyberChef have no app folder. They are set up entirely by `platform-build/`.
 
@@ -62,7 +62,7 @@ start to finish and reset it, and GitHub builds all of that without help.
 6. **Setup wizard:** built into the control panel. Try it from a real image, on a screen and a phone.
 7. **Public release:** work through "Before a public release" below.
 
-**Later:** the OT simulator, exercise packs for more sectors (ports and airports next), and themes and content for the WordPress sites.
+**Later:** the OT simulator, and exercise packs for more sectors (ports and airports next).
 
 ## Where this is heading
 

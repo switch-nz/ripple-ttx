@@ -116,7 +116,7 @@ The panel is a standalone Python server on its own port, so no nginx action can 
 }
 ```
 
-`action` is `deface`, `outage`, `nginx503` or `restore`. `page` (deface/outage only) is a file inside the pack, as with `drop`; omit it to use the built-in default. `site` is the site's id — the slug of its label (`public-web` → `public-web`, `Staff Portal` → `staff_portal`), shown on the Websites tab. The sample "Murky Waters" pack includes W01 (defacement) and W02 (nginx 503) as manual injects; they use the platform's `aquaflow-water.rpl` site.
+`action` is `deface`, `outage`, `nginx503`, `restore`, `on` or `off`. `on` and `off` switch the whole site, such as a criminals' leak site that appears partway through. It stays off until then, and the reset puts it back. `page` (deface/outage only) is a file inside the pack, as with `drop`; omit it to use the built-in default. `site` is the site's id — the slug of its label (`public-web` → `public-web`, `Staff Portal` → `staff_portal`), shown on the Websites tab. The sample "Murky Waters" pack includes W01 (defacement) and W02 (nginx 503) as manual injects; they use the platform's `aquaflow-water.rpl` site.
 
 ## Making your own exercise
 
@@ -179,7 +179,7 @@ exercises/
   exercise is chosen or reset. The facilitator notes of the inject become the speaker notes. Everyone in the room sees the slides, so don't
   put in them what only some roles should know. A deck that's already in the presentation system is kept, with any edits: to load a
   changed `slides.json`, delete the deck there and choose the exercise again. The builder does that for you when you change slides in it.
-* `incident_type` is shown with the exercise. `sites` lists the websites it needs, as host names. A character with `"reporter": true` counts as
+* `incident_type` is shown with the exercise. `sites` lists the websites it needs from the start, as host names. Sites that its injects change are added for you. Choosing the exercise turns them on, and turns off other organisations' sites that came with RIPPLE. A character with `"reporter": true` counts as
   media when the builder checks the exercise. A slide's `image_file` is a picture in the pack.
 * `made_here` and `draft` are the builder's own marks. Leave them out of packs that ship with RIPPLE.
 * `at_min: null` makes an inject manual-only.

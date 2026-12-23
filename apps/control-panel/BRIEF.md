@@ -25,6 +25,8 @@ Includes 19 exercise packs, across five sectors and six incident types. `exercis
   `ripple-panel-setup` sets the address if that app is installed. Without it, or if it's stopped, everything else carries on. A switch on
   the Run tab turns it off, and a presenter who has opened another deck keeps the screen.
 - **Files:** each role's files go in `\\ripple.rpl\injects\<role>`. The reset empties `injects` and `team`.
+- **Websites on and off:** choosing an exercise turns on the sites it needs and turns off the other organisations' sites. The wizard and the
+  Websites tab can change that. A site is on when it's linked from nginx's `sites-enabled`. Social sites and sites you add are never turned off.
 - **Protected:** injects can't take down ctf.rpl, mail.rpl or the panel's own address.
 - **First-start wizard:** a new server's config has `setup_done: false`, so the first sign-in asks for a password, sector, incident type, name, time zone and
   file share password. The answers go in `config.json`; server settings go as JSON to `setup_command` (`ripple-setup-apply`).

@@ -1,12 +1,34 @@
 # WordPress exercise sites
 
-Ordinary-looking websites that can be defaced or taken offline during an exercise.
+Ordinary-looking websites for the fictional organisations in the exercises. They can be defaced, taken offline, or turned on and off.
 
-**Plugs in:** `platform-build/provision/scripts/20-wordpress.sh` creates one site per line in `provision/config/sites.list`,
-in `/var/www/html/<site>`. It sets up a fictional water company, power company, hospital, retailer, council, port and airport. The sites start empty: no theme
-or content is applied, and there are none here yet.
+| Site | Who | Used by |
+|---|---|---|
+| aquaflow-water, northgrid-energy, merrowbank-hospital, tidewell-homewares, portwick-council | The organisation in each sector | Every exercise in that sector |
+| portmaris, skyharbour-airport | A port and an airport | Nothing yet |
+| kestrel-automation | The water plants' control systems | Murky Waters |
+| fernbrook-systems, candlewick-metering, larkpost-health, parcelwren, counterleaf-forms | One supplier for each sector | Third-party breach |
+| locksmiths | A criminal group's leak site | Ransomware. Off until the criminals' message is sent |
+
+**Plugs in:** `platform-build/provision/scripts/20-wordpress.sh` copies this folder to `/opt/ripple/wordpress` and runs `ripple-wp-site` for each
+line of `provision/config/sites.list`. That makes the WordPress site in `/var/www/html/<site>`, then `ripple-wp-content` gives it the theme and its
+folder from `content/`. The folder is the first part of the address, unless `sites.list` names another.
+
+- `theme/` is one theme for every site. Fonts are in it (SIL Open Font License), and nothing is loaded from the internet.
+- `content/<site>/` is what makes a site itself: `site.json` (names, menus, news, timetables), `home.html`, `pages/`, `site.css` and `art/`.
+- `seed.php` turns that into ordinary WordPress pages and posts, once. A site that already has pages of its own is left alone.
+- News that comes with a site is always "3 days ago", and timetables follow the server's clock, so nothing goes out of date.
+- **During an exercise,** sign in at `http://<site>.rpl/wp-admin/` with the WordPress login under Settings in the control panel. A post in the
+  *Alerts* category appears across the top of every page for three days.
+- Links are relative to the site, so the same content works at another address, such as one for each team.
+- `.ripple-site.json` in the site's folder tells the control panel what the site is and which addresses are on its pages. It isn't served.
+  Mail to those addresses reaches the facilitator.
+- There are no sign-in or payment forms, so nobody types a real password or card number into one.
+
+**To add a site,** copy a folder in `content/`, change it, and add a line to `sites.list`. Keep phone numbers in 0800 555 0100 to 0199.
+
+**Test:** `python3 tests/check-websites.py`.
 
 ## What's left
-1. Make a generic theme and starter content for each sector.
-2. Add an installer step that applies a theme and content to a site.
-3. Write a reset script that never touches administrator accounts.
+1. Undo posts made during an exercise when the control panel resets, without touching administrator accounts.
+2. A login for participants that can publish on their own organisation's site only.
