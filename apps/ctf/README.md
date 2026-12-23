@@ -29,8 +29,8 @@ All colours live in `theme/ripple/assets/scss/includes/ripple/_tokens.scss`
 (player side) and `plugin/src/_tokens.scss` (admin), so a palette change is a
 one-file edit in each.
 
-The wordmark follows the control panel: the last two letters of a one-word
-event name take the accent (RIPP**LE**). Multi-word names stay plain.
+The wordmark is one colour, Ink on light and near-white on dark. The blue
+belongs to the mark beside it.
 
 ## Behaviour worth knowing
 
