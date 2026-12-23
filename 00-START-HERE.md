@@ -67,9 +67,9 @@ start to finish and reset it, and GitHub builds all of that without help.
 ## Where this is heading
 
 People can build their own server and add the components they want, and each release also ships a
-ready-to-run ISO or VM image. On first start, a setup wizard asks a few questions, such as the organisation's sector, and shows
-the exercises that match. It offers only sectors that have an exercise: water, energy, healthcare, business and public
-sector. The installer can build ISO, Raspberry Pi and VirtualBox images.
+ready-to-run ISO or VM image. On first start, a setup wizard asks a few questions, such as the organisation's sector and the kind of incident to practise, and shows
+the exercises that match. It offers only what has an exercise: five sectors (water, energy, healthcare, business and public
+sector), each with a third-party breach, ransomware and an insider threat, and some with one more. The installer can build ISO, Raspberry Pi and VirtualBox images.
 
 ## Known gaps
 

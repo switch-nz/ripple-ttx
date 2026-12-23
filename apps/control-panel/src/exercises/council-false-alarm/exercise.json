@@ -1,6 +1,7 @@
 {
   "title": "False Alarm - Hijacked Emergency Alerts",
   "sector": "Public sector",
+  "incident_type": "Account takeover",
   "duration_min": 120,
   "summary": "Someone takes over a council's alert system and tells 31,400 people to evacuate, hours before a real storm. Tests coordination between emergency management, IT and the police, and crisis communication when the public no longer knows which warnings to trust.",
   "roles": [

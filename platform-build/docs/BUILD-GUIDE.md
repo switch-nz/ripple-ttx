@@ -213,7 +213,7 @@ sudo platform-build/provision/install.sh ctf                     # add one later
   you change are kept when it's updated.
 
 **The set-up wizard** opens the first time someone signs in to the control panel on a new server. It asks for a new facilitator
-password, the sector, a name, the time zone and the file share password.
+password, the sector, the kind of incident, a name, the time zone and the file share password.
 - On an image, the server's screen shows the address and first password. The address works before DNS does.
 - `ripple-setup-apply` makes the server changes. The rest is in the control panel's settings.
 - To run it again, open Settings and choose **Run set-up again**.

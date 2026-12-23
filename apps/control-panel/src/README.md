@@ -173,7 +173,7 @@ exercises/
 
 * Every pack should practise crisis communication, coordination inside the team and media pressure. `tests/exercise_packs.py` checks for a
   shared incident log, a situation report, a holding statement form and two reporters (`media`, and `tv` or `radio`).
-* `sector` decides who sees the pack. The first-start wizard offers every sector that has one. Leave it empty for a pack that suits everyone.
+* `sector` and `incident_type` decide who sees the pack. The first-start wizard offers every one that has a pack. Leave either empty for a pack that suits everyone.
 * `slides.json`, next to `exercise.json`, is optional: `{ "name", "theme", "slides": [{ "id", "title", "body", "layout" }] }`. A slide whose `id`
   is an inject's id is shown when that inject is sent, `debrief` is shown when the exercise ends, and the first slide is shown when the
   exercise is chosen or reset. The facilitator notes of the inject become the speaker notes. Everyone in the room sees the slides, so don't
@@ -186,6 +186,18 @@ exercises/
 * `to_roles: ["all"]` sends to everyone. File drops for `all` go to every role in `roles`.
 * An inject with a subject/body is an email; with `drop` it also drops files; with a `web` action it changes a website (see above); with none of these it is a facilitator-delivered prompt (*Mark delivered*). An inject can combine channels — e.g. email the SOC *and* deface the public site at the same moment.
 * Click **Reload from disk** on the Exercises tab after editing a pack.
+
+## Shared storylines
+
+Packs named `<type>--<sector>` are made from parts in the repository's `apps/control-panel/scenarios/`, so one story works for every sector:
+
+* `incidents/<type>/incident.json` is the story: injects, slides and evidence files, with gaps such as `{{data_kind}}`.
+* `sectors/<sector>.json` fills the gaps: the organisation and its people, then one section for each incident type.
+
+To add a sector to a story, add a section with the story's name to that sector's file. To add a story, add a folder to `incidents/`, then a
+section to each sector it suits. Run `python3 apps/control-panel/scenarios/build.py`, then `tests/exercise_packs.py`. The script stops and
+names anything it can't fill in. Don't edit the finished packs, because the next run replaces them. To change one for your own use, copy its folder
+under a new name without `--`.
 
 ## Files the panel creates
 

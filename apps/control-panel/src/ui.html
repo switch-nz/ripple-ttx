@@ -373,10 +373,11 @@ async function openSetup(){
   const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const zone = o.first_time ? here : o.time_zone;
   W = {o, i:0, busy:false, problem:"",
-    steps: [...(o.first_time ? ["password"] : []), "sector", "basics", "check"],
+    steps: [...(o.first_time ? ["password"] : []), "sector", "incident", "basics", "check"],
     v: {password:"", password2:"", platform_name:o.platform_name,
         // One sector on offer: suggest it. More: the person has to choose.
-        sector: o.first_time ? (o.sectors.length === 1 ? o.sectors[0].name : null) : o.sector,
+        sector: o.first_time ? (o.sectors.length === 1 ? o.sectors[0] : null) : o.sector,
+        incident_type: o.first_time ? null : o.incident_type,
         time_zone: o.time_zones.includes(zone) ? zone : "",
         share_password: o.shares && o.first_time ? o.suggested_share_password : ""}};
   $("#appView").classList.add("hidden");
@@ -390,6 +391,22 @@ function closeSetup(){
   $("#appView").classList.remove("hidden");
   render();
 }
+/* The exercises that match the wizard's answers so far, or those answers with some changed. */
+function setupExercises(change = {}){
+  const v = {...W.v, ...change}, suits = (has, want) => !want || !has.trim() || has.trim().toLowerCase() === want.toLowerCase();
+  return W.o.exercises.filter(e => suits(e.sector, v.sector) && suits(e.incident_type, v.incident_type));
+}
+function setupIncidents(){
+  return W.o.incident_types.filter(t => setupExercises({incident_type:""}).some(e => e.incident_type.trim().toLowerCase() === t.toLowerCase()));
+}
+function setupCount(change){
+  const n = setupExercises(change).length;
+  return `${n} exercise${n === 1 ? "" : "s"}`;
+}
+function pickRow(key, value, label, detail){
+  return `<label><input type="radio" name="${key}" data-w="${key}" value="${esc(value)}" ${W.v[key]===value?"checked":""}>
+    <div><b>${esc(label)}</b><div class="small muted">${esc(detail).replace(/\n/g,"<br>")}</div></div></label>`;
+}
 const SETUP = {
   password: () => `<h1>Welcome to RIPPLE</h1>
     <p class="muted">A few questions, then you're ready to run an exercise. It takes about two minutes.</p>
@@ -397,11 +414,13 @@ const SETUP = {
     <label class="f"><span>New password (8 or more characters)</span><input type="password" data-w="password" autocomplete="new-password" value="${esc(W.v.password)}"></label>
     <label class="f"><span>The same password again</span><input type="password" data-w="password2" autocomplete="new-password" value="${esc(W.v.password2)}"></label>`,
   sector: () => `<h1>What sector are you in?</h1>
-    <p class="muted">You'll see the exercises that suit it. More sectors appear here as exercises are added.</p>
-    <div class="pick">${W.o.sectors.map(s => `<label><input type="radio" name="sector" data-w="sector" value="${esc(s.name)}" ${W.v.sector===s.name?"checked":""}>
-        <div><b>${esc(s.name)}</b><div class="small muted">${s.exercises.map(esc).join("<br>")}</div></div></label>`).join("")}
-      <label><input type="radio" name="sector" data-w="sector" value="" ${W.v.sector===""?"checked":""}>
-        <div><b>Another sector, or several</b><div class="small muted">Show every exercise on this server</div></div></label></div>`,
+    <p class="muted">It sets the organisation in the story, what information is at risk, and who has to be told.</p>
+    <div class="pick">${W.o.sectors.map(s => pickRow("sector", s, s, setupCount({sector:s, incident_type:""}))).join("")}
+      ${pickRow("sector", "", "Another sector, or several", "Show every sector")}</div>`,
+  incident: () => `<h1>What kind of incident?</h1>
+    <p class="muted">It sets what goes wrong. ${W.v.sector ? `These have an exercise for ${esc(W.v.sector)}.` : "Some are only available for certain sectors."}</p>
+    <div class="pick">${setupIncidents().map(t => pickRow("incident_type", t, t, setupExercises({incident_type:t}).map(e => e.title).join("\n"))).join("")}
+      ${pickRow("incident_type", "", "I'll decide later", "Show every kind of incident")}</div>`,
   basics: () => `<h1>Basic settings</h1>
     <label class="f"><span>Name</span><input type="text" data-w="platform_name" maxlength="40" value="${esc(W.v.platform_name)}">
       <div class="help">Shown at the top of this control panel.</div></label>
@@ -411,7 +430,8 @@ const SETUP = {
       <div class="help">${W.o.first_time ? "Everyone in the exercise uses this one to open the shared folders. Keep the suggestion or type your own." : "Leave this empty to keep the one you have."}</div></label>` : ""}`,
   check: () => `<h1>Check your answers</h1>
     <table>${[
-      ["Sector", W.v.sector || "All exercises"], ["Name", W.v.platform_name],
+      ["Sector", W.v.sector || "All sectors"], ["Incident", W.v.incident_type || "All kinds"],
+      ["Exercise", setupExercises().length === 1 ? setupExercises()[0].title : `Choose from ${setupExercises().length} on the Exercises tab`], ["Name", W.v.platform_name],
       ...(W.o.time_zones.length ? [["Time zone", W.v.time_zone.replace(/_/g," ")]] : []),
       ...(W.o.shares ? [["File share password", W.v.share_password || "Not changed"]] : []),
     ].map(([k,v]) => `<tr><td class="muted">${k}</td><td><b>${esc(v)}</b></td></tr>`).join("")}</table>
@@ -421,6 +441,7 @@ function setupProblem(step){
   const v = W.v;
   if(step === "password") return v.password.length < 8 ? "Use at least 8 characters." : v.password !== v.password2 ? "The two passwords don't match." : "";
   if(step === "sector") return v.sector === null ? "Choose one to carry on." : "";
+  if(step === "incident") return v.incident_type === null ? "Choose one to carry on." : "";
   if(step === "basics"){
     if(!v.platform_name.trim()) return "Type a name.";
     if(W.o.time_zones.length && !v.time_zone) return "Choose your time zone.";
@@ -445,11 +466,17 @@ document.addEventListener("submit", async e => {
   e.preventDefault();
   if(W.busy) return;
   W.problem = setupProblem(W.steps[W.i]);
-  if(W.problem || W.i < W.steps.length - 1){ if(!W.problem) W.i++; return renderSetup(); }
+  if(W.problem || W.i < W.steps.length - 1){
+    // A different sector may not have the incident chosen before
+    if(!W.problem && W.steps[W.i] === "sector" && W.v.incident_type && !setupIncidents().includes(W.v.incident_type)) W.v.incident_type = null;
+    if(!W.problem) W.i++;
+    return renderSetup();
+  }
   W.busy = true; renderSetup();
   try{
     const {password2, ...answers} = W.v;
     await api("/api/setup/finish", answers);
+    S.exFilter = null;
     await poll(true);
     await setupDone();
   }catch(err){ if(W){ W.busy = false; W.problem = err.message; renderSetup(); } }
@@ -728,17 +755,23 @@ function printCreds(){
 /* ---------------- EXERCISES */
 function renderExercises(){
   const st = S.st, active = st.exercise?.id, locked = ["running","paused"].includes(st.clock.status);
-  const sector = st.config.sector, same = s => !s || s.toLowerCase() === sector.toLowerCase();
-  const suits = st.exercises.filter(e => !sector || e.made_here || same(e.sector) || e.id === active || e.errors.length);
-  const others = st.exercises.length - suits.length, shown = S.allSectors ? st.exercises : suits;
+  // Starts from the set-up answers. Changing a list here only changes what's shown. Your own are always shown.
+  const F = S.exFilter ||= {sector: st.config.sector || "", incident_type: st.config.incident_type || ""};
+  const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  const suits = (e, f) => ["sector","incident_type"].every(k => !f[k] || !e[k].trim() || same(e[k], f[k]));
+  const names = k => [...new Map(st.exercises.filter(e => e[k].trim()).map(e => [e[k].trim().toLowerCase(), e[k].trim()])).values()].sort();
+  const shown = st.exercises.filter(e => suits(e, F) || e.made_here || e.id === active || e.errors.length);
+  const matches = st.exercises.filter(e => suits(e, F)).length;
+  const list = (k, label, all) => `<label class="f" style="margin:0"><span>${label}</span><select data-exfilter="${k}"><option value="">${all}</option>${
+    names(k).map(n => `<option value="${esc(n)}" ${same(n, F[k])?"selected":""}>${esc(n)}</option>`).join("")}</select></label>`;
   $("#view").innerHTML = `
   <div class="grid">
     <div class="row"><button class="btn primary" data-act="b-new">+ Create an exercise</button>
       <button class="btn" data-act="b-import">Add from a file</button><span class="spacer"></span>
       <button class="btn ghost" data-act="ex-reload" title="Exercises are folders in ${esc(st.config.exercises_dir)}">Reload from disk</button></div>
     ${locked ? `<div class="alert">An exercise is in progress. End it before switching.</div>` : ""}
-    ${others ? `<div class="row small"><span class="muted">${S.allSectors ? "Showing every sector." : `Showing exercises for ${esc(sector)}.`}</span>
-      <button class="btn sm" data-act="ex-sectors">${S.allSectors ? `Only ${esc(sector)}` : `Show ${others} more from other sectors`}</button></div>` : ""}
+    <div class="row" style="align-items:flex-end">${list("sector", "Sector", "All sectors")}${list("incident_type", "Incident", "All kinds")}
+      <span class="muted small" style="padding-bottom:9px">${matches ? `${matches} of ${st.exercises.length} exercises` : "No exercise matches both. Try all sectors, or all kinds of incident."}</span></div>
     <div class="ex-grid">${shown.map(e => `
       <div class="card ex-card ${e.id===active?"on":""}">
         <div class="row"><span class="chip">${esc(e.sector || "General")}</span>${e.incident_type ? `<span class="chip">${esc(e.incident_type)}</span>` : ""}<span class="spacer"></span>${e.draft ? '<span class="chip st-held">Draft</span>' : ""}${e.id===active?'<span class="chip st-fired">Selected</span>':""}</div>
@@ -862,6 +895,7 @@ const FIELDS = [
     ["webmail_url","Webmail URL","text","Where participants read their mail. Printed on their credential slips."],
     ["websites_protected","Protected sites (never touched)","list","Sites injects and manual actions can never affect — e.g. a client's scoreboard or auth portal. Hosts or globs, one per line: ctf.rpl or *.scoring.rpl."],
     ["sector","Sector","text","Which exercises to show first. Blank shows them all. Easier to change with Run set-up again."],
+    ["incident_type","Incident type","text","Which kind of incident to show first. Blank shows them all."],
     ["dry_run","Rehearsal (dry-run) mode","bool","Practice safely: nothing real happens — no commands run, email goes to ./outbox, files go to ./sandbox. Turn OFF for a live exercise."],
   ], "facilitator"],
   ["Websites (discovery & nginx)", [
@@ -952,7 +986,7 @@ function renderSettings(){
         <label class="f"><span>New (8+ characters)</span><input type="password" id="pwNew"></label>
         <button class="btn" data-act="pw-change">Change password</button></div>
       <div class="card"><h2>Set-up</h2>
-        <p class="small muted" style="margin-top:0">Change the sector${c.setup_command ? ", time zone or file share password" : " or name"}.</p>
+        <p class="small muted" style="margin-top:0">Change the sector, kind of incident${c.setup_command ? ", time zone or file share password" : " or name"}.</p>
         <button class="btn" data-act="setup-again">Run set-up again</button>
         ${c.logins_file ? `<button class="btn" data-act="logins-show" style="margin-top:8px">Show this server's logins</button>` : ""}</div>
       <div class="card small muted">RIPPLE Control Panel v${esc(S.st.version)}</div>
@@ -1119,7 +1153,6 @@ document.addEventListener("click", async e => {
     case "setup-again":
       if(S.settingsDirty && !confirm("Discard unsaved settings?")) return;
       S.settingsDirty = false; openSetup(); break;
-    case "ex-sectors": S.allSectors = !S.allSectors; renderExercises(); break;
     case "logins-print": printLogins().catch(err => toast(err.message, true)); break;
     case "logins-show": {
       const r = await api("/api/logins").catch(err => toast(err.message, true));
@@ -1135,6 +1168,7 @@ document.addEventListener("click", async e => {
   }
 });
 document.addEventListener("change", e => {
+  if(e.target.dataset.exfilter){ S.exFilter[e.target.dataset.exfilter] = e.target.value; return renderExercises(); }
   if(e.target.matches('[data-act="auto-slides"]')) act("/api/slides", {enabled:e.target.checked}, e.target.checked ? "Slides follow the injects" : "Slides stay where the presenter puts them");
   if(e.target.matches('[data-act="auto"]')) act("/api/auto", {enabled:e.target.checked}, e.target.checked ? "Auto-send on" : "Auto-send off — injects wait for you");
   if(e.target.matches("[data-cfg]")) S.settingsDirty = true;

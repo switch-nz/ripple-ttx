@@ -1,0 +1,175 @@
+{
+  "sha256": "66f344688cdfaf6f4e531bb693482f4d74473782d0ee7cfb4c8d97d3fd34149f",
+  "sha1": "dcfb00879df17d69621429d5dc9462514580ca93",
+  "md5": "3d41d7ed6b9b80bbc7f3d9a36b272fe0",
+  "size": 27300,
+  "engines": [
+    {
+      "name": "Aegisline",
+      "verdict": "suspicious",
+      "label": "Unusual file"
+    },
+    {
+      "name": "Baltrum",
+      "verdict": "clean"
+    },
+    {
+      "name": "Brackenfold",
+      "verdict": "malicious",
+      "label": "Ransom.Generic"
+    },
+    {
+      "name": "Cinderwall",
+      "verdict": "malicious",
+      "label": "Trojan.BackupWiper"
+    },
+    {
+      "name": "Corvane",
+      "verdict": "clean"
+    },
+    {
+      "name": "Dunlinscan",
+      "verdict": "malicious",
+      "label": "Ransom.Generic"
+    },
+    {
+      "name": "Ebbtide AV",
+      "verdict": "malicious",
+      "label": "Trojan.BackupWiper"
+    },
+    {
+      "name": "Fernlock",
+      "verdict": "malicious",
+      "label": "Ransom.Locksmith.b"
+    },
+    {
+      "name": "Gannetry",
+      "verdict": "malicious",
+      "label": "Ransom.Locksmith.b"
+    },
+    {
+      "name": "Halyard Scan",
+      "verdict": "malicious",
+      "label": "Ransom.Locksmith.b"
+    },
+    {
+      "name": "Ironmoss",
+      "verdict": "malicious",
+      "label": "Ransom.Locksmith.b"
+    },
+    {
+      "name": "Kestavar",
+      "verdict": "malicious",
+      "label": "Ransom.Generic"
+    },
+    {
+      "name": "Lanternfin",
+      "verdict": "malicious",
+      "label": "Trojan.BackupWiper"
+    },
+    {
+      "name": "Marrowgate",
+      "verdict": "suspicious",
+      "label": "Unusual file"
+    },
+    {
+      "name": "Nightjarre",
+      "verdict": "malicious",
+      "label": "Ransom.Locksmith.b"
+    },
+    {
+      "name": "Ostlery",
+      "verdict": "malicious",
+      "label": "Ransom.Generic"
+    },
+    {
+      "name": "Peatguard",
+      "verdict": "malicious",
+      "label": "Ransom.Generic"
+    },
+    {
+      "name": "Quillonex",
+      "verdict": "malicious",
+      "label": "Trojan.BackupWiper"
+    },
+    {
+      "name": "Rookwatch",
+      "verdict": "clean"
+    },
+    {
+      "name": "Saltmarsh AV",
+      "verdict": "malicious",
+      "label": "Trojan.BackupWiper"
+    },
+    {
+      "name": "Stoatline",
+      "verdict": "malicious",
+      "label": "Ransom.Locksmith.b"
+    },
+    {
+      "name": "Tarnfield",
+      "verdict": "clean"
+    },
+    {
+      "name": "Thrumcap",
+      "verdict": "clean"
+    },
+    {
+      "name": "Umberlock",
+      "verdict": "malicious",
+      "label": "Ransom.Generic"
+    },
+    {
+      "name": "Vetchley",
+      "verdict": "malicious",
+      "label": "Trojan.BackupWiper"
+    },
+    {
+      "name": "Wharfinger",
+      "verdict": "malicious",
+      "label": "Trojan.BackupWiper"
+    },
+    {
+      "name": "Yarrowseal",
+      "verdict": "malicious",
+      "label": "Ransom.Generic"
+    },
+    {
+      "name": "Zephyrine",
+      "verdict": "malicious",
+      "label": "Ransom.Locksmith.b"
+    }
+  ],
+  "name": "backup_check_service.exe",
+  "type": "Windows program (64-bit)",
+  "summary": "Deletes backups, then locks files. It is disguised as a backup checking service.",
+  "firstSeen": "2026-10-02 23:48 UTC",
+  "lastChecked": "2026-10-22 07:40 UTC",
+  "behaviour": [
+    "Pretends to check backups.",
+    "Deletes the newest backups.",
+    "Creates a new administrator account.",
+    "Locks files and leaves a ransom note."
+  ],
+  "network": [
+    {
+      "value": "198.51.100.163",
+      "note": "Sends copied files before locking them"
+    },
+    {
+      "value": "status.backup-check.example",
+      "note": "Reports when it has finished"
+    }
+  ],
+  "notes": [
+    {
+      "author": "night_shift_ir",
+      "date": "2026-10-09",
+      "text": "They were in for about three hours before locking anything. Check for large transfers overnight, and close the login they used."
+    }
+  ],
+  "details": {
+    "Signed by": "Not signed",
+    "Built": "2026-10-01"
+  }
+}
