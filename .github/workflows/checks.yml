@@ -57,6 +57,7 @@ jobs:
       - run: pip install playwright && playwright install --with-deps chrome
       - run: python3 apps/presentation/tests/end_to_end.py
       - run: python3 apps/viruspartial/tests/end_to_end.py
+      - run: python3 apps/control-panel/tests/setup_wizard.py
 
   # Installs two components, checks the rest is absent, then adds more
   partial-install:
@@ -80,7 +81,9 @@ jobs:
       - name: Install RIPPLE
         run: sudo platform-build/provision/install.sh
       - name: Run and reset an exercise
-        run: sudo python3 tests/check-installed-server.py --wipe
+        run: |
+          sudo apt-get install -y -qq smbclient
+          sudo python3 tests/check-installed-server.py --wipe
       - name: Show what went wrong
         if: failure()
         run: |

@@ -8,8 +8,9 @@ GitHub runs these on every pull request and before every release. You can run th
 | `bash tests/check-social-sites.sh` | why, fakebook, linkup and things in a real database | PHP with pdo_mysql, a throwaway MariaDB |
 | `python3 apps/presentation/tests/end_to_end.py` | A presenter and a participant in two browsers | Playwright, Chrome, Node.js |
 | `python3 apps/viruspartial/tests/end_to_end.py` | Checking files and hashes | Playwright, Chrome |
-| `sudo python3 tests/check-installed-server.py --wipe` | A whole exercise on an installed server, then the reset | A **test** RIPPLE server. It wipes participants |
+| `python3 apps/control-panel/tests/setup_wizard.py` | The first-start wizard, on a computer and a phone. Changes nothing | Playwright, Chrome |
+| `sudo python3 tests/check-installed-server.py --wipe` | A whole exercise on an installed server, the reset, then the first-start wizard | A new **test** RIPPLE server. It wipes participants and changes the password |
 | `sudo bash tests/check-partial-install.sh --wipe` | Installing only some components, then adding others | A clean **test** Ubuntu 26.04 machine |
 | `sudo bash tests/check-image.sh <image.iso>` | Installing a PC image on a virtual machine with no internet, and its first start. Release runs it | QEMU and `/dev/kvm` |
 
-The first four don't build or start a RIPPLE server. To check an image by hand, use the validation checklist in `platform-build/docs/BUILD-GUIDE.md`.
+The first five don't build or start a RIPPLE server. To check an image by hand, use the validation checklist in `platform-build/docs/BUILD-GUIDE.md`.

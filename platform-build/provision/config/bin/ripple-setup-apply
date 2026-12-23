@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# ripple-setup-apply   (run by the control panel, with JSON on standard input)
+# Applies the server settings chosen in the first-start wizard:
+#   {"time_zone": "Pacific/Auckland", "share_password": "...", "panel_password_changed": true}
+# Each is optional. The control panel checks them first.
+set -euo pipefail
+# shellcheck source=SCRIPTDIR/../lib/common.sh
+source /usr/local/lib/ripple/common.sh
+# shellcheck disable=SC1091
+source /etc/ripple/ripple.env
+
+settings="$(cat)"
+get() { jq -r --arg k "$1" '.[$k] // empty' <<<"$settings"; }
+
+zone="$(get time_zone)"
+if [[ -n "$zone" ]]; then
+  [[ "$zone" != *..* && -f "/usr/share/zoneinfo/$zone" ]] || { echo "Unknown time zone" >&2; exit 1; }
+  timedatectl set-timezone "$zone"
+fi
+
+pw="$(get share_password)"
+if [[ -n "$pw" ]]; then
+  user="${PARTICIPANT_SMB_USER:-participant}"
+  printf '%s\n%s\n' "$pw" "$pw" | smbpasswd -s "$user" >/dev/null
+  # 70-shares.sh keeps this one if it runs again
+  (umask 077; printf '%s\n' "$pw" > /etc/ripple/share-password)
+  credential "File shares" "\\\\${RIPPLE_DOMAIN}\\<share>  user ${user} / ${pw}"
+fi
+
+if [[ "$(get panel_password_changed)" == true ]]; then
+  credential "Control panel" "http://${RIPPLE_DOMAIN}/control/   (the password you chose)"
+  # The first password is no use now, so take it off the server's screen and the SD card
+  rm -f /etc/issue.d/ripple-setup.issue
+  card=/boot/firmware/ripple-password.txt
+  if [[ -f "$card" ]]; then sed -i '/^To set up RIPPLE/d' "$card"; fi
+  agetty --reload 2>/dev/null || true
+fi

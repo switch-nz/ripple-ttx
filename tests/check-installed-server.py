@@ -15,7 +15,10 @@ if "--wipe" not in sys.argv or os.geteuid() != 0:
     sys.exit(__doc__)
 
 CREDS = open("/root/ripple/credentials.txt").read()
-PANEL_PW = re.search(r"^Control panel:.*password (\S+)", CREDS, re.M)[1]
+PANEL_PW = re.search(r"^Control panel:.*   password (\S+)", CREDS, re.M)
+if not PANEL_PW:
+    sys.exit("The first-start wizard is finished on this server, so its first password is gone. Use a new test server.")
+PANEL_PW = PANEL_PW[1]
 PACK = json.load(open("/opt/ripple/control-panel/exercises/water-ot-dosing/exercise.json"))
 direct = urllib.request.ProxyHandler({})
 jar = http.cookiejar.CookieJar()
@@ -192,6 +195,39 @@ check("demo accounts keep this server's password after a reset", sh("php", "-r",
 hashed = sh("mariadb", "-N", "-e", "SELECT pw_hash FROM why_db.users WHERE username = 'admin'")
 matches = lambda pw: sh("php", "-r", "echo password_verify($argv[1], $argv[2]) ? 'y' : 'n';", pw, hashed) == "y"
 check("site admin password is this server's own", matches(re.search(r"why\.rpl/ +administrator: admin / (\S+)", CREDS)[1]) and not matches("admin123"))
+
+# --- the first-start wizard, last because it changes the password
+check("the wizard waits on a new server", panel("status")["config"]["setup_done"] is False)
+options = panel("setup/options")
+check("the wizard offers the water sector", [s["name"] for s in options["sectors"]] == ["Water"], options["sectors"])
+check("the wizard offers time zones and file shares", "Pacific/Auckland" in options["time_zones"] and options["shares"], options["shares"])
+NEW_PW, SHARE_PW = "chosen-in-the-wizard", "Shared-files-1"
+r = panel("setup/finish", {"password": NEW_PW, "platform_name": "Test exercise", "sector": "Water",
+                           "time_zone": "Pacific/Auckland", "share_password": SHARE_PW})
+check("the wizard finishes", r.get("ok"), r)
+check("the time zone changes", os.readlink("/etc/localtime").endswith("/Pacific/Auckland"), os.readlink("/etc/localtime"))
+
+
+def share_opens(password):
+    return subprocess.run(["smbclient", "//127.0.0.1/injects", "-U", f"participant%{password}", "-c", "ls"],
+                          capture_output=True, text=True).returncode == 0
+
+
+if subprocess.run(["which", "smbclient"], capture_output=True).returncode == 0:
+    check("participants open the shares with the new password", share_opens(SHARE_PW))
+    check("and not the published one", not share_opens("Exercise1!"))
+else:
+    print("SKIP the file share password: smbclient isn't installed")
+check("the old panel password stops working", panel("login", {"password": PANEL_PW}).get("code") == 403)
+check("the new one works", panel("login", {"password": NEW_PW}).get("ok"))
+now_recorded = open("/root/ripple/credentials.txt").read()
+check("the list of passwords is up to date", SHARE_PW in now_recorded and "Exercise1!" not in now_recorded
+      and PANEL_PW not in now_recorded and NEW_PW not in now_recorded)
+shown = {x["label"]: x["text"] for x in panel("logins")["logins"]}
+check("facilitators can see the logins", {"SlideSynq presenter", "File shares", "CTF"} <= set(shown), list(shown))
+check("but not the server's own", not any("dbpass" in t for t in shown.values()) and "Server sign-in" not in shown, list(shown))
+check("visitors can't", page("ripple.rpl", "/control/api/logins")[0] == 401)
+check("the panel opens by the server's address", b"RIPPLE Control" in page("127.0.0.1", "/control/")[1])
 
 print(f"\n{tally['PASS']} passed, {tally['FAIL']} failed")
 sys.exit(bool(tally["FAIL"]))

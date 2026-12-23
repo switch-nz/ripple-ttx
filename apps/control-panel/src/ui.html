@@ -181,6 +181,15 @@ details.collapse.setup>summary .sum-title{font-weight:600;color:var(--muted)}
 #toasts{position:fixed;right:16px;bottom:16px;z-index:60;display:grid;gap:8px;max-width:420px}
 .toast{background:#fff;border:1px solid var(--line);border-left:4px solid var(--accent);padding:11px 15px;border-radius:12px;font-size:14px;box-shadow:0 8px 28px rgba(43,87,189,.18)}
 .toast.err{border-left-color:var(--red)}
+.wizard{max-width:620px;margin:5vh auto;padding:28px;border-radius:20px}
+.wizard h1{font-size:22px;margin:4px 0 6px}
+.wizard .pick{display:grid;gap:8px;margin:14px 0}
+.wizard .pick label{display:flex;gap:12px;padding:13px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.wizard .pick label:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.wizard .pick input{margin-top:3px;width:18px;height:18px;accent-color:var(--accent);flex:none}
+.wizard .problem{color:var(--red);font-weight:600;min-height:22px;margin:8px 0}
+.wizard ol{padding-left:20px} .wizard li{margin-bottom:8px}
+.logins td{vertical-align:top;font-size:13px} .logins td+td{font-family:var(--mono);word-break:break-word}
 .login{max-width:380px;margin:11vh auto;padding:30px;border-radius:20px}
 .login .brand{font-size:22px;margin-bottom:6px;justify-content:center;flex-direction:column;gap:12px}
 
@@ -230,6 +239,7 @@ details.collapse.setup>summary .sum-title{font-weight:600;color:var(--muted)}
   <main id="view"></main>
 </div>
 
+<div id="setupView" class="hidden"></div>
 <div id="modal"></div>
 <div id="toasts"></div>
 <div id="print"></div>
@@ -309,6 +319,7 @@ async function boot(){
 let setupMode = false;
 function showLogin(needsSetup){
   setupMode = !!needsSetup;
+  W = null; $("#setupView").classList.add("hidden");
   $("#appView").classList.add("hidden");
   $("#loginView").classList.remove("hidden");
   $("#loginHint").textContent = setupMode ? "First run — choose a facilitator password (8+ characters)." : "Facilitator sign-in";
@@ -329,7 +340,121 @@ async function startApp(){
   $("#appView").classList.remove("hidden");
   await poll(true);
   if(!pollTimer) pollTimer = setInterval(poll, 2000);
+  if(S.st && !S.st.config.setup_done && !setupLater) openSetup();
 }
+
+/* ------------------------------------------------------------------ first-start wizard */
+let W = null, setupLater = false;
+async function openSetup(){
+  let o;
+  try{ o = await api("/api/setup/options"); }catch(e){ return toast(e.message, true); }
+  const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const zone = o.first_time ? here : o.time_zone;
+  W = {o, i:0, busy:false, problem:"",
+    steps: [...(o.first_time ? ["password"] : []), "sector", "basics", "check"],
+    v: {password:"", password2:"", platform_name:o.platform_name,
+        // One sector on offer: suggest it. More: the person has to choose.
+        sector: o.first_time ? (o.sectors.length === 1 ? o.sectors[0].name : null) : o.sector,
+        time_zone: o.time_zones.includes(zone) ? zone : "",
+        share_password: o.shares && o.first_time ? o.suggested_share_password : ""}};
+  $("#appView").classList.add("hidden");
+  $("#setupView").classList.remove("hidden");
+  renderSetup();
+}
+function closeSetup(){
+  W = null;
+  $("#setupView").classList.add("hidden");
+  $("#setupView").innerHTML = "";
+  $("#appView").classList.remove("hidden");
+  render();
+}
+const SETUP = {
+  password: () => `<h1>Welcome to RIPPLE</h1>
+    <p class="muted">A few questions, then you're ready to run an exercise. It takes about two minutes.</p>
+    <p>First, choose your own password for this control panel. It replaces the one you just used. Anyone who has it can control the whole server, so share it only with other facilitators.</p>
+    <label class="f"><span>New password (8 or more characters)</span><input type="password" data-w="password" autocomplete="new-password" value="${esc(W.v.password)}"></label>
+    <label class="f"><span>The same password again</span><input type="password" data-w="password2" autocomplete="new-password" value="${esc(W.v.password2)}"></label>`,
+  sector: () => `<h1>What sector are you in?</h1>
+    <p class="muted">You'll see the exercises that suit it. More sectors appear here as exercises are added.</p>
+    <div class="pick">${W.o.sectors.map(s => `<label><input type="radio" name="sector" data-w="sector" value="${esc(s.name)}" ${W.v.sector===s.name?"checked":""}>
+        <div><b>${esc(s.name)}</b><div class="small muted">${s.exercises.map(esc).join("<br>")}</div></div></label>`).join("")}
+      <label><input type="radio" name="sector" data-w="sector" value="" ${W.v.sector===""?"checked":""}>
+        <div><b>Another sector, or several</b><div class="small muted">Show every exercise on this server</div></div></label></div>`,
+  basics: () => `<h1>Basic settings</h1>
+    <label class="f"><span>Name</span><input type="text" data-w="platform_name" maxlength="40" value="${esc(W.v.platform_name)}">
+      <div class="help">Shown at the top of this control panel.</div></label>
+    ${W.o.time_zones.length ? `<label class="f"><span>Time zone</span><select data-w="time_zone"><option value="">Choose…</option>${W.o.time_zones.map(z => `<option value="${esc(z)}" ${z===W.v.time_zone?"selected":""}>${esc(z.replace(/_/g," "))}</option>`).join("")}</select>
+      <div class="help">So exercise emails show the right time.</div></label>` : ""}
+    ${W.o.shares ? `<label class="f"><span>File share password for participants</span><input type="text" data-w="share_password" autocomplete="off" value="${esc(W.v.share_password)}">
+      <div class="help">${W.o.first_time ? "Everyone in the exercise uses this one to open the shared folders. Keep the suggestion or type your own." : "Leave this empty to keep the one you have."}</div></label>` : ""}`,
+  check: () => `<h1>Check your answers</h1>
+    <table>${[
+      ["Sector", W.v.sector || "All exercises"], ["Name", W.v.platform_name],
+      ...(W.o.time_zones.length ? [["Time zone", W.v.time_zone.replace(/_/g," ")]] : []),
+      ...(W.o.shares ? [["File share password", W.v.share_password || "Not changed"]] : []),
+    ].map(([k,v]) => `<tr><td class="muted">${k}</td><td><b>${esc(v)}</b></td></tr>`).join("")}</table>
+    <p class="small muted">You can change these later: open Settings, then Run set-up again.</p>`,
+};
+function setupProblem(step){
+  const v = W.v;
+  if(step === "password") return v.password.length < 8 ? "Use at least 8 characters." : v.password !== v.password2 ? "The two passwords don't match." : "";
+  if(step === "sector") return v.sector === null ? "Choose one to carry on." : "";
+  if(step === "basics"){
+    if(!v.platform_name.trim()) return "Type a name.";
+    if(W.o.time_zones.length && !v.time_zone) return "Choose your time zone.";
+    if(W.o.shares && (v.share_password || W.o.first_time) && !/^[!-~]{8,}$/.test(v.share_password)) return "The file share password needs at least 8 letters, numbers or symbols, with no spaces.";
+  }
+  return "";
+}
+function renderSetup(){
+  const last = W.i === W.steps.length - 1;
+  $("#setupView").innerHTML = `<form class="card wizard" id="setupForm">
+    <div class="small muted">Step ${W.i+1} of ${W.steps.length}</div>
+    <div class="progress" style="margin:6px 0 16px"><i style="width:${100*(W.i+1)/W.steps.length}%"></i></div>
+    ${SETUP[W.steps[W.i]]()}
+    <div class="problem" role="alert">${esc(W.problem)}</div>
+    <div class="row">${W.i ? `<button type="button" class="btn" data-act="setup-back">Back</button>` : `<button type="button" class="btn ghost" data-act="setup-later">${W.o.first_time ? "Do this later" : "Cancel"}</button>`}
+      <span class="spacer"></span><button class="btn primary big" ${W.busy?"disabled":""}>${W.busy ? "Setting up…" : last ? "Finish" : "Next"}</button></div>
+  </form>`;
+  if(!W.busy) ($("#setupView [data-w]:checked") || $("#setupView [data-w]") || $("#setupView .primary")).focus();
+}
+document.addEventListener("submit", async e => {
+  if(e.target.id !== "setupForm") return;
+  e.preventDefault();
+  if(W.busy) return;
+  W.problem = setupProblem(W.steps[W.i]);
+  if(W.problem || W.i < W.steps.length - 1){ if(!W.problem) W.i++; return renderSetup(); }
+  W.busy = true; renderSetup();
+  try{
+    const {password2, ...answers} = W.v;
+    await api("/api/setup/finish", answers);
+    await poll(true);
+    await setupDone();
+  }catch(err){ if(W){ W.busy = false; W.problem = err.message; renderSetup(); } }
+});
+async function setupDone(){
+  const r = await api("/api/logins"), ex = S.st.exercise;
+  $("#setupView").innerHTML = `<div class="card wizard">
+    <h1>RIPPLE is set up</h1>
+    <p>${ex ? `The exercise <b>${esc(ex.title)}</b> is ready to run.` : "Choose an exercise on the Exercises tab when you're ready."}</p>
+    <h2>Before your first exercise</h2>
+    <ol>
+      <li>On the exercise's Wi-Fi router, set the DNS server to ${r.address ? `<b>${esc(r.address)}</b>, this server's address` : "this server's address"}. Reserve that address for this server, so it doesn't change.</li>
+      <li>Join a phone or laptop to that Wi-Fi and open <b>http://${esc(S.st.config.nginx_panel_vhost || "ripple.rpl")}/control/</b>. If it loads, participants' devices will work too.</li>
+      <li>Add the people taking part on the Participants tab, and print their login slips.</li>
+    </ol>
+    ${r.logins.length ? `<details class="collapse"><summary><span class="sum-title">Logins for this server</span></summary><div class="collapse-body">${loginsTable(r.logins)}</div></details>
+      <p class="help">For facilitators only. They're also under Settings.</p>` : ""}
+    <div class="row" style="margin-top:16px">${r.logins.length ? `<button class="btn" data-act="logins-print">Print the logins</button>` : ""}<span class="spacer"></span><button class="btn primary big" data-act="setup-close">Open the control panel</button></div>
+  </div>`;
+}
+const loginsTable = list => `<table class="logins">${list.map(l => `<tr><td>${esc(l.label)}</td><td>${esc(l.text)}</td></tr>`).join("")}</table>`;
+async function printLogins(){
+  const r = await api("/api/logins");
+  $("#print").innerHTML = `<h2>${esc(S.st.config.platform_name)}: logins for facilitators only</h2>${loginsTable(r.logins)}`;
+  window.print();
+}
+document.addEventListener("input", e => { if(W && e.target.dataset.w) W.v[e.target.dataset.w] = e.target.value; });
 
 /* ------------------------------------------------------------------ poll & render */
 async function poll(force){
@@ -342,7 +467,8 @@ async function poll(force){
 
 function render(){
   const st = S.st; if(!st) return;
-  $("#brandword").innerHTML = esc(st.config.platform_name).replace(/(.*?)(.{0,2})$/, (m,a,b) => esc(a)+'<span class="hl">'+esc(b)+"</span>");
+  const brand = st.config.platform_name;
+  $("#brandword").innerHTML = brand === "RIPPLE" ? 'RIPP<span class="hl">LE</span>' : esc(brand);
   $("#hdrEx").textContent = st.exercise ? st.exercise.title : "No exercise selected";
   $("#dryBadge").classList.toggle("hidden", !st.dry_run);
   for(const b of document.querySelectorAll("#tabs button")){
@@ -574,12 +700,17 @@ function printCreds(){
 /* ---------------- EXERCISES */
 function renderExercises(){
   const st = S.st, active = st.exercise?.id, locked = ["running","paused"].includes(st.clock.status);
+  const sector = st.config.sector, same = s => !s || s.toLowerCase() === sector.toLowerCase();
+  const suits = st.exercises.filter(e => !sector || same(e.sector) || e.id === active || e.errors.length);
+  const others = st.exercises.length - suits.length, shown = S.allSectors ? st.exercises : suits;
   $("#view").innerHTML = `
   <div class="grid">
     <div class="row"><span class="muted small">Exercise packs live in <code>${esc(st.config.exercises_dir)}/</code> — one folder each with an <code>exercise.json</code>.</span><span class="spacer"></span>
       <button class="btn" data-act="ex-reload">Reload from disk</button></div>
     ${locked ? `<div class="alert">An exercise is in progress. End it before switching.</div>` : ""}
-    <div class="ex-grid">${st.exercises.map(e => `
+    ${others ? `<div class="row small"><span class="muted">${S.allSectors ? "Showing every sector." : `Showing exercises for ${esc(sector)}.`}</span>
+      <button class="btn sm" data-act="ex-sectors">${S.allSectors ? `Only ${esc(sector)}` : `Show ${others} more from other sectors`}</button></div>` : ""}
+    <div class="ex-grid">${shown.map(e => `
       <div class="card ex-card ${e.id===active?"on":""}">
         <div class="row"><span class="chip">${esc(e.sector || "General")}</span><span class="spacer"></span>${e.id===active?'<span class="chip st-fired">Selected</span>':""}</div>
         <h3 style="margin-top:8px">${esc(e.title)}</h3>
@@ -698,6 +829,7 @@ const FIELDS = [
     ["platform_name","Platform name","text","Shown in the header and on participant credential slips."],
     ["webmail_url","Webmail URL","text","Where participants read their mail. Printed on their credential slips."],
     ["websites_protected","Protected sites (never touched)","list","Sites injects and manual actions can never affect — e.g. a client's scoreboard or auth portal. Hosts or globs, one per line: ctf.rpl or *.scoring.rpl."],
+    ["sector","Sector","text","Which exercises to show first. Blank shows them all. Easier to change with Run set-up again."],
     ["dry_run","Rehearsal (dry-run) mode","bool","Practice safely: nothing real happens — no commands run, email goes to ./outbox, files go to ./sandbox. Turn OFF for a live exercise."],
   ], "facilitator"],
   ["Websites (discovery & nginx)", [
@@ -783,6 +915,10 @@ function renderSettings(){
         <label class="f"><span>Current</span><input type="password" id="pwCur"></label>
         <label class="f"><span>New (8+ characters)</span><input type="password" id="pwNew"></label>
         <button class="btn" data-act="pw-change">Change password</button></div>
+      <div class="card"><h2>Set-up</h2>
+        <p class="small muted" style="margin-top:0">Change the sector${c.setup_command ? ", time zone or file share password" : " or name"}.</p>
+        <button class="btn" data-act="setup-again">Run set-up again</button>
+        ${c.logins_file ? `<button class="btn" data-act="logins-show" style="margin-top:8px">Show this server's logins</button>` : ""}</div>
       <div class="card small muted">RIPPLE Control Panel v${esc(S.st.version)}</div>
     </div>
   </div>`;
@@ -939,6 +1075,20 @@ document.addEventListener("click", async e => {
       }
       try{ const r = await api("/api/settings", {config:cfg}); S.settingsDirty = false; S.resetSteps = null; toast(r.changed.length ? "Saved: " + r.changed.join(", ") : "No changes"); await poll(true); }
       catch(err){ toast(err.message, true); }
+      break;
+    }
+    case "setup-later": setupLater = true; closeSetup(); break;
+    case "setup-back": W.i--; W.problem = ""; renderSetup(); break;
+    case "setup-close": closeSetup(); setTab("run"); break;
+    case "setup-again":
+      if(S.settingsDirty && !confirm("Discard unsaved settings?")) return;
+      S.settingsDirty = false; openSetup(); break;
+    case "ex-sectors": S.allSectors = !S.allSectors; renderExercises(); break;
+    case "logins-print": printLogins().catch(err => toast(err.message, true)); break;
+    case "logins-show": {
+      const r = await api("/api/logins").catch(err => toast(err.message, true));
+      if(r) openModal(`<h3>Logins for this server</h3><p class="small muted">For facilitators only.</p>${loginsTable(r.logins)}
+        <div class="row" style="margin-top:14px"><span class="spacer"></span><button class="btn" data-act="logins-print">Print</button><button class="btn primary" data-act="close">Close</button></div>`);
       break;
     }
     case "pw-change": {

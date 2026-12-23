@@ -29,6 +29,7 @@ import secrets
 import shlex
 import shutil
 import smtplib
+import string
 import subprocess
 import sys
 import threading
@@ -39,7 +40,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-VERSION = "2.1"
+VERSION = "2.2"
 BASE = Path(__file__).resolve().parent
 
 DEFAULT_CONFIG = {
@@ -49,6 +50,11 @@ DEFAULT_CONFIG = {
     "listen_host": "0.0.0.0",
     "listen_port": 8088,
     "dry_run": False,
+    # First-start wizard
+    "setup_done": True,                   # the platform's installer writes False on a new server, so the wizard opens
+    "sector": "",                         # show this sector's exercises (blank = all of them)
+    "setup_command": "",                  # applies the wizard's server settings: gets them as JSON on standard input
+    "logins_file": "",                    # "Label: details" lines, shown to signed-in facilitators
     # Mail
     "mail_domain": "ripple.rpl",
     "accounts_list_file": "",             # set: write email|password|name here and let after_account_change build the mail files
@@ -102,6 +108,8 @@ EDITABLE = [k for k in DEFAULT_CONFIG if k != "admin_password_hash"]
 
 EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
 DEFAULT_VHOST_MATCH = r"^[a-z0-9_-]+(\.[a-z0-9_-]+)+$"  # a <name>.<tld>-style folder, at least one dot
+# Lines of the logins file that stay on the server: its own account, and what only its software uses
+PRIVATE_LOGINS = re.compile(r"^(Server sign-in|Control panel)\b|\bdbpass=")
 PW_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
 SESSION_TTL = 12 * 3600
 
@@ -1365,6 +1373,147 @@ class Panel:
             self.save_state()
         return True, changed
 
+    # ---- first-start wizard
+    @staticmethod
+    def time_zones() -> list:
+        try:
+            rows = Path("/usr/share/zoneinfo/zone.tab").read_text(encoding="utf-8").splitlines()
+        except OSError:
+            return ["UTC"]
+        return sorted({r.split("\t")[2].strip() for r in rows if r and r[0] != "#"} | {"UTC"})
+
+    @staticmethod
+    def current_time_zone() -> str:
+        try:
+            return os.readlink("/etc/localtime").split("zoneinfo/", 1)[1]
+        except (OSError, IndexError):
+            return ""
+
+    def server_address(self) -> str:
+        """The first IPv4 address, for the instructions about the exercise's router."""
+        if self.dry:
+            return ""
+        try:
+            out = subprocess.run(["hostname", "-I"], capture_output=True, text=True, timeout=5).stdout
+        except (OSError, subprocess.SubprocessError):
+            return ""
+        return next((a for a in out.split() if "." in a), "")
+
+    def sector_exercises(self, sector: str) -> list:
+        """Usable packs for a sector. Packs without a sector suit everyone."""
+        want = sector.strip().lower()
+        return [e for e in self.exercises.values()
+                if not e["errors"] and (not want or e["sector"].strip().lower() in ("", want))]
+
+    def sectors(self) -> list:
+        """The sectors that have an exercise, so adding a pack is all it takes to offer a new one."""
+        names = {}
+        for e in self.exercises.values():
+            if e["sector"].strip() and not e["errors"]:
+                names.setdefault(e["sector"].strip().lower(), e["sector"].strip())
+        return [{"name": n, "exercises": [e["title"] for e in self.sector_exercises(n)]} for n in sorted(names.values())]
+
+    def setup_options(self) -> dict:
+        server = bool(self.cfg.get("setup_command"))
+        return {
+            "ok": True,
+            "first_time": not self.cfg.get("setup_done"),
+            "platform_name": self.cfg["platform_name"],
+            "sector": self.cfg.get("sector", ""),
+            "sectors": self.sectors(),
+            "time_zones": self.time_zones() if server else [],
+            "time_zone": self.current_time_zone(),
+            "shares": server and (self.dry or any(x["label"] == "File shares" for x in self.logins())),
+            "suggested_share_password": gen_password(),
+        }
+
+    def apply_to_server(self, settings: dict):
+        """Hands settings to setup_command. Standard input, so passwords never show in the process list."""
+        cmd = self.cfg.get("setup_command", "")
+        if not cmd or not settings:
+            return True, ""
+        if self.dry:
+            return True, f"[dry-run] {cmd}"
+        try:
+            r = subprocess.run(shlex.split(cmd), input=json.dumps(settings), capture_output=True, text=True, timeout=120)
+        except (OSError, subprocess.SubprocessError) as e:
+            return False, f"{cmd}: {type(e).__name__}"
+        if hasattr(time, "tzset"):
+            time.tzset()  # this process keeps the old time zone otherwise
+        return r.returncode == 0, (r.stderr.strip() or r.stdout.strip())[:300]
+
+    def set_password(self, pw: str, keep_session: str) -> None:
+        """Also signs out everyone else, because the old password was on the server's screen."""
+        self.cfg["admin_password_hash"] = admin_hash(pw)
+        self.save_config()
+        for tok in [t for t in self.sessions if t != keep_session]:
+            self.sessions.pop(tok, None)
+
+    def finish_setup(self, d: dict, session: str):
+        """Checks every answer before changing anything."""
+        opts = self.setup_options()
+        first = opts["first_time"]
+        password = str(d.get("password", ""))
+        name = " ".join(str(d.get("platform_name", "")).split())
+        sector = str(d.get("sector", "")).strip()
+        zone, share = str(d.get("time_zone", "")), str(d.get("share_password", ""))
+        if first and len(password) < 8:
+            return False, "Choose a facilitator password with at least 8 characters."
+        if not 1 <= len(name) <= 40:
+            return False, "Give the platform a name of up to 40 characters."
+        if sector and sector not in [s["name"] for s in opts["sectors"]]:
+            return False, "There is no exercise for that sector on this server."
+        if zone and zone not in opts["time_zones"]:
+            return False, "Choose a time zone from the list."
+        if share and not opts["shares"]:
+            return False, "This server has no file shares."
+        if share and (len(share) < 8 or not set(share) <= set(string.ascii_letters + string.digits + string.punctuation)):
+            return False, "The file share password needs at least 8 letters, numbers or symbols, with no spaces."
+        with self.lock:
+            self.cfg.update(platform_name=name, sector=sector)
+            self.save_config()
+        if first:
+            self.set_password(password, session)
+        server = {}
+        if zone:
+            server["time_zone"] = zone
+        if share:
+            server["share_password"] = share
+        if first:
+            server["panel_password_changed"] = True
+        ok, msg = self.apply_to_server(server)
+        if not ok:
+            self.log("error", f"Set-up: {msg}")
+            self.save_state()
+            return False, f"Some settings couldn't be applied. Try again. ({msg})"
+        # One exercise fits: choose it. Several: leave it to the facilitator. Never disturb a run.
+        with self.lock:
+            fits = [e["id"] for e in self.sector_exercises(sector)]
+            idle = self.state["clock"]["status"] not in ("running", "paused")
+        if idle and len(fits) == 1 and self.state.get("active_exercise") not in fits:
+            self.select_exercise(fits[0])
+        with self.lock:
+            self.cfg["setup_done"] = True
+            self.save_config()
+            self.log("ok", f"Set-up finished (sector: {sector or 'all'})")
+            self.save_state()
+        return True, "Set-up finished"
+
+    def logins(self) -> list:
+        f = self.cfg.get("logins_file", "")
+        if not f or self.dry:
+            return []
+        try:
+            lines = Path(f).read_text(encoding="utf-8").splitlines()
+        except OSError:
+            return []
+        out = []
+        for line in lines:
+            label, sep, text = line.partition(": ")
+            if sep and not line.startswith("#") and not PRIVATE_LOGINS.search(line):
+                out.append({"label": label, "text": re.sub(r"\s{2,}", "  ", text.strip())})
+        return out
+
     # ---- status snapshot for the UI
     def snapshot(self) -> dict:
         with self.lock:
@@ -1451,6 +1600,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"ok": False, "error": "Not signed in"}, 401)
         if path == "/api/status":
             return self.send_json(self.panel.snapshot())
+        if path == "/api/setup/options":
+            return self.send_json(self.panel.setup_options())
+        if path == "/api/logins":
+            return self.send_json({"ok": True, "logins": self.panel.logins(), "address": self.panel.server_address()})
         if path == "/api/reset/preview":
             return self.send_json({"ok": True, "steps": self.panel.reset_preview()})
         self.send_json({"ok": False, "error": "Not found"}, 404)
@@ -1492,7 +1645,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"ok": True}, headers={"Set-Cookie": "rp_session=; Path=/; Max-Age=0"})
 
         try:
-            res = self.route(path, data)
+            res = self.route(path, data, tok)
         except Exception as e:
             P.log("error", f"{path}: {type(e).__name__}: {e}")
             return self.send_json({"ok": False, "error": f"{type(e).__name__}: {e}"}, 500)
@@ -1500,8 +1653,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"ok": False, "error": "Not found"}, 404)
         self.send_json(res, 200 if res.get("ok", True) else 400)
 
-    def route(self, path, d):
+    def route(self, path, d, tok):
         P = self.panel
+        if path == "/api/setup/finish":
+            ok, msg = P.finish_setup(d, tok)
+            return {"ok": ok, "message": msg, "error": None if ok else msg}
         if path == "/api/clock":
             ok, msg = P.clock_action(d.get("action", ""), float(d.get("seconds", 0)))
             return {"ok": ok, "error": None if ok else msg}
@@ -1550,8 +1706,8 @@ class Handler(BaseHTTPRequestHandler):
                 return {"ok": False, "error": "Current password is wrong"}
             if len(d.get("new", "")) < 8:
                 return {"ok": False, "error": "Use at least 8 characters"}
-            P.cfg["admin_password_hash"] = admin_hash(d["new"])
-            P.save_config()
+            P.set_password(d["new"], tok)
+            P.apply_to_server({"panel_password_changed": True})
             P.log("info", "Facilitator password changed")
             return {"ok": True}
         return None

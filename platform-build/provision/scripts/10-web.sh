@@ -80,6 +80,16 @@ server {
     root /var/www/ripple-landing;
     index index.html;
     location / { try_files $uri $uri/ =404; }
+
+    # The control panel by the server's address, for the first-start wizard:
+    # .rpl names don't work until the exercise's router points at this server
+    location /control/ {
+        proxy_pass http://127.0.0.1:8090/;
+        include snippets/ripple-proxy.conf;
+    }
+    location = /control { return 301 /control/; }
+    error_page 502 503 504 /_ripple/not-installed.html;
+    location ^~ /_ripple/ { internal; }
 }
 EOF
 ln -sf /etc/nginx/sites-available/00-landing /etc/nginx/sites-enabled/00-landing

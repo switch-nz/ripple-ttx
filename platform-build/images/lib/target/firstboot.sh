@@ -47,6 +47,7 @@ cat <<EOF
 
 === RIPPLE is ready ($(cat "$SRC/VERSION"))
     IP address : ${ip_addr:-none yet}
+    Set it up  : http://${ip_addr:-<IP address>}/control/  (the password is on this screen)
     Hosts line : sudo ripple-hosts
     Log        : $LOG
     Passwords  : sign in, then  sudo cat /root/ripple/credentials.txt

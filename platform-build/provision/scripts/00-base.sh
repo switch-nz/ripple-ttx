@@ -41,6 +41,7 @@ RIPPLE_DOMAIN=${RIPPLE_DOMAIN}
 MAIL_DOMAIN=${MAIL_DOMAIN}
 WP_ADMIN_USER=${WP_ADMIN_USER}
 WP_ADMIN_EMAIL=${WP_ADMIN_EMAIL}
+PARTICIPANT_SMB_USER=${PARTICIPANT_SMB_USER:-participant}
 EOF
 chmod 600 /etc/ripple/ripple.env
 
@@ -53,6 +54,7 @@ EOF
 
 # Helper commands
 install -m 0755 "$RIPPLE_CONFIG_DIR"/bin/ripple-* /usr/local/sbin/
+install -D -m 0644 "$RIPPLE_CONFIG_DIR/lib/common.sh" /usr/local/lib/ripple/common.sh
 
 hostnamectl set-hostname ripple 2>/dev/null || echo ripple > /etc/hostname
 grep -q '^127\.0\.1\.1' /etc/hosts \

@@ -23,6 +23,9 @@ python3 ripple_panel.py --dry-run
 
 Dry-run runs no commands, writes emails as `.eml` files to `./outbox/`, and redirects every system path (Dovecot, Postfix, shares, reset paths) into `./sandbox/`. Inspect those folders to see exactly what live mode would do.
 
+To see the first-start wizard, open Settings and choose **Run set-up again**. RIPPLE's installer writes `"setup_done": false` in
+`config.json`, so it opens by itself on a new server.
+
 ## Install on a server that isn't RIPPLE
 
 RIPPLE's installer sets the panel up for you. These steps are for running it by itself.
@@ -146,6 +149,7 @@ exercises/
 }
 ```
 
+* `sector` decides who sees the pack. The first-start wizard offers every sector that has one. Leave it empty for a pack that suits everyone.
 * `at_min: null` makes an inject manual-only.
 * `to_roles: ["all"]` sends to everyone. File drops for `all` go to every role in `roles`.
 * An inject with a subject/body is an email; with `drop` it also drops files; with a `web` action it changes a website (see above); with none of these it is a facilitator-delivered prompt (*Mark delivered*). An inject can combine channels — e.g. email the SOC *and* deface the public site at the same moment.
@@ -153,4 +157,4 @@ exercises/
 
 ## Files the panel creates
 
-`config.json` (settings and password hash, mode 600), `state.json` (participants, run state, website state, log), `web_pages/` (scenario pages), and in dry-run `outbox/` and `sandbox/` (where all system paths — mail files, shares, website roots — are redirected so nothing real is touched). Participant passwords are stored in `state.json` so slips can be reprinted — treat the box accordingly.
+`config.json` (settings, wizard answers and password hash, mode 600), `state.json` (participants, run state, website state, log), `web_pages/` (scenario pages), and in dry-run `outbox/` and `sandbox/` (where all system paths — mail files, shares, website roots — are redirected so nothing real is touched). Participant passwords are stored in `state.json` so slips can be reprinted — treat the box accordingly.

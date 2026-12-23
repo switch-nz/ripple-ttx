@@ -69,7 +69,11 @@ Silicon).
    - runs the same `provision/scripts/` as every other build;
    - disables itself.
 
-   The console shows **RIPPLE is ready** with the IP address. The log is
+   The server's screen then shows an address and a password. Open it on a computer on the same
+   network to run the **set-up wizard**: your own password, sector, time zone and the file share
+   password. Finishing it takes that password off the screen.
+
+   The console also shows **RIPPLE is ready** with the IP address. The log is
    `/var/log/ripple-firstboot.log`.
 
 **Networking:** DHCP on any wired NIC. On the ISO installs it's set by the
@@ -98,7 +102,7 @@ in `/root/ripple/credentials.txt`.
 
 A password you set yourself is stored in the image, so anyone who has the image
 file can find it. Don't do that for images you publish. The file share password
-for participants is the same everywhere unless you change it.
+for participants is the same everywhere until you finish the set-up wizard.
 
 ## Bumping versions
 

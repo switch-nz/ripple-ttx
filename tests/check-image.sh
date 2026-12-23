@@ -59,6 +59,7 @@ for site in "ripple.rpl /audience" "mail.rpl /" "ctf.rpl /login" "why.rpl /" "fa
   # shellcheck disable=SC2086
   check "http://${site/ /}" loads $site
 done
+check "the wizard's address works without DNS" loads 10.0.2.15 /control/
 check "CTFd can't be claimed" test "$(code ctf.rpl /setup)" = 302
 tell "screendump $work/ready.ppm"
 tell system_powerdown
@@ -74,4 +75,14 @@ is_password() { perl -e 'my ($pw, $hash) = @ARGV; exit(crypt($pw, $hash) eq $has
 shown="$(sed -n 's/.*sign-in:.*password:  *//p' mnt/etc/issue.d/ripple-password.issue || true)"
 check "the published password no longer works" no is_password ripple
 check "the password on the screen works" is_password "${shown:-none}"
+setup="$(sed -n 's/.*\/control\/ *password:  *//p' mnt/etc/issue.d/ripple-setup.issue || true)"
+opens_panel() {
+  python3 - "$1" mnt/var/lib/ripple/control-panel/config.json <<'PY'
+import hashlib, json, sys
+c = json.load(open(sys.argv[2]))
+_, rounds, salt, stored = c["admin_password_hash"].split("$")
+sys.exit(c["setup_done"] or hashlib.pbkdf2_hmac("sha256", sys.argv[1].encode(), salt.encode(), int(rounds)).hex() != stored)
+PY
+}
+check "the screen shows how to open the wizard, with the right password" opens_panel "${setup:-none}"
 exit "$fail"

@@ -212,6 +212,12 @@ sudo platform-build/provision/install.sh ctf                     # add one later
   `/var/lib/ripple/control-panel/`, where exercise packs also live. Settings
   you change are kept when it's updated.
 
+**The set-up wizard** opens the first time someone signs in to the control panel on a new server. It asks for a new facilitator
+password, the sector, a name, the time zone and the file share password.
+- On an image, the server's screen shows the address and first password. The address works before DNS does.
+- `ripple-setup-apply` makes the server changes. The rest is in the control panel's settings.
+- To run it again, open Settings and choose **Run set-up again**.
+
 **Either app** starts from an executable `start.sh` or a Node.js
 `package.json`. To install or update one on a running server, run
 `sudo ripple-install-app <slidesynq|control-panel> <folder>`.
@@ -263,7 +269,8 @@ linkup and restores the demo content. It leaves the news site alone.
 - Samba shares from `provision/config/shares.list` (`name|path|ro or rw|comment`).
   The defaults are `injects` (participants read only) and `team`
   (participants read/write).
-- Participants sign in as `PARTICIPANT_SMB_USER` / `PARTICIPANT_SMB_PASSWORD`.
+- Participants sign in as `PARTICIPANT_SMB_USER` / `PARTICIPANT_SMB_PASSWORD`, until the set-up wizard changes the
+  password. That one is kept in `/etc/ripple/share-password`.
   **Guest access is deliberately off:** Windows 11 refuses guest SMB, so a
   guest share would silently fail on current Windows clients.
 - Facilitators write through the `ripple-share` group. The installer's admin
@@ -320,8 +327,8 @@ tests DNS handout and nginx together.
 - [ ] `http://ctf.rpl/login` accepts the administrator in `credentials.txt`.
 - [ ] `http://cyberchef.rpl/` loads.
 - [ ] `http://viruspartial.rpl/` loads, and checking a file from the water exercise shows a result.
-- [ ] `http://ripple.rpl/control/` asks for a password, and the one in
-      `credentials.txt` works.
+- [ ] The set-up wizard opens at the address on the server's screen, and finishing it takes the password off that screen.
+- [ ] `http://ripple.rpl/control/` asks for a password, and the one you chose works.
 - [ ] Every site in `sites.list` loads at `http://<site>.rpl/`.
 - [ ] `\\ripple.rpl\injects` opens with the participant login and is
       read-only. `\\ripple.rpl\team` accepts a new file.
