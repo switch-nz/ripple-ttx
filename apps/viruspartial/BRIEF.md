@@ -30,9 +30,9 @@ so you can release a result partway through an exercise.
 - Make the result from the final file. Changing, re-saving or zipping it changes the hash.
 - Use addresses reserved for examples: `203.0.113.x`, `198.51.100.x`, `192.0.2.x` and names ending in `.example`.
 
-## Included example
-Two dummy files in the control panel's `water-ot-dosing` exercise, sent by inject M03. One is the attacker's tool, and its result shares
-an address with the firewall log. The other is a false alarm.
+## Included examples
+Two dummy files in each of the control panel's exercises, sent by inject M03. One is the attacker's tool, and its result shares an address
+with that exercise's logs. The other is a false alarm.
 
 ## Tested
 In Chrome against nginx at `http://viruspartial.rpl`: choosing and dropping files, all three hash types, unknown files, direct links, phone

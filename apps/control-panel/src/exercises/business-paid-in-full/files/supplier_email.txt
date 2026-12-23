@@ -1,0 +1,14 @@
+From: Brackley Freight Accounts <accounts@brackley-freight-billing.example>
+To: Marit Sorensen
+Subject: RE: RE: Invoice 5519 - new bank details
+
+Hi Marit,
+
+As discussed, we have moved banks. Please use the account ending 7731 from now on.
+Our phones are being replaced this week, so email is best.
+
+Kind regards,
+Accounts, Brackley Freight
+
+-- 
+Note from the SOC: the supplier's real address ends in brackley-freight.example

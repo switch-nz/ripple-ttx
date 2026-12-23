@@ -1,0 +1,4 @@
+02:47:33 vpn-gw01 AUTH success user=svc_lumenscan src=192.0.2.146 method=password second-step=none
+02:49:10 fw-core ALLOW remote-desktop 10.70.0.9 -> IMAGING-01 rule=VENDOR-IMAGING
+03:08:52 fw-core ALLOW remote-desktop IMAGING-01 -> FILE-02 rule=ANY-INTERNAL
+06:05:14 vpn-gw01 SESSION open user=svc_lumenscan duration=3h17m (still connected)

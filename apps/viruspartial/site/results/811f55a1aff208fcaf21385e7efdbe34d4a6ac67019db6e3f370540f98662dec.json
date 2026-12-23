@@ -1,0 +1,142 @@
+{
+  "sha256": "811f55a1aff208fcaf21385e7efdbe34d4a6ac67019db6e3f370540f98662dec",
+  "sha1": "88e8aeaf824c0c97a7ffea42cbed87d4a3a2b7c5",
+  "md5": "c8ffc6bce93a98137b85459f5d65539c",
+  "size": 27900,
+  "engines": [
+    {
+      "name": "Aegisline",
+      "verdict": "clean"
+    },
+    {
+      "name": "Baltrum",
+      "verdict": "clean"
+    },
+    {
+      "name": "Brackenfold",
+      "verdict": "clean"
+    },
+    {
+      "name": "Cinderwall",
+      "verdict": "suspicious",
+      "label": "Rarely seen file"
+    },
+    {
+      "name": "Corvane",
+      "verdict": "clean"
+    },
+    {
+      "name": "Dunlinscan",
+      "verdict": "clean"
+    },
+    {
+      "name": "Ebbtide AV",
+      "verdict": "clean"
+    },
+    {
+      "name": "Fernlock",
+      "verdict": "clean"
+    },
+    {
+      "name": "Gannetry",
+      "verdict": "clean"
+    },
+    {
+      "name": "Halyard Scan",
+      "verdict": "clean"
+    },
+    {
+      "name": "Ironmoss",
+      "verdict": "clean"
+    },
+    {
+      "name": "Kestavar",
+      "verdict": "clean"
+    },
+    {
+      "name": "Lanternfin",
+      "verdict": "clean"
+    },
+    {
+      "name": "Marrowgate",
+      "verdict": "clean"
+    },
+    {
+      "name": "Nightjarre",
+      "verdict": "clean"
+    },
+    {
+      "name": "Ostlery",
+      "verdict": "clean"
+    },
+    {
+      "name": "Peatguard",
+      "verdict": "clean"
+    },
+    {
+      "name": "Quillonex",
+      "verdict": "clean"
+    },
+    {
+      "name": "Rookwatch",
+      "verdict": "clean"
+    },
+    {
+      "name": "Saltmarsh AV",
+      "verdict": "clean"
+    },
+    {
+      "name": "Stoatline",
+      "verdict": "clean"
+    },
+    {
+      "name": "Tarnfield",
+      "verdict": "clean"
+    },
+    {
+      "name": "Thrumcap",
+      "verdict": "clean"
+    },
+    {
+      "name": "Umberlock",
+      "verdict": "clean"
+    },
+    {
+      "name": "Vetchley",
+      "verdict": "clean"
+    },
+    {
+      "name": "Wharfinger",
+      "verdict": "clean"
+    },
+    {
+      "name": "Yarrowseal",
+      "verdict": "clean"
+    },
+    {
+      "name": "Zephyrine",
+      "verdict": "clean"
+    }
+  ],
+  "name": "river_gauge_reader.exe",
+  "type": "Windows program (64-bit)",
+  "summary": "Reads river level gauges. One engine flags it because few people use it.",
+  "firstSeen": "2025-08-14 22:05 UTC",
+  "lastChecked": "2026-10-16 07:58 UTC",
+  "behaviour": [
+    "Reads river levels from gauges.",
+    "Connects to the council's own gauge server."
+  ],
+  "network": [],
+  "notes": [
+    {
+      "author": "floodplain_it",
+      "date": "2026-03-27",
+      "text": "Checked with the maker. It's theirs."
+    }
+  ],
+  "details": {
+    "Signed by": "Upstream Instruments Ltd (valid)",
+    "Version": "5.0.2"
+  }
+}

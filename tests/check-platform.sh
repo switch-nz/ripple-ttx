@@ -45,6 +45,8 @@ for p in pathlib.Path('apps/control-panel/src/exercises').glob('*/exercise.json'
 print('\n'.join(bad)); sys.exit(bool(bad))
 PY
 
+check "exercise packs run from start to finish" python3 apps/control-panel/tests/exercise_packs.py
+
 # The installer gets every app (run on a copy, so this folder isn't changed)
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/r"; cp -R apps "$PB" "$tmp/r/"

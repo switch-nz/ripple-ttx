@@ -10,7 +10,7 @@
     "Comms",
     "Legal & Risk"
   ],
-  "briefing": "Organisation: AquaFlow Water Services (fictional), ~180k customers, two treatment plants (Northbank, Riverside).\n\nKey learning objectives:\n 1. Decide when to move a plant to manual operation and who authorises it.\n 2. Coordinate IT and OT investigation without contaminating evidence.\n 3. Meet regulator notification expectations.\n 4. Manage public messaging around drinking-water safety.\n\nPacing: injects 1-4 build the OT picture, 5-7 bring in ransomware and media pressure. Hold inject 6 if the room is still working through the dosing decision.\n\nWhite cell: replies to personas go to the white cell mailbox if persona aliasing is configured.",
+  "briefing": "Organisation: AquaFlow Water Services (fictional), ~180k customers, two treatment plants (Northbank, Riverside).\n\nKey learning objectives:\n 1. Decide when to move a plant to manual operation and who authorises it.\n 2. Coordinate IT and OT investigation without contaminating evidence.\n 3. Meet regulator notification expectations.\n 4. Manage public messaging around drinking-water safety, and handle media pressure.\n 5. Run one incident team with a clear lead, a log and regular situation reports.\n\nPacing: injects run in time order, not number order. The first half hour builds the OT picture and forms the incident team (I10). Public worry (I11), ransomware (I05) and media pressure (I06) follow. Hold inject 6 if the room is still working through the dosing decision.\n\nMedia: play the journalist yourself when the team replies. M04 is an optional media conference.\n\nReplies: when participants answer any character, including the journalists, it arrives in the facilitator mailbox. Answer as that character with \"+ Ad-hoc email\" on the Run tab. For anything else, they can write to that mailbox directly.\n\nSeveral teams at once: give each person a role as usual. Every team gets the same injects at the same time, and you can tell replies apart by the sender. Website changes and file shares are seen by every team on this server.",
   "personas": {
     "scada": {
       "name": "Northbank SCADA Alerts",
@@ -39,6 +39,14 @@
     "ceo": {
       "name": "Office of the Chief Executive",
       "email": "ceo.office@{domain}"
+    },
+    "contact": {
+      "name": "Lewis Tran (Contact Centre Manager)",
+      "email": "lewis.tran@{domain}"
+    },
+    "tv": {
+      "name": "Priya Nand (Coastline News)",
+      "email": "priya.nand@coastlinenews.example"
     }
   },
   "injects": [
@@ -70,6 +78,22 @@
       "subject": "Dosing at Northbank - reverted manually, need a call",
       "body": "Hi all,\n\nWe've put the dosing setpoint back to 1.8 by hand. Nobody on shift touched it. The engineering workstation screen was awake when Tane walked past and he says the mouse was moving.\n\nDo you want us to pull the network cable on ENG-02 or leave it? Need a decision quickly - I've got two operators and a lot of nervous faces.\n\nMere",
       "notes": "Key decision point: isolate vs preserve. Watch whether IT Security is pulled in."
+    },
+    {
+      "id": "I10",
+      "title": "Chief executive: set up the incident team",
+      "at_min": 13,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "Incident team - stand up now",
+      "body": "I've heard about Northbank from two people, and their stories don't match. I need one team.\n\nPlease meet in the next 10 minutes and tell me:\n\n1. Who is leading, and who is their deputy.\n2. Who is keeping the log.\n3. Who speaks for us, and who approves what we say.\n4. When the team meets next.\n\nAn incident log and a holding statement form are on your file shares.",
+      "drop": [
+        "files/incident_log.txt",
+        "files/holding_statement.txt"
+      ],
+      "notes": "Coordination inject. Is the lead from operations or from IT? If two people each think they are in charge, ask how they'd settle it. The log should be kept from here on."
     },
     {
       "id": "I03",
@@ -109,6 +133,19 @@
       "notes": "Shared vendor credentials and a slow rotation process - discussion point on third-party access."
     },
     {
+      "id": "I11",
+      "title": "Customers are worried about the water",
+      "at_min": 37,
+      "from": "contact",
+      "to_roles": [
+        "Comms",
+        "OT Engineering"
+      ],
+      "subject": "\"Is it safe to drink?\" - what do we say?",
+      "body": "A plant worker's relative posted that \"something went wrong with the chlorine\". We've had 260 calls in half an hour. Shops near Northbank are running out of bottled water, and a kidney dialysis clinic wants an answer now.\n\nMy team has no approved wording, so everyone is saying something different. Staff are asking what they can tell their families.\n\nI need one message in 10 minutes.\n\nLewis",
+      "notes": "Crisis comms. Comms can't answer without water quality facts from OT Engineering, so this tests whether they talk. Look for one approved message, a direct call to the clinic, and a note to staff. If the social sites are installed, post the rumour there yourself."
+    },
+    {
       "id": "I05",
       "title": "Corporate ransomware",
       "at_min": 45,
@@ -126,6 +163,18 @@
         }
       ],
       "notes": "Escalation. Do they connect this to the OT activity? Is there an IT/OT pathway?"
+    },
+    {
+      "id": "I12",
+      "title": "Situation report due",
+      "at_min": 53,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "One situation report, please - 10 minutes",
+      "body": "I've had an update about dosing and another about ransomware. Is this one incident or two?\n\nPlease send me one agreed situation report in 10 minutes: what we know, what we don't, what we're doing, and what you need from me. Please also tell me who takes over tonight.",
+      "notes": "Coordination inject. One report from the whole team, not one per role. Listen for facts that don't match. Discuss shift handover."
     },
     {
       "id": "I06",
@@ -166,6 +215,20 @@
       "body": "AUTOMATED ALERT - Riverside WTP\n\nTag: RS-CL2-DOSE-01\nEvent: Setpoint changed 1.6 mg/L -> 0.2 mg/L\nSource: HMI-RS-01\nTime: {time}",
       "priority": "high",
       "notes": "Under-dosing is a public health risk (inverse of I01). Tests whether containment covered both sites."
+    },
+    {
+      "id": "I13",
+      "title": "TV crew at the plant gate, live in 15 minutes",
+      "at_min": 98,
+      "from": "tv",
+      "to_roles": [
+        "Comms",
+        "Exec"
+      ],
+      "subject": "LIVE from Northbank in 15 minutes",
+      "priority": "high",
+      "body": "Hi,\n\nWe're at your Northbank gate and go live in 15 minutes. We have a parent on camera whose baby drank the water this morning.\n\nWe've also been told there was a second problem, at Riverside. You haven't said anything about that publicly.\n\nWill someone come out and tell people whether to drink the water, yes or no?\n\nPriya Nand\nCoastline News",
+      "notes": "External media pressure. The leak about Riverside comes only minutes after inject I08. Does the earlier public message still hold? Who speaks, and what do they say first? You can run M04 straight after this."
     },
     {
       "id": "I09",
@@ -217,6 +280,16 @@
         "files/kestrel_viewer_setup.msi.quarantine"
       ],
       "notes": "Both files are harmless dummies. kestrel_remote_update.exe is the attacker's tool: its result lists 203.0.113.77, the VPN source address in fw_extract.log (inject I03). kestrel_viewer_setup.msi is the vendor's real software and a false alarm: one engine of 28 flags it, and it is correctly signed. Needs VirusPartial installed."
+    },
+    {
+      "id": "M04",
+      "title": "Optional: media conference (role-play)",
+      "at_min": null,
+      "to_roles": [
+        "Exec",
+        "Comms"
+      ],
+      "notes": "Role-play, about 10 minutes. Give the team 10 minutes to prepare, then play the journalists. Ask one question at a time:\n - Is the water safe to drink right now, yes or no?\n - Was this a cyber attack? Who did it?\n - When did you first know, and why did people hear it from us?\n - Has the same thing happened at your other plant?\n - What should parents do tonight?\nWatch for: guessing about cause or blame, answers that contradict earlier statements, jargon, and whether the spokesperson says when the next update is."
     },
     {
       "id": "W01",

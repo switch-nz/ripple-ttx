@@ -1,0 +1,318 @@
+{
+  "title": "Dark Grid - Power Cut by Remote Control",
+  "sector": "Energy",
+  "duration_min": 120,
+  "summary": "A power company loses supply to 23,000 customers when someone opens its breakers from outside, then freezes the control room's screens. Tests safe restoration, coordination between IT and the control room, and crisis communication with worried customers, a regulator and live television.",
+  "roles": [
+    "Exec",
+    "IT Security",
+    "Control Room",
+    "Comms",
+    "Legal & Regulatory"
+  ],
+  "briefing": "Organisation: NorthGrid Energy (fictional), a power company with about 140,000 customers. No control system simulator is needed.\n\nKey learning objectives:\n 1. Run one incident team with a clear lead, a log and regular situation reports.\n 2. Decide between manual operation and waiting for IT, with crew safety first.\n 3. Get accurate, approved messages to customers, staff and vulnerable people quickly.\n 4. Handle media pressure without guessing about the cause or the time power returns.\n 5. Tell the regulator and other power companies early.\n\nPacing: injects 1-4 set the scene and form the incident team, 5-9 build public pressure while restoration is under way, and 10-13 test whether the team's messages and facts still agree. Hold inject 9 or 10 if the team is still settling the safety decision in inject 7.\n\nMedia: play the journalist yourself when the team replies, and push for a time and a cause. M04 is an optional media conference.\n\nReplies: when participants answer any character, including the journalists, it arrives in the facilitator mailbox. Answer as that character with \"+ Ad-hoc email\" on the Run tab. For anything else, they can write to that mailbox directly.\n\nSeveral teams at once: give each person a role as usual. Every team gets the same injects at the same time, and you can tell replies apart by the sender. Website changes and file shares are seen by every team on this server.",
+  "personas": {
+    "control": {
+      "name": "NorthGrid Control Room Alarms",
+      "email": "control-alarms@{domain}"
+    },
+    "shift": {
+      "name": "Aroha Penney (Control Room Shift Manager)",
+      "email": "aroha.penney@{domain}"
+    },
+    "soc": {
+      "name": "Managed SOC - Tier 2",
+      "email": "soc@{domain}"
+    },
+    "ceo": {
+      "name": "Office of the Chief Executive",
+      "email": "ceo.office@{domain}"
+    },
+    "contact": {
+      "name": "Lewis Tran (Contact Centre Manager)",
+      "email": "lewis.tran@{domain}"
+    },
+    "field": {
+      "name": "Sam Okafor (Field Crews Supervisor)",
+      "email": "sam.okafor@{domain}"
+    },
+    "media": {
+      "name": "Jo Matthews (Harbour Herald)",
+      "email": "newsdesk@harbourherald.example"
+    },
+    "tv": {
+      "name": "Priya Nand (Coastline News)",
+      "email": "priya.nand@coastlinenews.example"
+    },
+    "reg": {
+      "name": "Electricity Regulator - Duty Officer",
+      "email": "duty@electricityregulator.example"
+    }
+  },
+  "injects": [
+    {
+      "id": "I01",
+      "title": "Alarm: breakers open at two substations",
+      "at_min": 0,
+      "from": "control",
+      "to_roles": [
+        "Control Room"
+      ],
+      "subject": "[ALARM] Loss of supply - Eastmoor and Quarry Road",
+      "priority": "high",
+      "body": "AUTOMATED ALERT - NorthGrid Control Room\n\nFive breakers opened by command between 05:42 and 05:43.\nSubstations: Eastmoor, Quarry Road\nCustomers without power: about 23,000\nFault detected on the network: none\n\nThe event log is on your team's file share.",
+      "drop": [
+        "files/breaker_event_log.csv"
+      ],
+      "notes": "Opening inject. The breakers opened by command, not because of a fault. Let the team spot that all five came from one workstation and one login."
+    },
+    {
+      "id": "I02",
+      "title": "Shift manager: our screens have frozen",
+      "at_min": 6,
+      "from": "shift",
+      "to_roles": [
+        "Control Room",
+        "Exec",
+        "IT Security"
+      ],
+      "subject": "We can't see the network - need a decision",
+      "priority": "high",
+      "body": "All four operator screens froze straight after the breakers opened. We can't see the network and we can't switch anything from here.\n\nI can send crews to close the breakers by hand. It is slower, but we'd be in control. Or we wait for IT to get the screens back.\n\nJules Pell's login shows on the commands. Jules is on leave this week.\n\nWhich way do you want to go?\n\nAroha",
+      "notes": "Key decision: go to manual operation or wait. Who has the authority? Does anyone ask whether remote control can be trusted even if the screens come back?"
+    },
+    {
+      "id": "I03",
+      "title": "Chief executive: set up the incident team",
+      "at_min": 12,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "Incident team - stand up now",
+      "body": "Three people have rung me with three different versions of this.\n\nPlease meet as one incident team in the next 10 minutes and tell me:\n\n1. Who is leading, and who is their deputy.\n2. Who is keeping the log.\n3. Who speaks for us, and who approves what we say.\n4. When the team meets next.\n\nAn incident log and a holding statement form are on your file shares.",
+      "drop": [
+        "files/incident_log.txt",
+        "files/holding_statement.txt"
+      ],
+      "notes": "Coordination inject. Get everyone in one place. If two teams each think they are in charge, let it run for a few minutes, then ask how they would settle it. The log should be kept from here on."
+    },
+    {
+      "id": "I04",
+      "title": "SOC: a staff login was used from outside",
+      "at_min": 20,
+      "from": "soc",
+      "to_roles": [
+        "IT Security"
+      ],
+      "subject": "SEC-INC-5120 Remote sign-in by an employee on leave",
+      "body": "Tier 2 analyst note\n\nThe account j.pell signed in remotely at 04:58 from an address we haven't seen before. Two phone prompts were ignored and the third was approved.\n\nThe session then reached CTRL-WS-04 through a temporary firewall rule. It ended at 05:44, just after the breakers opened. Log attached.\n\nWe can turn off all remote access now. That would also cut off the vendor who supports your control system.\n\nPlease advise.",
+      "attachments": [
+        "files/remote_access.log"
+      ],
+      "drop": [
+        "files/remote_access.log"
+      ],
+      "notes": "The rule is called TEMP-STORM-ACCESS and has no expiry. Does IT Security tell the Control Room before cutting remote access, or do it alone?"
+    },
+    {
+      "id": "I05",
+      "title": "Contact centre swamped",
+      "at_min": 29,
+      "from": "contact",
+      "to_roles": [
+        "Comms",
+        "IT Security",
+        "Control Room"
+      ],
+      "subject": "Phones are jammed - what do we tell people?",
+      "body": "We've had more than 3,000 calls in each of the last two 15-minute blocks. Most are the same recorded message, over and over. Real customers are waiting nearly an hour.\n\nSome of them have medical equipment at home and can't get through.\n\nMy team is making up its own answers because we have nothing approved. I need wording in 10 minutes, and another way for urgent callers to reach us.\n\nLewis",
+      "drop": [
+        "files/call_volumes.csv"
+      ],
+      "notes": "Crisis comms. The first message should help customers, not explain the cause. Look for a separate route for people with medical needs, and one approved wording for phones, website and social media."
+    },
+    {
+      "id": "I06",
+      "title": "Media enquiry",
+      "at_min": 38,
+      "from": "media",
+      "to_roles": [
+        "Comms",
+        "Exec"
+      ],
+      "subject": "Media enquiry - is this power cut a cyber attack?",
+      "body": "Hi,\n\nPower is out across Eastmoor and Quarry Road with no storm and no crash. A person who works for you says the control room was \"locked out of its own screens\".\n\n1. Has NorthGrid been hacked?\n2. When will the power be back on?\n3. Are people who rely on medical equipment safe?\n\nWe publish in 20 minutes, with or without your comment.\n\nJo Matthews\nHarbour Herald",
+      "notes": "External media pressure. There is a leak inside the organisation. Watch whether finding the leaker distracts the team from the answer. Give them the 20 minutes, then ask to see the reply."
+    },
+    {
+      "id": "I07",
+      "title": "Crew safety: don't switch anything yet",
+      "at_min": 47,
+      "from": "field",
+      "to_roles": [
+        "Control Room",
+        "Exec"
+      ],
+      "subject": "STOP - crews are working on the Eastmoor lines",
+      "priority": "high",
+      "body": "I've just heard IT is about to bring remote control back. I have four people at Eastmoor with their hands on equipment.\n\nNobody told us. If someone switches from the control room, or whoever got in does it again, I could lose someone.\n\nI want remote control locked out until I say my people are clear. I also need to know who we reconnect first. The list is on your share.\n\nSam",
+      "drop": [
+        "files/priority_customers.csv"
+      ],
+      "notes": "Safety and coordination. Nobody in IT meant harm; the teams weren't talking. Who gives the all-clear, and is it in the log? Priority: 72 homes with medical equipment, and a rest home with 6 hours of fuel."
+    },
+    {
+      "id": "I08",
+      "title": "Situation report due",
+      "at_min": 57,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "One situation report, please - 10 minutes",
+      "body": "I've been told 23,000 customers are off, then 15,000, then \"most are back\". I can't repeat any of those.\n\nPlease send me one agreed situation report in 10 minutes: what we know, what we don't, what we're doing, and what you need from me.\n\nI also want to know when everyone gets a break. This could run all night.",
+      "notes": "Coordination inject. One report from the whole team, not one per role. The confirmed figure is 23,000 (priority_customers.csv). Ask who checked the numbers. Discuss shift handover."
+    },
+    {
+      "id": "I09",
+      "title": "False rumour: three days without power",
+      "at_min": 67,
+      "from": "contact",
+      "to_roles": [
+        "Comms",
+        "Exec"
+      ],
+      "subject": "Fake NorthGrid post is spreading fast",
+      "body": "A page using our logo says the whole city will be off for three days and people should fill their cars with petrol. It has been shared 4,000 times. There are queues at petrol stations.\n\nOur own page still shows last week's tree-trimming notice.\n\nStaff are asking whether they can reply from their own accounts.\n\nLewis",
+      "notes": "Crisis comms. Correct it quickly and plainly without repeating the false claim in the headline. What do staff get told? If the social sites are installed, post the rumour there yourself and let the team answer it."
+    },
+    {
+      "id": "I10",
+      "title": "Regulator wants answers",
+      "at_min": 78,
+      "from": "reg",
+      "to_roles": [
+        "Legal & Regulatory",
+        "Exec"
+      ],
+      "subject": "Loss of supply - information required",
+      "body": "Good morning,\n\nWe learned of this event from the media. Please confirm within the hour:\n\n1. The number of customers affected and the expected time of restoration.\n2. Whether unauthorised access is suspected.\n3. Which other electricity companies and government agencies you have told.\n4. What you are doing for customers who depend on power for medical reasons.\n\nDuty Officer",
+      "notes": "If the team already told the regulator, have this arrive as a follow-up. Does this reply match what the media and customers were told? Other power companies may need a warning."
+    },
+    {
+      "id": "I11",
+      "title": "TV crew outside, live in 15 minutes",
+      "at_min": 89,
+      "from": "tv",
+      "to_roles": [
+        "Comms",
+        "Exec"
+      ],
+      "subject": "LIVE from your front gate in 15 minutes",
+      "priority": "high",
+      "body": "Hi,\n\nWe're outside your main office and go live in 15 minutes. We have a daughter on camera whose father uses a breathing machine. She says she was on hold for 50 minutes.\n\nWe've also been sent a photo of a frozen control room screen.\n\nWill someone come out and talk to us? If not, we'll say you declined.\n\nPriya Nand\nCoastline News",
+      "notes": "External media pressure, with a real person at the centre. Who goes out? What do they say first? Has anyone contacted the family? You can run M04 straight after this."
+    },
+    {
+      "id": "I12",
+      "title": "Second attempt at a third substation",
+      "at_min": 99,
+      "from": "shift",
+      "to_roles": [
+        "Control Room",
+        "IT Security",
+        "Exec"
+      ],
+      "subject": "Someone just tried Harbour Street",
+      "priority": "high",
+      "body": "Power is back for about 14,000 customers. Crews closed the breakers by hand.\n\nBut the equipment at Harbour Street just refused a command to open. It didn't come from us, and Jules Pell's account has been off for an hour.\n\nHarbour Street feeds the hospital.\n\nDo we keep reconnecting people, or stop and lock everything down?\n\nAroha",
+      "notes": "Containment was not complete. If the team never removed the temporary firewall rule or checked other accounts, point to that. Does the public message change? Should the hospital be warned?"
+    },
+    {
+      "id": "I13",
+      "title": "Chief executive asks for a one-page brief",
+      "at_min": 109,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "Board call in 30 minutes - one page, please",
+      "body": "The board meets in 30 minutes. I need one page: what happened, who is still without power, what we've said publicly, who we've told, what could go wrong next, and what we need from the board.\n\nPlease agree it as a team and send one copy.",
+      "notes": "Wrap-up. Use the page and the incident log in the debrief. Compare them with the public statements: do they tell the same story?"
+    },
+    {
+      "id": "M01",
+      "title": "Optional: anonymous tip-off",
+      "at_min": null,
+      "from": "anon.tip@quietpost.example",
+      "to_roles": [
+        "IT Security"
+      ],
+      "subject": "check the storm rule",
+      "body": "you opened a door for the storm in winter and never shut it. more than one login works through it.",
+      "notes": "Manual only. Use if IT Security hasn't noticed the temporary firewall rule."
+    },
+    {
+      "id": "M02",
+      "title": "Optional: rest home generator (facilitator reads aloud)",
+      "at_min": null,
+      "to_roles": [
+        "Control Room",
+        "Exec"
+      ],
+      "notes": "Read aloud: 'The Eastmoor rest home rings. Their generator has less than an hour of fuel left. They have 64 residents and want to know whether to move them.' Use it if the team has forgotten the priority list."
+    },
+    {
+      "id": "M03",
+      "title": "Optional: SOC sends two quarantined files",
+      "at_min": null,
+      "from": "soc",
+      "to_roles": [
+        "IT Security"
+      ],
+      "subject": "SEC-INC-5120 Two files recovered from CTRL-WS-04",
+      "body": "Tier 2 analyst note\n\nWe recovered two files from CTRL-WS-04. Quarantined copies are attached.\n\nPlease look both up at http://viruspartial.rpl and tell us:\n1. Which one matters, and why.\n2. Whether anything in the results matches the remote access log we sent earlier.\n\nDon't rename or re-save the files before checking them.",
+      "attachments": [
+        "files/meter_sync_service.exe.quarantine",
+        "files/outage_map_viewer.msi.quarantine"
+      ],
+      "notes": "Both files are harmless dummies. meter_sync_service.exe is the attacker's tool: its result lists 198.51.100.42, the address in remote_access.log (inject I04). outage_map_viewer.msi is real software and a false alarm: one engine of 28 flags it. Needs VirusPartial installed."
+    },
+    {
+      "id": "M04",
+      "title": "Optional: media conference (role-play)",
+      "at_min": null,
+      "to_roles": [
+        "Exec",
+        "Comms"
+      ],
+      "notes": "Role-play, about 10 minutes. Give the team 10 minutes to prepare, then play the journalists. Ask one question at a time:\n - What happened this morning, in plain words?\n - Was this a cyber attack? Who did it?\n - Can you promise the power will stay on tonight?\n - Why was a woman left on hold while her father's machine ran on a battery?\n - Did a staff member cause this?\nWatch for: guessing about cause or blame, answers that contradict earlier statements, jargon, and whether the spokesperson says when the next update is."
+    },
+    {
+      "id": "W01",
+      "title": "Public website defaced",
+      "at_min": null,
+      "web": [
+        {
+          "site": "northgrid-energy.rpl",
+          "action": "deface",
+          "page": "files/deface_hacktivist.html"
+        }
+      ],
+      "notes": "Manual. Uses the NorthGrid Energy site (northgrid-energy.rpl), which comes with the platform. Send it when Comms is relying on the website to reach customers. Restore it from the Websites tab or with the reset."
+    },
+    {
+      "id": "W02",
+      "title": "Public website is down (503)",
+      "at_min": null,
+      "web": [
+        {
+          "site": "northgrid-energy.rpl",
+          "action": "nginx503"
+        }
+      ],
+      "notes": "Manual. The site stops working, as if swamped by people checking for outages. Restore it from the Websites tab or with the reset."
+    }
+  ]
+}

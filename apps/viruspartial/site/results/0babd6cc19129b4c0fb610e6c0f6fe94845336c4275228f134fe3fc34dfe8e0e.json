@@ -1,0 +1,175 @@
+{
+  "sha256": "0babd6cc19129b4c0fb610e6c0f6fe94845336c4275228f134fe3fc34dfe8e0e",
+  "sha1": "a06e5127ccbd9d5de6b463e9eecadfe7b5dfd879",
+  "md5": "1257ee886a9210e70a34e982877077be",
+  "size": 24600,
+  "engines": [
+    {
+      "name": "Aegisline",
+      "verdict": "malicious",
+      "label": "RemoteAccess.Generic"
+    },
+    {
+      "name": "Baltrum",
+      "verdict": "malicious",
+      "label": "Backdoor.Win.Fuse"
+    },
+    {
+      "name": "Brackenfold",
+      "verdict": "malicious",
+      "label": "Trojan.Remote.GreyFuse.a"
+    },
+    {
+      "name": "Cinderwall",
+      "verdict": "malicious",
+      "label": "RemoteAccess.Generic"
+    },
+    {
+      "name": "Corvane",
+      "verdict": "clean"
+    },
+    {
+      "name": "Dunlinscan",
+      "verdict": "suspicious",
+      "label": "Unusual file"
+    },
+    {
+      "name": "Ebbtide AV",
+      "verdict": "malicious",
+      "label": "Trojan.Remote.GreyFuse.a"
+    },
+    {
+      "name": "Fernlock",
+      "verdict": "clean"
+    },
+    {
+      "name": "Gannetry",
+      "verdict": "malicious",
+      "label": "RemoteAccess.Generic"
+    },
+    {
+      "name": "Halyard Scan",
+      "verdict": "suspicious",
+      "label": "Unusual file"
+    },
+    {
+      "name": "Ironmoss",
+      "verdict": "malicious",
+      "label": "Backdoor.Win.Fuse"
+    },
+    {
+      "name": "Kestavar",
+      "verdict": "clean"
+    },
+    {
+      "name": "Lanternfin",
+      "verdict": "malicious",
+      "label": "RemoteAccess.Generic"
+    },
+    {
+      "name": "Marrowgate",
+      "verdict": "clean"
+    },
+    {
+      "name": "Nightjarre",
+      "verdict": "malicious",
+      "label": "Trojan.Remote.GreyFuse.a"
+    },
+    {
+      "name": "Ostlery",
+      "verdict": "malicious",
+      "label": "Trojan.Remote.GreyFuse.a"
+    },
+    {
+      "name": "Peatguard",
+      "verdict": "malicious",
+      "label": "Backdoor.Win.Fuse"
+    },
+    {
+      "name": "Quillonex",
+      "verdict": "malicious",
+      "label": "Trojan.Remote.GreyFuse.a"
+    },
+    {
+      "name": "Rookwatch",
+      "verdict": "malicious",
+      "label": "Trojan.Remote.GreyFuse.a"
+    },
+    {
+      "name": "Saltmarsh AV",
+      "verdict": "malicious",
+      "label": "Backdoor.Win.Fuse"
+    },
+    {
+      "name": "Stoatline",
+      "verdict": "malicious",
+      "label": "Trojan.Remote.GreyFuse.a"
+    },
+    {
+      "name": "Tarnfield",
+      "verdict": "malicious",
+      "label": "Backdoor.Win.Fuse"
+    },
+    {
+      "name": "Thrumcap",
+      "verdict": "malicious",
+      "label": "RemoteAccess.Generic"
+    },
+    {
+      "name": "Umberlock",
+      "verdict": "malicious",
+      "label": "RemoteAccess.Generic"
+    },
+    {
+      "name": "Vetchley",
+      "verdict": "malicious",
+      "label": "RemoteAccess.Generic"
+    },
+    {
+      "name": "Wharfinger",
+      "verdict": "malicious",
+      "label": "Trojan.Remote.GreyFuse.a"
+    },
+    {
+      "name": "Yarrowseal",
+      "verdict": "malicious",
+      "label": "Backdoor.Win.Fuse"
+    },
+    {
+      "name": "Zephyrine",
+      "verdict": "malicious",
+      "label": "Backdoor.Win.Fuse"
+    }
+  ],
+  "name": "meter_sync_service.exe",
+  "type": "Windows program (64-bit)",
+  "summary": "Remote control tool disguised as a meter reading service.",
+  "firstSeen": "2026-10-05 22:10 UTC",
+  "lastChecked": "2026-10-20 18:02 UTC",
+  "behaviour": [
+    "Copies itself to C:\\ProgramData\\MeterSync\\ and starts with Windows.",
+    "Lets a remote user control the mouse and keyboard.",
+    "Stops other programs from updating the screen."
+  ],
+  "network": [
+    {
+      "value": "198.51.100.42",
+      "note": "Sends data every 30 seconds over port 443"
+    },
+    {
+      "value": "sync.meter-services.example",
+      "note": "Downloads instructions"
+    }
+  ],
+  "notes": [
+    {
+      "author": "gridwatch_ir",
+      "date": "2026-10-12",
+      "text": "Seen at another power company. They got in with a real staff login and a phone prompt someone approved."
+    }
+  ],
+  "details": {
+    "Signed by": "Not signed",
+    "Built": "2026-09-30"
+  }
+}

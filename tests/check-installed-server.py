@@ -7,7 +7,7 @@ Only for a test server: it replaces the participant list, sends every inject,
 defaces and restores sites, and runs the reset. It signs in with the password
 in /root/ripple/credentials.txt.
 """
-import http.client, http.cookiejar, imaplib, json, os, re, smtplib, subprocess, sys, time
+import http.client, http.cookiejar, imaplib, json, os, pathlib, re, smtplib, subprocess, sys, time
 import urllib.error, urllib.parse, urllib.request
 from email.message import EmailMessage
 
@@ -19,7 +19,8 @@ PANEL_PW = re.search(r"^Control panel:.*   password (\S+)", CREDS, re.M)
 if not PANEL_PW:
     sys.exit("The first-start wizard is finished on this server, so its first password is gone. Use a new test server.")
 PANEL_PW = PANEL_PW[1]
-PACK = json.load(open("/opt/ripple/control-panel/exercises/water-ot-dosing/exercise.json"))
+PACKS = {p.parent.name: json.loads(p.read_text(encoding="utf-8")) for p in sorted(pathlib.Path("/opt/ripple/control-panel/exercises").glob("*/exercise.json"))}
+PACK = PACKS["water-ot-dosing"]
 direct = urllib.request.ProxyHandler({})
 jar = http.cookiejar.CookieJar()
 session = urllib.request.build_opener(direct, urllib.request.HTTPCookieProcessor(jar))
@@ -159,9 +160,23 @@ smtplib.SMTP("127.0.0.1").send_message(msg)
 time.sleep(3)
 check("a reply to a persona reaches the facilitator", any("Reply to the SOC" in s for s in inbox(first[0], first[1])))
 
+jo = PACK["personas"]["media"]["email"]
+for to, subject in ((jo, "Our answer for the journalist"), ("facilitator@ripple.rpl", "A question for the facilitator")):
+    msg = EmailMessage()
+    msg["From"], msg["To"], msg["Subject"] = ben[0], to, subject
+    msg.set_content("Test")
+    smtplib.SMTP("127.0.0.1").send_message(msg)
+time.sleep(3)
+got = inbox(first[0], first[1])
+check("a reply to an outside character reaches the facilitator", any("Our answer for the journalist" in s for s in got), got)
+check("participants can write to the facilitator", any("A question for the facilitator" in s for s in got), got)
+
 # --- websites
 sites = {s["id"]: s for s in status.get("websites", [])}
 print("    websites:", ", ".join(sites))
+if any(s.endswith("-water.rpl") for s in sites):  # WordPress is installed
+    needed = {w["site"] for p in PACKS.values() for i in p["injects"] for w in i.get("web", [])}
+    check("every exercise's website is here", needed <= set(sites), needed - set(sites))
 for sid, host in (("fakebook", "fakebook.rpl"), ("viruspartial.rpl", "viruspartial.rpl"), ("aquaflow-water.rpl", "aquaflow-water.rpl")):
     if sid not in sites:
         print("SKIP", sid, "isn't installed")
@@ -199,7 +214,7 @@ check("site admin password is this server's own", matches(re.search(r"why\.rpl/ 
 # --- the first-start wizard, last because it changes the password
 check("the wizard waits on a new server", panel("status")["config"]["setup_done"] is False)
 options = panel("setup/options")
-check("the wizard offers the water sector", [s["name"] for s in options["sectors"]] == ["Water"], options["sectors"])
+check("the wizard offers every exercise's sector", [s["name"] for s in options["sectors"]] == sorted({p["sector"] for p in PACKS.values()}), options["sectors"])
 check("the wizard offers time zones and file shares", "Pacific/Auckland" in options["time_zones"] and options["shares"], options["shares"])
 NEW_PW, SHARE_PW = "chosen-in-the-wizard", "Shared-files-1"
 r = panel("setup/finish", {"password": NEW_PW, "platform_name": "Test exercise", "sector": "Water",

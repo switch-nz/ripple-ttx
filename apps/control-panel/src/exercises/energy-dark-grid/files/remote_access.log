@@ -1,0 +1,6 @@
+04:58:12 vpn-gw01 AUTH password-ok user=j.pell src=198.51.100.42
+04:58:15 vpn-gw01 AUTH phone-prompt sent user=j.pell
+04:58:51 vpn-gw01 AUTH phone-prompt sent user=j.pell
+04:59:27 vpn-gw01 AUTH phone-prompt APPROVED user=j.pell
+05:03:44 fw-ctrl01 ALLOW remote-desktop 10.60.0.21 -> CTRL-WS-04 rule=TEMP-STORM-ACCESS (expiry: none)
+05:44:02 vpn-gw01 SESSION end user=j.pell duration=2675s

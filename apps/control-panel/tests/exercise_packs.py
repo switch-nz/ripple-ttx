@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Rehearses every exercise pack from start to finish. Changes nothing on this computer.
+
+    python3 apps/control-panel/tests/exercise_packs.py
+
+Needs only Python. Sends every inject in dry-run mode, and checks each pack has what an exercise needs:
+an incident team, situation reports, crisis communication, media pressure, and somewhere for replies to go.
+"""
+import contextlib, email, email.policy, hashlib, io, json, pathlib, re, shutil, sys, tempfile
+
+HERE = pathlib.Path(__file__).resolve()
+SRC, REPO = HERE.parent.parent / "src", HERE.parents[3]
+WHITE_CELL = "facilitator@ripple.rpl"
+tmp = pathlib.Path(tempfile.mkdtemp())
+shutil.copytree(SRC, tmp / "panel", ignore=shutil.ignore_patterns("config.json", "state.json", "sandbox", "outbox", "__pycache__"))
+sys.path.insert(0, str(tmp / "panel"))
+sys.dont_write_bytecode = True
+import ripple_panel  # noqa: E402  (the copy, so its files land in the temporary folder)
+
+failed = 0
+
+
+def check(name, good, detail=""):
+    global failed
+    failed += not good
+    print("PASS" if good else "FAIL", name, "" if good else f"-> {detail}")
+
+
+def quietly(call, *args, **kw):
+    with contextlib.redirect_stdout(io.StringIO()):
+        return call(*args, **kw)
+
+
+try:
+    sites = [line.split("|")[0] for line in (REPO / "platform-build/provision/config/sites.list").read_text().splitlines()
+             if "|" in line and not line.startswith("#")]
+    for site in sites:
+        (tmp / "panel/sandbox/var/www/html" / site).mkdir(parents=True)
+        conf = tmp / "panel/sandbox/etc/nginx/sites-available" / site
+        conf.parent.mkdir(parents=True, exist_ok=True)
+        conf.write_text(f"server {{ listen 80; server_name {site}; }}\n")
+    config = tmp / "panel/config.json"
+    config.write_text(json.dumps({"white_cell_address": WHITE_CELL, "postfix_virtual_file": "/etc/postfix/virtual"}))
+    panel = quietly(ripple_panel.Panel, config, True)
+    outbox = tmp / "panel/outbox"
+
+    for ex in panel.exercises.values():
+        name = ex["id"]
+        check(f"{name}: no errors or warnings", not ex["errors"] + ex["warnings"], ex["errors"] + ex["warnings"])
+        check(f"{name}: has a sector, summary, briefing and roles", all(ex[k] for k in ("sector", "summary", "briefing", "roles")))
+        wanted = {r for i in ex["injects"] for r in i["to_roles"] + i["drop_roles"]} - {"all"}
+        check(f"{name}: injects go to roles the pack has", wanted <= set(ex["roles"]), wanted - set(ex["roles"]))
+        idle = [r for r in ex["roles"] if not any(r in i["to_roles"] for i in ex["injects"])]
+        check(f"{name}: every role gets something of its own", not idle, idle)
+        late = [i["id"] for i in ex["injects"] if (i["at_min"] or 0) > ex["duration_min"]]
+        check(f"{name}: injects fit the time", not late, late)
+        check(f"{name}: injects have facilitator notes", all(i["notes"] for i in ex["injects"]))
+
+        # What every exercise should practise
+        timed = [i for i in ex["injects"] if i["at_min"] is not None]
+        everyone = [i for i in timed if i["to_roles"] == ["all"]]
+        dropped = {d["file"] for i in everyone for d in i["drop"]}
+        check(f"{name}: forms an incident team with a log", "files/incident_log.txt" in dropped)
+        check(f"{name}: asks for a situation report", any("situation report" in i["body"] for i in everyone))
+        check(f"{name}: has a holding statement form", "files/holding_statement.txt" in dropped)
+        reporters = {i["from"] for i in timed if i["from"] in ("media", "tv", "radio")}
+        check(f"{name}: brings pressure from two reporters", len(reporters) > 1, reporters)
+
+        # Two teams at once: two people in each role
+        people = [{"name": f"Person {t}{n}", "email": f"person{t}{n}@ripple.rpl", "role": r, "password": "x"}
+                  for t in "ab" for n, r in enumerate(ex["roles"])]
+        panel.state["participants"] = people
+        shutil.rmtree(outbox, ignore_errors=True)
+        quietly(panel.select_exercise, name)
+        problems = {i["id"]: r[1] for i in ex["injects"] for r in [quietly(panel.fire, i["id"])] if not r[0]}
+        check(f"{name}: every inject is delivered", not problems, problems)
+        mail = [email.message_from_bytes(p.read_bytes(), policy=email.policy.default) for p in outbox.glob("*.eml")]
+        text = [m["Subject"] + "\n" + m.get_body().get_content() for m in mail]
+        check(f"{name}: no blanks left in the messages", mail and not any(re.search(r"\{\w+\}", t) for t in text))
+        reached = {a.addr_spec for m in mail for a in m["To"].addresses}
+        check(f"{name}: both teams get their messages", reached == {p["email"] for p in people}, reached)
+        routed = dict(line.split() for line in (tmp / "panel/sandbox/etc/postfix/virtual").read_text().splitlines()
+                      if line and not line.startswith("#"))
+        lost = {a for m in mail for a in [m["From"].addresses[0].addr_spec.lower()] if routed.get(a) != WHITE_CELL}
+        check(f"{name}: every reply reaches the facilitator", not lost, lost)
+
+        # Files that quote an address must agree with the pretend file checker
+        for sample in (SRC / "exercises" / name / "files").glob("*.quarantine"):
+            result = REPO / f"apps/viruspartial/site/results/{hashlib.sha256(sample.read_bytes()).hexdigest()}.json"
+            check(f"{name}: {sample.name} has a result", result.is_file())
+            if result.is_file():
+                seen = [n["value"] for n in json.loads(result.read_text())["network"] if re.fullmatch(r"[\d.]+", n["value"])]
+                evidence = "".join(p.read_text(encoding="utf-8") for p in sample.parent.iterdir() if p.suffix in (".log", ".csv"))
+                check(f"{name}: {sample.name}'s addresses are in the evidence", all(a in evidence for a in seen), seen)
+
+    offered = [s["name"] for s in panel.sectors()]
+    check("each sector is offered once", len(offered) == len({s.lower() for s in offered}), offered)
+    print("Sectors:", ", ".join(offered))
+finally:
+    shutil.rmtree(tmp)
+
+print("All passed" if not failed else f"{failed} failed")
+sys.exit(bool(failed))

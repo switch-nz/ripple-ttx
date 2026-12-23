@@ -1,0 +1,142 @@
+{
+  "sha256": "34503e34c871483341a7cef66bac7923a8d07e2f4e3cd0d7be842deaa5e7a54b",
+  "sha1": "95cc2ac27a12b753bdfe9dfb454e12a72b7fc87f",
+  "md5": "a4a8cff7721594df9c4d851cc8737b46",
+  "size": 20300,
+  "engines": [
+    {
+      "name": "Aegisline",
+      "verdict": "clean"
+    },
+    {
+      "name": "Baltrum",
+      "verdict": "clean"
+    },
+    {
+      "name": "Brackenfold",
+      "verdict": "clean"
+    },
+    {
+      "name": "Cinderwall",
+      "verdict": "clean"
+    },
+    {
+      "name": "Corvane",
+      "verdict": "clean"
+    },
+    {
+      "name": "Dunlinscan",
+      "verdict": "clean"
+    },
+    {
+      "name": "Ebbtide AV",
+      "verdict": "clean"
+    },
+    {
+      "name": "Fernlock",
+      "verdict": "clean"
+    },
+    {
+      "name": "Gannetry",
+      "verdict": "suspicious",
+      "label": "Contains macros"
+    },
+    {
+      "name": "Halyard Scan",
+      "verdict": "clean"
+    },
+    {
+      "name": "Ironmoss",
+      "verdict": "clean"
+    },
+    {
+      "name": "Kestavar",
+      "verdict": "clean"
+    },
+    {
+      "name": "Lanternfin",
+      "verdict": "clean"
+    },
+    {
+      "name": "Marrowgate",
+      "verdict": "clean"
+    },
+    {
+      "name": "Nightjarre",
+      "verdict": "suspicious",
+      "label": "Contains macros"
+    },
+    {
+      "name": "Ostlery",
+      "verdict": "clean"
+    },
+    {
+      "name": "Peatguard",
+      "verdict": "clean"
+    },
+    {
+      "name": "Quillonex",
+      "verdict": "clean"
+    },
+    {
+      "name": "Rookwatch",
+      "verdict": "clean"
+    },
+    {
+      "name": "Saltmarsh AV",
+      "verdict": "clean"
+    },
+    {
+      "name": "Stoatline",
+      "verdict": "clean"
+    },
+    {
+      "name": "Tarnfield",
+      "verdict": "clean"
+    },
+    {
+      "name": "Thrumcap",
+      "verdict": "clean"
+    },
+    {
+      "name": "Umberlock",
+      "verdict": "clean"
+    },
+    {
+      "name": "Vetchley",
+      "verdict": "clean"
+    },
+    {
+      "name": "Wharfinger",
+      "verdict": "clean"
+    },
+    {
+      "name": "Yarrowseal",
+      "verdict": "clean"
+    },
+    {
+      "name": "Zephyrine",
+      "verdict": "clean"
+    }
+  ],
+  "name": "stocktake_helper.xlsm",
+  "type": "Spreadsheet with macros",
+  "summary": "A stocktake spreadsheet. Two engines are unsure because it contains macros.",
+  "firstSeen": "2026-02-10 23:31 UTC",
+  "lastChecked": "2026-10-02 04:20 UTC",
+  "behaviour": [
+    "Adds up stock counts when opened."
+  ],
+  "network": [],
+  "notes": [
+    {
+      "author": "shop_floor_it",
+      "date": "2026-02-11",
+      "text": "Our own spreadsheet. It has macros, so some scanners grumble."
+    }
+  ],
+  "details": {
+    "Author": "Tidewell Stores Team",
+    "Contains macros": "Yes"
+  }
+}

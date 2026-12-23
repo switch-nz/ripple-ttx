@@ -1,0 +1,7 @@
+TRAINING EXERCISE - every entry is invented
+
+Sample sent by the criminals: 3 of a claimed 212,000 customers
+
+Customer A | name, home address, phone | last order: baby cot, delivered to side door
+Customer B | name, home address, phone | last order: safe, 40 kg
+Customer C | name, home address, phone | note on order: "away until the 14th"

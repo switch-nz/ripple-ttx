@@ -45,7 +45,7 @@ It runs as root because it writes `/etc/dovecot/users` and `/etc/postfix/vmailbo
 * **Dovecot** `passdb { driver = passwd-file; args = /etc/dovecot/users }`. Hashes are `{SSHA512}`. Default line is `{email}:{hash}` (suits a static userdb); change *Dovecot line template* if your userdb reads uid/gid/home from the same file, e.g. `{email}:{hash}:5000:5000::/var/mail/vhosts/{domain}/{local}::`.
 * **Postfix** `virtual_mailbox_maps = hash:/etc/postfix/vmailbox`.
 * The panel **owns** both files. It keeps their existing owner and permissions when it rewrites them. Back up the originals before the first save.
-* **Persona replies (optional).** Set *White cell mailbox* and *Postfix virtual alias map* (e.g. `/etc/postfix/virtual`, wired up as `virtual_alias_maps`), and add `postmap /etc/postfix/virtual` to *Commands after saving accounts*. Persona addresses on the mail domain then deliver to the white cell. Personas on outside domains (`*.example`) will bounce replies, which is realistic for media and vendors.
+* **Persona replies (optional).** Set *White cell mailbox* and *Postfix virtual alias map* (e.g. `/etc/postfix/virtual`, wired up as `virtual_alias_maps`), and add `postmap /etc/postfix/virtual` to *Commands after saving accounts*. Replies to everyone the exercise sends mail as, including outside characters such as journalists (`*.example`), then arrive in the white cell mailbox. A participant with the same address keeps their own mail. Don't give a character the address of a real mailbox on the server, because its mail would go to the white cell too.
 
 ### File shares
 
@@ -149,6 +149,8 @@ exercises/
 }
 ```
 
+* Every pack should practise crisis communication, coordination inside the team and media pressure. `tests/exercise_packs.py` checks for a
+  shared incident log, a situation report, a holding statement form and two reporters (`media`, and `tv` or `radio`).
 * `sector` decides who sees the pack. The first-start wizard offers every sector that has one. Leave it empty for a pack that suits everyone.
 * `at_min: null` makes an inject manual-only.
 * `to_roles: ["all"]` sends to everyone. File drops for `all` go to every role in `roles`.

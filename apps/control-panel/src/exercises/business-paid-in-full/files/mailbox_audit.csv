@@ -1,0 +1,7 @@
+when,mailbox,event,from_address,detail
+12 days ago 21:14,m.sorensen,Sign-in,203.0.113.158,Password correct; no second sign-in step
+12 days ago 21:19,m.sorensen,New rule,203.0.113.158,Forward anything with "invoice" or "payment" to an outside address
+12 days ago 21:20,m.sorensen,New rule,203.0.113.158,Move replies from Brackley Freight to a hidden folder
+9 days ago 02:41,m.sorensen,File download,203.0.113.158,customer_orders_export.xlsx (212000 rows)
+9 days ago 02:44,m.sorensen,File download,203.0.113.158,staff_payroll.xlsx (1140 rows)
+Today 07:52,m.sorensen,Sign-in,203.0.113.158,Still active

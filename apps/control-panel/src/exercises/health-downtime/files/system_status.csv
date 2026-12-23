@@ -1,0 +1,9 @@
+system,status,paper_fallback,needed_by
+Patient records,DOWN,Yes - paper charts,All wards
+Medicines (electronic charts),DOWN,Yes - last printed 02:00,All wards
+Lab results,DOWN,Phone or runner,Emergency and intensive care
+X-ray and scans,TAKING PICTURES ONLY,View at the machine,Emergency and theatres
+Operating theatre bookings,DOWN,Printed list to midday,Theatres
+Phones,WORKING,-,Everyone
+Staff email,WORKING,-,Everyone
+Payroll,DOWN,None,All staff (pay day is in 2 days)

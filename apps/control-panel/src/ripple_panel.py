@@ -1148,7 +1148,6 @@ class Panel:
         with self.lock:
             people = [dict(p) for p in self.state["participants"]]
             ex = self.active()
-        dom = self.cfg["mail_domain"]
         head = "# Managed by RIPPLE Control Panel - edits here are overwritten on save\n"
         listed = self.cfg.get("accounts_list_file", "").strip()
         if listed:
@@ -1160,7 +1159,7 @@ class Panel:
                 report.append({"ok": False, "msg": f"Accounts list: {e}"})
         else:
             self._write_mail_files(people, head, report)
-        self._write_aliases(people, ex, dom, head, report)
+        self._write_aliases(people, ex, head, report)
         for cmd in self.cfg.get("after_account_change", []):
             ok, msg = self.run(cmd)
             report.append({"ok": ok, "msg": msg})
@@ -1195,8 +1194,8 @@ class Panel:
         except Exception as e:
             report.append({"ok": False, "msg": f"Postfix vmailbox: {e}"})
 
-    def _write_aliases(self, people, ex, dom, head, report):
-        """Send replies to an exercise's personas to the white cell mailbox."""
+    def _write_aliases(self, people, ex, head, report):
+        """Send replies to anyone the facilitator plays, inside or outside the mail domain, to the white cell mailbox."""
         wc = self.cfg.get("white_cell_address", "").strip()
         vfile = self.cfg.get("postfix_virtual_file", "").strip()
         if vfile:
@@ -1204,10 +1203,10 @@ class Panel:
                 aliases = []
                 if wc and ex:
                     have = {p["email"] for p in people}
-                    for key in ex["personas"]:
-                        _, addr = self.persona(ex, key)
-                        addr = addr.lower()
-                        if addr.endswith("@" + dom) and addr not in have and addr != wc:
+                    senders = list(ex["personas"]) + [i["from"] for i in ex["injects"]]
+                    for key in senders:  # a sender that isn't a persona is an address, or blank for Exercise Control
+                        addr = self.persona(ex, key)[1].strip().lower()
+                        if EMAIL_RE.match(addr) and addr not in have and addr != wc.lower():
                             aliases.append(f"{addr} {wc}")
                 path = self.sys_path(vfile)
                 atomic_write(path, head + "\n".join(sorted(set(aliases))) + "\n", 0o644)

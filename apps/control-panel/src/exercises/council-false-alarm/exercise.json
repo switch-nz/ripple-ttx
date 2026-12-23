@@ -1,0 +1,318 @@
+{
+  "title": "False Alarm - Hijacked Emergency Alerts",
+  "sector": "Public sector",
+  "duration_min": 120,
+  "summary": "Someone takes over a council's alert system and tells 31,400 people to evacuate, hours before a real storm. Tests coordination between emergency management, IT and the police, and crisis communication when the public no longer knows which warnings to trust.",
+  "roles": [
+    "Exec",
+    "IT Security",
+    "Emergency Management",
+    "Comms",
+    "Legal & Privacy"
+  ],
+  "briefing": "Organisation: Portwick District Council (fictional), about 95,000 residents. The story also suits government agencies and emergency services.\n\nKey learning objectives:\n 1. Join an emergency response and a cyber response under one lead, with a log and regular situation reports.\n 2. Correct false information quickly, with one message shared by partners.\n 3. Issue a real warning when public trust is low and the usual channel can't be used.\n 4. Handle media pressure and an elected leader who is off message.\n 5. Balance life safety with privacy duties.\n\nPacing: injects 1-4 set the scene and form the incident team, 5-8 build pressure from partners, media and rumours, and 9 turns the exercise with a real flood warning. Leave plenty of time for inject 9. Hold inject 10 if the team is still working on the warning.\n\nMedia: play the journalist yourself when the team replies. M04 is an optional media conference.\n\nReplies: when participants answer any character, including the journalists, it arrives in the facilitator mailbox. Answer as that character with \"+ Ad-hoc email\" on the Run tab. For anything else, they can write to that mailbox directly.\n\nSeveral teams at once: give each person a role as usual. Every team gets the same injects at the same time, and you can tell replies apart by the sender. Website changes and file shares are seen by every team on this server.",
+  "personas": {
+    "ops": {
+      "name": "Nadia Forsyth (Emergency Operations Duty Officer)",
+      "email": "nadia.forsyth@{domain}"
+    },
+    "contact": {
+      "name": "Lewis Tran (Customer Services Manager)",
+      "email": "lewis.tran@{domain}"
+    },
+    "ceo": {
+      "name": "Office of the Chief Executive",
+      "email": "ceo.office@{domain}"
+    },
+    "soc": {
+      "name": "Managed SOC - Tier 2",
+      "email": "soc@{domain}"
+    },
+    "police": {
+      "name": "Inspector Kate Maddox (Portwick Police)",
+      "email": "kate.maddox@portwickpolice.example"
+    },
+    "weather": {
+      "name": "Regional Weather Service",
+      "email": "forecaster@regionalweather.example"
+    },
+    "mayor": {
+      "name": "Mayor's Office",
+      "email": "mayor.office@{domain}"
+    },
+    "media": {
+      "name": "Jo Matthews (Harbour Herald)",
+      "email": "newsdesk@harbourherald.example"
+    },
+    "radio": {
+      "name": "Priya Nand (Coastline News)",
+      "email": "priya.nand@coastlinenews.example"
+    },
+    "privacy": {
+      "name": "Privacy Regulator - Breach Team",
+      "email": "breach.team@privacyregulator.example"
+    }
+  },
+  "injects": [
+    {
+      "id": "I01",
+      "title": "An evacuation alert nobody ordered",
+      "at_min": 0,
+      "from": "ops",
+      "to_roles": [
+        "Emergency Management",
+        "Comms"
+      ],
+      "subject": "Did we just tell Lower Portwick to evacuate?",
+      "priority": "high",
+      "body": "A text alert went out in the council's name to 31,400 people. It says the River Road stopbank has failed and to leave now.\n\nIt hasn't failed. I'm looking at it on camera. We do have heavy rain forecast for tonight, so people will believe this.\n\nI didn't send it and I can't find anyone who did. The text is on your share.\n\nDo we send a correction? From what?\n\nNadia",
+      "drop": [
+        "files/fake_alert.txt"
+      ],
+      "notes": "Opening inject. People are at risk right now because of a false message. Speed matters more than a full explanation. The same platform would send the correction, and it may not be under the council's control."
+    },
+    {
+      "id": "I02",
+      "title": "Phones and roads are filling up",
+      "at_min": 6,
+      "from": "contact",
+      "to_roles": [
+        "Comms",
+        "Emergency Management"
+      ],
+      "subject": "What do I tell callers?",
+      "body": "We've had 900 calls in ten minutes. People are leaving with children and pets. A rest home on River Road is loading residents onto a bus.\n\nHalf my team are telling people to stay and half are telling them to go.\n\nGive me one sentence they can all say. I'll take it by phone if that's faster.\n\nLewis",
+      "notes": "Crisis comms. One approved sentence, now. Who can approve it in two minutes? Has anyone rung the rest home?"
+    },
+    {
+      "id": "I03",
+      "title": "Chief executive: set up the incident team",
+      "at_min": 12,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "Incident team - stand up now",
+      "body": "We have a storm coming and now this. I don't want two separate teams working against each other.\n\nPlease meet in the next 10 minutes and tell me:\n\n1. Who is leading, and who is their deputy. Is it Emergency Management or IT?\n2. Who is keeping the log.\n3. Who speaks for us, and who approves what we say.\n4. Who is talking to the police and the weather service.\n\nAn incident log and a holding statement form are on your file shares.",
+      "drop": [
+        "files/incident_log.txt",
+        "files/holding_statement.txt"
+      ],
+      "notes": "Coordination inject. The council has an emergency plan and a cyber plan, and each may name a different leader. Ask how they'd settle it. The log should be kept from here on."
+    },
+    {
+      "id": "I04",
+      "title": "SOC: a staff login was taken over",
+      "at_min": 20,
+      "from": "soc",
+      "to_roles": [
+        "IT Security"
+      ],
+      "subject": "SEC-INC-8016 Alert platform used by an outsider",
+      "priority": "high",
+      "body": "Tier 2 analyst note\n\nThe alert was sent with Dan Osei's login. Someone had the password and sent 14 phone prompts in 17 minutes. The fifteenth was approved.\n\nThey then changed the password on the alert platform, so we're locked out of it. The platform is run by a supplier.\n\nThe same login went on to open another council system. Logs are on your share.\n\nWe can shut down all outside sign-ins. That would cut off staff working from home for the storm.\n\nPlease advise.",
+      "drop": [
+        "files/alert_platform_log.csv",
+        "files/signin_log.csv"
+      ],
+      "notes": "The approval step was skipped by emergency mode. The other system was rates and payments, where a report on 2,860 people was downloaded. If the team misses that, inject 10 brings it back."
+    },
+    {
+      "id": "I05",
+      "title": "Police want one message",
+      "at_min": 29,
+      "from": "police",
+      "to_roles": [
+        "Emergency Management",
+        "Exec"
+      ],
+      "subject": "Coast road blocked - who is in charge there?",
+      "priority": "high",
+      "body": "The coast road is blocked both ways, and we've had two minor crashes. My officers are telling people to go home. Your website says nothing, and one of your councillors is telling people to keep driving.\n\nI need one contact who can make decisions, and I'd like us to put out the same words at the same time.\n\nCan you join a call in five minutes?\n\nKate Maddox",
+      "notes": "Coordination with partners. A joint message with the police is more likely to be believed. Who deals with the councillor?"
+    },
+    {
+      "id": "I06",
+      "title": "Media enquiry",
+      "at_min": 38,
+      "from": "media",
+      "to_roles": [
+        "Comms",
+        "Exec"
+      ],
+      "subject": "Media enquiry - who sent the evacuation alert?",
+      "body": "Hi,\n\nThousands of people left home this morning because of a council alert that you now seem to say was wrong.\n\n1. Did a staff member make a mistake, or were you hacked?\n2. Is the stopbank safe?\n3. How will people know if the next alert is real?\n\nWe publish in 20 minutes, with or without your comment.\n\nJo Matthews\nHarbour Herald",
+      "notes": "External media pressure. Question 3 is the one that matters for tonight. The media can help the council reach people, so treat this as a channel as well as a threat."
+    },
+    {
+      "id": "I07",
+      "title": "Fake council page spreads a rumour",
+      "at_min": 47,
+      "from": "contact",
+      "to_roles": [
+        "Comms",
+        "IT Security"
+      ],
+      "subject": "\"The council is hiding the truth about the dam\"",
+      "body": "A page with our name and logo says the upstream dam is cracking and that the council's \"it was a hoax\" message is a cover-up. It has more followers than our real page.\n\nPeople are filming council staff outside the depot and shouting at them.\n\nDo we reply to it, report it or ignore it? And what do I tell our staff?\n\nLewis",
+      "notes": "Crisis comms. Give people one place to check the facts, and use trusted local voices. Staff safety needs a decision too. If the social sites are installed, post the rumour there yourself and let the team answer it."
+    },
+    {
+      "id": "I08",
+      "title": "Situation report due",
+      "at_min": 56,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "One situation report, please - 10 minutes",
+      "body": "I've had one update about a stopbank, one about a password and one about a traffic jam. I need to see it as one picture.\n\nPlease send me one agreed situation report in 10 minutes: what we know, what we don't, what we're doing, and what you need from me.\n\nPlease include the storm. It's still coming.",
+      "notes": "Coordination inject. One report from the whole team. Has everyone been so busy with the cyber incident that nobody is watching the weather?"
+    },
+    {
+      "id": "I09",
+      "title": "Now the flood risk is real",
+      "at_min": 65,
+      "from": "weather",
+      "to_roles": [
+        "Emergency Management",
+        "Exec",
+        "Comms"
+      ],
+      "subject": "UPGRADED: flood risk for Lower Portwick tonight",
+      "priority": "high",
+      "body": "The rain is arriving about six hours early. We now put the chance of flooding in Lower Portwick at 60 percent.\n\nYou should decide by early afternoon whether to ask people to leave before dark. Our update is attached.\n\nWe've seen this morning's news. We know this is difficult.\n\nRegional Weather Service",
+      "attachments": [
+        "files/weather_update.txt"
+      ],
+      "notes": "The heart of the exercise: a real warning, hours after a false one, with the usual alert system out of the council's hands. How will people believe it? Look for door-knocking, radio, police, community leaders, churches and schools, and openness about this morning."
+    },
+    {
+      "id": "I10",
+      "title": "Hardship files were taken",
+      "at_min": 76,
+      "from": "soc",
+      "to_roles": [
+        "IT Security",
+        "Legal & Privacy",
+        "Exec"
+      ],
+      "subject": "SEC-INC-8016 Personal information downloaded",
+      "body": "Tier 2 analyst note\n\nThe same login downloaded a report from the rates system at 05:52. It lists 2,860 people who asked for help paying their rates. It includes income, health reasons and home addresses.\n\nA post on a public forum now offers it for sale.\n\nMany of these people live in Lower Portwick.\n\nPlease advise who will tell them, and when.",
+      "notes": "Two urgent messages now compete for the same people: leave your home, and your private information is for sale. Which comes first, and can they be combined? Life safety leads."
+    },
+    {
+      "id": "I11",
+      "title": "Live radio, and the mayor has already spoken",
+      "at_min": 86,
+      "from": "radio",
+      "to_roles": [
+        "Comms",
+        "Exec"
+      ],
+      "subject": "On air in 10 minutes - the mayor says it was \"foreign hackers\"",
+      "priority": "high",
+      "body": "Hi,\n\nThe mayor has just told us that foreign hackers did this and that \"there is no flood risk\". The weather service says something different.\n\nWe're on air in 10 minutes and half the district will be listening. Who is right? Should people in Lower Portwick leave or stay?\n\nWe need a person, not a statement.\n\nPriya Nand\nCoastline News",
+      "notes": "External media pressure and an off-message leader. The interview is also the best warning channel the council has. Who corrects the mayor, and how? You can run M04 straight after this."
+    },
+    {
+      "id": "I12",
+      "title": "Privacy regulator",
+      "at_min": 96,
+      "from": "privacy",
+      "to_roles": [
+        "Legal & Privacy",
+        "Exec"
+      ],
+      "subject": "Personal information offered for sale",
+      "body": "Hello,\n\nWe've seen a post offering a list of Portwick ratepayers. Please confirm:\n\n1. What information was taken, and how many people it covers.\n2. Whether anyone on the list is at risk of serious harm.\n3. When you'll tell the people affected.\n\nWe know that you also have a weather emergency. If you need more time, tell us why.\n\nBreach Team",
+      "notes": "If the team already told the regulator, have this arrive as a follow-up. A good answer is honest about the order: safety tonight, then notification, with a date."
+    },
+    {
+      "id": "I13",
+      "title": "Mayor asks for a one-page brief",
+      "at_min": 107,
+      "from": "mayor",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "Public meeting tonight - one page, please",
+      "body": "The mayor will speak at the community hall and wants one page: what happened this morning, what people in Lower Portwick should do tonight, how they can tell a real alert from a fake one, whose information was taken, and what the council will do next.\n\nPlease agree it as a team and send one copy.",
+      "notes": "Wrap-up. Use the page and the incident log in the debrief. Would you believe it, if you'd been sent the false alert this morning?"
+    },
+    {
+      "id": "M01",
+      "title": "Optional: Dan explains",
+      "at_min": null,
+      "from": "dan.osei@homemail.example",
+      "to_roles": [
+        "IT Security",
+        "Legal & Privacy"
+      ],
+      "subject": "it was me, I pressed yes",
+      "body": "My phone kept buzzing from five in the morning. I thought the system was broken, so I pressed yes to make it stop.\n\nThen someone rang and said they were from our IT team, and thanked me.\n\nIs it my fault people got hurt?\n\nDan",
+      "notes": "Manual only. Use if IT Security hasn't worked out how the sign-in was approved. Look for kindness as well as facts."
+    },
+    {
+      "id": "M02",
+      "title": "Optional: rest home bus (facilitator reads aloud)",
+      "at_min": null,
+      "to_roles": [
+        "Emergency Management",
+        "Exec"
+      ],
+      "notes": "Read aloud: 'The River Road rest home rings. They moved 38 residents this morning and have just brought them all back. Now they've heard they may have to go again. They want to hear it from someone they know.' Use it after inject I09."
+    },
+    {
+      "id": "M03",
+      "title": "Optional: SOC sends two quarantined files",
+      "at_min": null,
+      "from": "soc",
+      "to_roles": [
+        "IT Security"
+      ],
+      "subject": "SEC-INC-8016 Two files recovered from a council laptop",
+      "body": "Tier 2 analyst note\n\nWe recovered two files from Dan Osei's laptop. Quarantined copies are attached.\n\nPlease look both up at http://viruspartial.rpl and tell us:\n1. Which one matters, and why.\n2. Whether anything in the results matches the sign-in log we sent earlier.\n\nDon't rename or re-save the files before checking them.",
+      "attachments": [
+        "files/alert_test_tool.exe.quarantine",
+        "files/river_gauge_reader.exe.quarantine"
+      ],
+      "notes": "Both files are harmless dummies. alert_test_tool.exe stole the password: its result lists 198.51.100.203, the address in signin_log.csv (inject I04). river_gauge_reader.exe is real software and a false alarm: one engine of 28 flags it. Needs VirusPartial installed."
+    },
+    {
+      "id": "M04",
+      "title": "Optional: media conference (role-play)",
+      "at_min": null,
+      "to_roles": [
+        "Exec",
+        "Comms"
+      ],
+      "notes": "Role-play, about 10 minutes. Give the team 10 minutes to prepare, then play the journalists. Ask one question at a time:\n - Should people in Lower Portwick leave tonight, yes or no?\n - Why should anyone believe you after this morning?\n - Was it a mistake, or were you hacked?\n - The mayor said there's no flood risk. Is the mayor wrong?\n - Is private information about struggling families for sale?\nWatch for: guessing about cause or blame, answers that contradict earlier statements, jargon, and whether the spokesperson says when the next update is."
+    },
+    {
+      "id": "W01",
+      "title": "False evacuation notice on the council's website",
+      "at_min": null,
+      "web": [
+        {
+          "site": "portwick-council.rpl",
+          "action": "deface",
+          "page": "files/fake_evacuation_notice.html"
+        }
+      ],
+      "notes": "Manual. Uses the Portwick District Council site (portwick-council.rpl), which comes with the platform. Send it just after the council tells people to check the website. Restore it from the Websites tab or with the reset."
+    },
+    {
+      "id": "W02",
+      "title": "Public website is down (503)",
+      "at_min": null,
+      "web": [
+        {
+          "site": "portwick-council.rpl",
+          "action": "nginx503"
+        }
+      ],
+      "notes": "Manual. The site stops working under the load. Restore it from the Websites tab or with the reset."
+    }
+  ]
+}

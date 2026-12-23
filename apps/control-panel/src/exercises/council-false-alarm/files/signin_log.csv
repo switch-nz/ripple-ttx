@@ -1,0 +1,7 @@
+time,login,from_address,result
+05:02:11,d.osei,198.51.100.203,Password correct - phone prompt sent
+05:02:11 to 05:18:40,d.osei,198.51.100.203,14 phone prompts sent - no answer
+05:19:22,d.osei,198.51.100.203,Phone prompt APPROVED
+05:21:48,d.osei,198.51.100.203,Alert platform opened
+05:36:05,d.osei,198.51.100.203,Rates and payments portal opened
+05:52:30,d.osei,198.51.100.203,Report downloaded: rates_hardship_applications (2860 people)
