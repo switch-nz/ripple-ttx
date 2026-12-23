@@ -27,6 +27,8 @@ Includes 19 exercise packs, across five sectors and six incident types. `exercis
 - **Logo:** Settings has one for the whole server. The browser turns the picture into a small PNG, kept in `logo.json` beside the state file. It's
   on the sign-in page, the top bar, login slips and, through the presentation system's `setLogo`, every slide. If that app is stopped, the panel
   keeps trying. The exercise's fictional sites and emails never show it.
+- **Writing on websites:** `site_content_command` is run with `save` when the clock starts from zero and `restore` on a reset. The installer sets it to
+  `ripple-wp-rewind`. If the copy fails, the log says so and the reset doesn't offer that step.
 - **Files:** each role's files go in `\\ripple.rpl\injects\<role>`. The reset empties `injects` and `team`.
 - **Websites on and off:** choosing an exercise turns on the sites it needs and turns off the other organisations' sites. The wizard and the
   Websites tab can change that. A site is on when it's linked from nginx's `sites-enabled`. Social sites and sites you add are never turned off.
@@ -46,7 +48,7 @@ the repository, on a test server only, runs a whole exercise, resets it and fini
 
 ## What's left
 1. Decide about shared files: every participant can open every role's folder in `injects`. Separate shares would keep roles apart.
-2. Let the reset empty the platform's own mailboxes too, and undo WordPress posts made during a run.
+2. Let the reset empty the platform's own mailboxes too.
 3. Add exercise packs for ports and airports, whose websites are already in `sites.list`.
 4. Let the wizard set a fixed network address. `ripple-net` can, but a wrong one would cut the facilitator off, so it needs to undo itself.
 5. Support several teams on one server. They share the clock, websites, file shares and facilitator's mailbox today.

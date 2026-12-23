@@ -212,6 +212,14 @@ if "aquaflow-water.rpl" in sites:
     check("an inject can turn a website on", r.get("ok") and ours("locksmiths.rpl", "We open things"), r)
 
 # --- reset
+if "aquaflow-water.rpl" in sites:  # someone edits the water company's site during the exercise
+    wp = lambda *a: sh("runuser", "-u", "www-data", "--", "wp", "--path=/var/www/html/aquaflow-water.rpl", *a)
+    written = lambda: (wp("post", "list", "--post_type=post,page", "--post_status=any", "--fields=ID,post_title,post_status"), wp("option", "get", "blogname"))
+    was = written()
+    wp("post", "create", "--post_title=WRITTEN DURING THE EXERCISE", "--post_status=publish")
+    wp("option", "update", "blogname", "CHANGED")
+    wp("post", "delete", wp("post", "list", "--post_type=page", "--name=contact", "--field=ID"), "--force")
+    check("a site can be edited during the exercise", written() != was and b"WRITTEN DURING" in page("aquaflow-water.rpl", "/news/")[1])
 panel("web/set", {"site": "why", "action": "deface"})
 posts = lambda: sh("mariadb", "-N", "-e", "SELECT COUNT(*), SUM(content = 'PARTICIPANT POST') FROM why_db.posts").split()
 start = posts()
@@ -223,6 +231,9 @@ r = panel("reset", {"steps": steps, "confirm": "RESET"})
 check("reset finishes", r.get("ok") and all(x["ok"] for x in r["report"]), r)
 time.sleep(1.5)
 check("the reset turns that website off again", "We open things" not in str(page("locksmiths.rpl")))
+if "aquaflow-water.rpl" in sites:
+    check("what was written on the website is gone, and its own pages are back", written() == was and page("aquaflow-water.rpl", "/contact/")[0] == 200, (was, written()))
+    check("and the reset has nothing left to undo", not next(s for s in panel("reset/preview")["steps"] if s["id"] == "content")["default"])
 check("the slides are back at the start", slide()[1] == "start", slide()[1])
 check("participant mail is gone", inbox(*ben) == [])
 check("shares are empty", sh("find", "/srv/ripple/shares", "-type", "f") == "")

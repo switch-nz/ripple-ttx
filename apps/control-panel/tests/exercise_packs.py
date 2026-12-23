@@ -133,6 +133,26 @@ try:
     check("the wizard refuses an incident type the sector doesn't have", not ok and "kind of incident" in msg, msg)
     ok, msg = quietly(panel.finish_setup, {"platform_name": "RIPPLE", "sector": "Water", "incident_type": "Ransomware"}, "")
     check("the wizard chooses the exercise that fits both answers", ok and panel.active()["id"] == "ransomware--water", msg)
+
+    # What people write on the websites: copied as the exercise starts, put back by the reset
+    asked, works = [], True
+    panel.run = lambda cmd, **kw: (asked.append(cmd), (works, "said no"))[1] if cmd.startswith("rewind-sites") else (True, "")
+    step = lambda: next(s for s in panel.reset_preview() if s["id"] == "content")
+    check("without a command for it, the reset doesn't offer to undo writing", step()["disabled"] and not step()["default"])
+    panel.cfg["site_content_command"] = "rewind-sites"
+    check("before an exercise starts, there is nothing to undo", step()["disabled"])
+    quietly(panel.save_site_content)
+    check("once it starts, the reset offers to undo what was written", asked == ["rewind-sites save"] and step()["default"], asked)
+    works = False
+    report = quietly(panel.reset, ["content"])
+    check("a problem putting it back is reported, and can be tried again", not report[0]["ok"] and step()["default"], report)
+    works = True
+    report = quietly(panel.reset, ["content"])
+    check("the reset puts it back, once", report[0]["ok"] and asked[-1] == "rewind-sites restore" and step()["disabled"], report)
+    works = False
+    quietly(panel.save_site_content)
+    check("if the copy fails, the facilitator is told and nothing is offered", step()["disabled"] and "won't undo" in str(panel.state["log"]))
+
     built = subprocess.run([sys.executable, str(SRC.parent / "scenarios/build.py"), "--check"], capture_output=True, text=True)
     check("the shared storylines and the packs agree", built.returncode == 0, built.stdout + built.stderr)
 finally:

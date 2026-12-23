@@ -20,6 +20,8 @@ folder from `content/`. The folder is the first part of the address, unless `sit
 - News that comes with a site is always "3 days ago", and timetables follow the server's clock, so nothing goes out of date.
 - **During an exercise,** sign in at `http://<site>.rpl/wp-admin/` with the WordPress login under Settings in the control panel. A post in the
   *Alerts* category appears across the top of every page for three days.
+- **The reset undoes what was written during the exercise.** `ripple-wp-rewind` copies every WordPress site's pages, news, comments, pictures,
+  name and front page when the clock starts, and the reset puts the copy back. What was there before the start stays. Accounts are never touched.
 - Links are relative to the site, so the same content works at another address, such as one for each team.
 - `.ripple-site.json` in the site's folder tells the control panel what the site is and which addresses are on its pages. It isn't served.
   Mail to those addresses reaches the facilitator.
@@ -30,5 +32,4 @@ folder from `content/`. The folder is the first part of the address, unless `sit
 **Test:** `python3 tests/check-websites.py`.
 
 ## What's left
-1. Undo posts made during an exercise when the control panel resets, without touching administrator accounts.
-2. A login for participants that can publish on their own organisation's site only.
+1. A login for participants that can publish on their own organisation's site only.

@@ -103,6 +103,7 @@ DEFAULT_CONFIG = {
     "nginx_sites_available": "/etc/nginx/sites-available",  # scanned to match each vhost to its config file
     "websites_protected": [],             # hosts or globs injects must NEVER touch, e.g. ctf.rpl, *.scoring.rpl
     # Reset
+    "site_content_command": "",           # run with "save" when an exercise starts and "restore" on a reset, to undo what was written on websites
     "reset_extra_paths": [],
     "reset_commands": [],
     # System
@@ -241,6 +242,7 @@ class Panel:
             "dropped_files": [],
             "site_state": {},
             "site_switched": {},   # sites an inject turned on or off, and what they were before
+            "site_content_at": 0,  # when the websites' content was last copied, for the reset to go back to
             "old_decks": [],
             "log": [],
         }
@@ -619,11 +621,24 @@ class Panel:
         ok, msg = self._clock_action(action, seconds)
         if ok and action in ("start", "rewind"):
             self.load_slides(restart=action == "rewind")
+            if action == "start" and self.cfg.get("site_content_command"):
+                threading.Thread(target=self.save_site_content, daemon=True).start()  # takes seconds, so the clock doesn't wait
         elif ok and action == "end":
             shown = self.show_slide("debrief")
             if shown:
                 self.log("info", shown)
         return ok, msg
+
+    def save_site_content(self) -> None:
+        """Copy what's on the websites as the exercise starts, for the reset to go back to."""
+        with self.lock:
+            self.state["site_content_at"] = 0
+        ok, msg = self.run(self.cfg["site_content_command"] + " save")
+        with self.lock:
+            self.state["site_content_at"] = now() if ok else 0
+            if not ok:
+                self.log("error", f"Couldn't copy the websites' content, so a reset won't undo news and pages written from now on: {msg}")
+            self.save_state()
 
     def _clock_action(self, action: str, seconds: float = 0):
         with self.lock:
@@ -1528,6 +1543,8 @@ class Panel:
         extra = self.cfg.get("reset_extra_paths", [])
         rcmds = self.cfg.get("reset_commands", [])
         mode = self.cfg.get("reset_shares_mode", "contents")
+        kept = self.cfg.get("site_content_command") and self.state.get("site_content_at")
+        when = time.strftime("%d %B at %H:%M", time.localtime(kept)).lstrip("0") if kept else ""
         sites = self.web_sites()
         altered = sum(1 for s in sites if self.state["site_state"].get(s["id"], {}).get("status", "normal") != "normal"
                       or s["id"] in self.state["site_switched"])
@@ -1545,6 +1562,11 @@ class Panel:
             {"id": "web", "label": "Restore defaced / offline websites", "default": altered > 0, "disabled": not sites,
              "detail": (f"{altered} of {len(sites)} site(s) currently altered — put them back to normal"
                         if sites else "No websites configured (Settings - Websites)")},
+            {"id": "content", "label": "Undo news and pages written on the websites", "default": bool(kept), "disabled": not kept,
+             "detail": (f"Puts each website's news, pages, comments and pictures back as they were when the exercise started, {when}. "
+                        "Anything written since then is deleted. Accounts are kept." if kept else
+                        "Nothing to undo: no exercise has started since the last reset" if self.cfg.get("site_content_command") else
+                        "Not available on this server")},
             {"id": "paths", "label": "Clear extra state paths", "default": bool(extra), "disabled": not extra,
              "detail": ", ".join(extra) if extra else "None configured (Settings - Reset)"},
             {"id": "commands", "label": "Run reset commands", "default": bool(rcmds), "disabled": not rcmds,
@@ -1639,6 +1661,12 @@ class Panel:
                 if not good:
                     report.append({"step": "Websites", "ok": False, "msg": msg})
             report.append({"step": "Websites", "ok": fails == 0, "msg": f"{done} site(s) restored, {fails} failure(s)"})
+        if "content" in steps and self.cfg.get("site_content_command") and self.state.get("site_content_at"):
+            ok, msg = self.run(self.cfg["site_content_command"] + " restore")
+            if ok:
+                with self.lock:
+                    self.state["site_content_at"] = 0
+            report.append({"step": "News and pages", "ok": ok, "msg": "Back as they were when the exercise started" if ok else msg})
         if "paths" in steps:
             for p in self.cfg.get("reset_extra_paths", []):
                 try:

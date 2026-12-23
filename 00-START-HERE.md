@@ -74,7 +74,6 @@ sector), each with a third-party breach, ransomware and an insider threat, and s
 ## Known gaps
 
 - **OT simulator:** see `apps/ot-simulator/BRIEF.md`.
-- **WordPress reset:** the control panel restores defaced WordPress sites, but doesn't undo posts or comments made during a run.
 - **Platform mailboxes:** the panel's reset empties participants' mailboxes, not the ones in `mail-users.list`.
 - **Never run:** an image build, a first start from an image, and anything on a Raspberry Pi or ARM64.
 

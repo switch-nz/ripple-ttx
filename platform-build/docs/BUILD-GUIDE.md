@@ -309,7 +309,8 @@ linkup and restores the demo content. It leaves the news site alone.
   starts from an identical, known state.
 - **Soft reset**, for between runs on the same day: the control panel's Reset
   tab. It rewinds the exercise, empties participants' mailboxes and the file
-  shares, restores changed websites, and resets the social sites.
+  shares, restores changed websites, removes what was written on the WordPress
+  sites since the exercise started, and resets the social sites.
 
 ---
 

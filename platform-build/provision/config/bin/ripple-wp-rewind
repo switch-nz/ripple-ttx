@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# ripple-wp-rewind save|restore
+# save:    keeps a copy of what is on every WordPress site: pages, news, comments,
+#          pictures, and the site's name and front page. The control panel runs it
+#          when an exercise starts.
+# restore: puts that copy back, so what was written during the exercise is gone. The
+#          reset runs it. A site made since then is left alone.
+# Accounts, passwords and other settings are never touched.
+set -euo pipefail
+what="${1:-}"
+[[ "$what" == save || "$what" == restore ]] || { echo "usage: ripple-wp-rewind save|restore" >&2; exit 1; }
+
+kept=/var/lib/ripple/wordpress-before
+tables=(posts postmeta terms termmeta term_taxonomy term_relationships comments commentmeta)
+options="'sticky_posts','blogname','blogdescription','show_on_front','page_on_front','page_for_posts'"
+mkdir -p "$(dirname "$kept")"
+umask 077
+exec 9> "$kept.lock"
+flock 9   # a reset straight after the start waits for the copy to finish
+
+# The database name and table prefix, from the site's own settings
+settings() {
+  db="$(sed -nE "s/^[[:space:]]*define\([[:space:]]*['\"]DB_NAME['\"],[[:space:]]*['\"]([A-Za-z0-9_]+)['\"].*/\1/p" "$1/wp-config.php" | head -n 1)"
+  prefix="$(sed -nE "s/^[[:space:]]*\\\$table_prefix[[:space:]]*=[[:space:]]*['\"]([A-Za-z0-9_]+)['\"].*/\1/p" "$1/wp-config.php" | head -n 1)"
+  [[ -n "$db" && -n "$prefix" ]]
+}
+
+save_site() {
+  local root="$1" to="$2"
+  mkdir -p "$to/uploads" &&
+  mariadb-dump --single-transaction "$db" "${tables[@]/#/$prefix}" > "$to/content.sql" &&
+  mariadb-dump --single-transaction --no-create-info --replace --where="option_name IN ($options)" "$db" "${prefix}options" >> "$to/content.sql" &&
+  if [[ -d "$root/wp-content/uploads" ]]; then rsync -a "$root/wp-content/uploads/" "$to/uploads/"; fi
+}
+
+restore_site() {
+  local root="$1" from="$2"
+  mariadb "$db" < "$from/content.sql" &&
+  if [[ -d "$root/wp-content/uploads" ]]; then rsync -a --delete "$from/uploads/" "$root/wp-content/uploads/"; fi
+}
+
+done=0; failed=()
+if [[ "$what" == save ]]; then
+  rm -rf "$kept"   # never leave an older copy for a reset to go back to
+  mkdir "$kept"
+  for config in /var/www/html/*/wp-config.php; do
+    [[ -f "$config" ]] || continue
+    root="$(dirname "$config")"; site="$(basename "$root")"
+    if ! settings "$root"; then echo "$site: can't read its settings, left out" >&2; continue; fi
+    if save_site "$root" "$kept/$site.part" && mv "$kept/$site.part" "$kept/$site"; then
+      done=$((done + 1))
+    else
+      failed+=("$site")
+    fi
+  done
+  echo "$done site(s) copied"
+else
+  [[ -d "$kept" ]] || { echo "There is no copy to go back to" >&2; exit 1; }
+  for from in "$kept"/*/; do
+    site="$(basename "$from")"; root="/var/www/html/$site"
+    [[ -f "$from/content.sql" && "$site" != *.part && -f "$root/wp-config.php" ]] || continue
+    if settings "$root" && restore_site "$root" "$from"; then done=$((done + 1)); else failed+=("$site"); fi
+  done
+  echo "$done site(s) put back"
+  if ((${#failed[@]} == 0)); then rm -rf "$kept"; fi
+fi
+if ((${#failed[@]})); then echo "FAILED: ${failed[*]}" >&2; exit 1; fi
