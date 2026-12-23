@@ -193,7 +193,7 @@ State is a single **library** object:
 }
 ```
 
-The presenter sends commands over its socket; the server validates, mutates the library, and broadcasts the result to every connected client (presenter and audience alike). Each client gets the full `state` once when it connects, then only what changed: `nav` (`{ id, currentIndex, buildStep }`) for Next/Prev/jumps, `deck` (one presentation, plus `activeId`) when a deck is added or edited, `remove` when one is deleted, and `active` when a different deck is selected. Clients never mutate state locally — they always wait for the server's echo, which is what keeps navigation, edits, and deck switches perfectly in sync across every screen.
+The presenter sends commands over its socket; the server validates, mutates the library, and broadcasts the result to every connected client (presenter and audience alike). Each client gets the full `state` once when it connects, then only what changed: `nav` (`{ id, currentIndex, buildStep }`, plus the slide or its text for participants) for Next/Prev/jumps, `deck` (one presentation, plus `activeId`) when a deck is added or edited, `remove` when one is deleted, and `active` when a different deck is selected. Clients never mutate state locally — they always wait for the server's echo, which is what keeps navigation, edits, and deck switches perfectly in sync across every screen.
 
 Commands (`{ type:'cmd', op, payload }`):
 
@@ -214,12 +214,14 @@ Commands (`{ type:'cmd', op, payload }`):
 | `deleteSlide` | `{ id, slideId }` | delete one slide; the slide on screen stays on screen |
 | `moveSlide` | `{ id, slideId, dir }` | swap a slide with its neighbour (`dir` -1 or 1) without changing what's on screen |
 | `importPresentation` | `{ presentation }` | sanitize & add an imported deck (doesn't change what the audience sees) |
+| `loadPresentation` | `{ presentation, restart? }` | show a deck under its own `id`, adding it if it isn't here yet; `restart` goes to its first slide |
+| `showSlide` | `{ id, slideId }` | show a slide by its id, if that deck is the one on screen |
 
 Add a `reqId` (number or string) to a command and the server replies to that socket with `{ type:'result', reqId, ok, error?, warnings }`. Warnings report anything the sanitizer dropped, such as an invalid image. REST responses carry the same `ok` / `error` / `warnings` fields.
 
 - `GET /presenter` and `GET /audience` both serve `index.html`; the client reads `location.pathname` to render the right view
 - `ws://host/ws/presenter?key=KEY` — may send commands (`KEY` is the presenter password or generated key); a missing or wrong key is closed with code 4401, and code 4429 after too many wrong attempts
-- `ws://host/ws/audience` — read-only, receives `state` broadcasts containing only the active presentation, with speaker notes removed
+- `ws://host/ws/audience` — read-only, receives `state` broadcasts containing only the slide on screen. Speaker notes, other slides and unrevealed bullets are never sent, so nobody can read ahead
 - `GET /api/state` / `POST /api/state` (`{ op, payload }`) — REST fallback for scripted control. Without the key, `GET` returns the same audience view as `/ws/audience`; a wrong key gets 401, and 429 after too many wrong attempts. Send the key as `Authorization: Bearer KEY` (or `X-Ripple-Key: KEY`); POSTs must be `Content-Type: application/json`. No CORS headers are sent, and WebSocket upgrades or POSTs from another origin are refused.
 
 ```bash

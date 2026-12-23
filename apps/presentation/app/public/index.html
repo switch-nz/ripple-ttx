@@ -320,6 +320,9 @@ function applyServerMessage(msg) {
       if (!pres) return false;
       pres.currentIndex = p.currentIndex;
       pres.buildStep = p.buildStep;
+      // The audience is only ever given the slide on screen
+      if (p.slide) pres.slides[p.currentIndex] = p.slide;
+      else if (p.body !== undefined) pres.slides[p.currentIndex] = { ...pres.slides[p.currentIndex], body: p.body };
       return true;
     }
   }
@@ -499,6 +502,7 @@ function setLinesVisible(layer, slide, indices, visible) {
     const span = layer.querySelector(`.reveal-line[data-line="${i}"]`);
     if (!span) return;
     if (visible) {
+      span.textContent = (slide.body || '').split('\n').filter(Boolean)[i] || '';
       span.style.pointerEvents = 'auto';
       span.style.opacity = '1';
       const style = revealStyle(animType, 0, false);
@@ -532,6 +536,14 @@ function sameSlideContent(a, b) {
   return VISUAL_FIELDS.every(f => a[f] === b[f]);
 }
 
+// For the audience, a bullet's text only arrives when it's revealed. That isn't
+// an edit, so it shouldn't rebuild the slide.
+function onlyBulletsDiffer(a, b, fromLine) {
+  if (!a || !b || !sameSlideContent({ ...a, body: '' }, { ...b, body: '' })) return false;
+  const x = (a.body || '').split('\n').filter(Boolean), y = (b.body || '').split('\n').filter(Boolean);
+  return x.length === y.length && x.every((line, i) => i >= fromLine || line === y[i]);
+}
+
 // The layer showing the current slide. During a transition the outgoing layer
 // is still in the DOM *before* it, so querySelector would return the wrong one.
 function topLayer(viewport) {
@@ -552,7 +564,8 @@ function updateStage(key, viewport, pres) {
   } else if (indexChanged) {
     const direction = pres.currentIndex > track.index ? 'next' : 'prev';
     transitionSlide(viewport, slide, pres.transition || 'fade', direction, newBuildStep);
-  } else if (!sameSlideContent(track.slide, slide)) {
+  } else if (!sameSlideContent(track.slide, slide)
+      && !(track.buildStep !== newBuildStep && onlyBulletsDiffer(track.slide, slide, Math.min(track.buildStep, newBuildStep)))) {
     // Same position but different content — the slide was edited, or deleted and
     // replaced by its neighbour. Rebuild in place, no animation replay. (Checked
     // before the build step: a save usually changes both.)

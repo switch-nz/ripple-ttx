@@ -143,12 +143,22 @@ check("exercise selected", panel("exercise/select", {"id": PACK["id"] if "id" in
 check("persona replies go to the white cell", "soc@ripple.rpl facilitator@ripple.rpl" in open("/etc/postfix/virtual").read())
 
 # --- run every inject
+def slide():
+    """The slide participants are sent, as (deck, slide id, everything sent)."""
+    raw = page("ripple.rpl", "/api/state")[1].decode()
+    deck = json.loads(raw)["state"]["presentations"][0]
+    return deck["id"], deck["slides"][deck["currentIndex"]].get("id"), raw
+
+
+check("choosing an exercise shows its first slide", slide()[:2] == ("ex_water-ot-dosing", "start"), slide()[:2])
 panel("auto", {"enabled": False})
 check("clock starts", panel("clock", {"action": "start"}).get("ok"))
 for inj in PACK["injects"]:
     if "web" not in inj:
         r = panel("inject/fire", {"id": inj["id"]})
         check(f"inject {inj['id']} sent", r.get("ok"), r)
+        check(f"inject {inj['id']} changes the slide", slide()[1] == inj["id"], (slide()[1], r))
+check("participants aren't sent facilitator notes or later slides", "notes" not in slide()[2] and "debrief" not in slide()[2])
 time.sleep(4)
 ben = ("ben@aquaflow-water.rpl", passwords["ben@aquaflow-water.rpl"])
 check("injects arrive by email", len(inbox(*ben)) > 2)
@@ -197,9 +207,11 @@ posts = lambda: sh("mariadb", "-N", "-e", "SELECT COUNT(*), SUM(content = 'PARTI
 start = posts()
 sh("mariadb", "-e", "INSERT INTO why_db.posts(user_id, content, created_at) SELECT id, 'PARTICIPANT POST', 1 FROM why_db.users WHERE is_admin = 0 LIMIT 1")
 panel("clock", {"action": "end"})
+check("ending the exercise shows the debrief", slide()[1] == "debrief", slide()[1])
 steps = [s["id"] for s in panel("reset/preview")["steps"] if s.get("default") and not s.get("disabled")]
 r = panel("reset", {"steps": steps, "confirm": "RESET"})
 check("reset finishes", r.get("ok") and all(x["ok"] for x in r["report"]), r)
+check("the slides are back at the start", slide()[1] == "start", slide()[1])
 check("participant mail is gone", inbox(*ben) == [])
 check("shares are empty", sh("find", "/srv/ripple/shares", "-type", "f") == "")
 check("participants' posts are gone, demo posts are back", posts() == start, (start, posts()))

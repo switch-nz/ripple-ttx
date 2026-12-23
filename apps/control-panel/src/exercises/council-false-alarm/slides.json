@@ -1,0 +1,157 @@
+{
+  "name": "False Alarm",
+  "theme": "forest",
+  "transition": "fade",
+  "slides": [
+    {
+      "id": "start",
+      "title": "False Alarm",
+      "body": "A cyber security exercise\nWe'll start soon",
+      "layout": "title",
+      "animation": "rise",
+      "notes": "On screen while people arrive and sign in. Hand out the login slips."
+    },
+    {
+      "id": "how",
+      "title": "How this works",
+      "body": "Everything you'll see is invented. Nobody is being tested.\nMessages arrive by email. Files arrive in your role's file share.\nReply to people as you would at work. Someone will answer.\nTalk to each other: no single role has the whole story.\nNeed help? Email the facilitator.",
+      "layout": "bullets",
+      "notes": "Explain that anyone can step out at any time. Agree what stops the exercise if something real happens. Point out the facilitator's address on the login slips."
+    },
+    {
+      "id": "scene",
+      "title": "You are Portwick District Council",
+      "body": "About 95,000 people live in your district.\nIt's early morning. Heavy rain is forecast for tonight.\nPeople in Lower Portwick remember the last flood.",
+      "layout": "bullets",
+      "notes": "Read this aloud, then ask people to introduce their role. Start the exercise in the control panel when the room is ready."
+    },
+    {
+      "id": "I01",
+      "title": "“Evacuate Lower Portwick NOW”",
+      "body": "31,400 people just got this text from the council.\nIt says the River Road stopbank has failed.\nDid you send it? Is it true?",
+      "layout": "bullets"
+    },
+    {
+      "id": "I02",
+      "title": "People are leaving their homes",
+      "body": "The phones are full, and callers are getting different answers.\nWhat's the one sentence everyone should say?",
+      "layout": "bullets"
+    },
+    {
+      "id": "I03",
+      "title": "Form your incident team",
+      "body": "Who leads, and who is their deputy?\nWho keeps the log?\nWho speaks for you, and who approves it?\nWhen do you meet next?",
+      "layout": "bullets"
+    },
+    {
+      "id": "I04",
+      "title": "A message for IT Security",
+      "body": "Check your email.\nWhat does this mean for the next alert you send?",
+      "layout": "bullets"
+    },
+    {
+      "id": "I05",
+      "title": "The coast road is blocked",
+      "body": "Police want one contact and one shared message.\nWho is it, and what does it say?",
+      "layout": "bullets"
+    },
+    {
+      "id": "I06",
+      "title": "The media are asking questions",
+      "body": "A reporter will publish in 20 minutes, with or without you.\nWhat can you say now that you know is true?",
+      "layout": "bullets"
+    },
+    {
+      "id": "I07",
+      "title": "A page with your logo says you're lying",
+      "body": "“The council is hiding the truth about the dam.”\nWhere can people check the facts?\nAre your staff safe?",
+      "layout": "bullets"
+    },
+    {
+      "id": "I08",
+      "title": "Situation report due in 10 minutes",
+      "body": "What do we know?\nWhat don't we know yet?\nWhat are we doing about it?\nWhat help or decisions do we need?\nOne report from the whole team.",
+      "layout": "bullets"
+    },
+    {
+      "id": "I09",
+      "title": "This time, the flood risk is real",
+      "body": "Heavy rain is arriving six hours early.\nLower Portwick could flood tonight.\nHow will people know to believe you?",
+      "layout": "bullets"
+    },
+    {
+      "id": "I10",
+      "title": "A message for IT Security, Legal & Privacy and Exec",
+      "body": "Check your email.\nWhat has to happen first?",
+      "layout": "bullets"
+    },
+    {
+      "id": "I11",
+      "title": "On air in 10 minutes",
+      "body": "Half the district is listening.\nShould people in Lower Portwick leave or stay?",
+      "layout": "bullets"
+    },
+    {
+      "id": "I12",
+      "title": "The privacy regulator has questions",
+      "body": "What can you answer now?\nWhat has to wait, and why?",
+      "layout": "bullets"
+    },
+    {
+      "id": "I13",
+      "title": "Public meeting tonight",
+      "body": "One page for the mayor, agreed by the whole team.\nWhat should people do, and how can they tell a real alert from a fake one?",
+      "layout": "bullets"
+    },
+    {
+      "id": "M01",
+      "title": "A message for IT Security and Legal & Privacy",
+      "body": "Check your email.\nWho will talk to them, and how?",
+      "layout": "center"
+    },
+    {
+      "id": "M02",
+      "title": "The River Road rest home is on the phone",
+      "body": "Listen to the facilitator.\nWho will talk to them?",
+      "layout": "center"
+    },
+    {
+      "id": "M03",
+      "title": "A message for IT Security",
+      "body": "Check your email.\nShare what you find with the team.",
+      "layout": "center"
+    },
+    {
+      "id": "M04",
+      "title": "Media conference",
+      "body": "You have 10 minutes to prepare.\nWho is speaking, and what is the most important thing to say?",
+      "layout": "center"
+    },
+    {
+      "id": "W01",
+      "title": "Something has changed on your public website",
+      "body": "Take a look: http://portwick-council.rpl\nWho needs to know, and who can fix it?",
+      "layout": "center"
+    },
+    {
+      "id": "W02",
+      "title": "Your public website is down",
+      "body": "http://portwick-council.rpl\nHow else can you reach people?",
+      "layout": "center"
+    },
+    {
+      "id": "debrief",
+      "title": "The exercise has ended",
+      "body": "What went well?\nWhat surprised you?\nWhen did you have different facts from each other?\nWould the public have trusted what you said?",
+      "layout": "bullets",
+      "notes": "Give everyone a moment first. Then go round the room, starting with the quietest role. Use the incident log and the one-page brief."
+    },
+    {
+      "id": "actions",
+      "title": "Take three things back to work",
+      "body": "What will you change?\nWho will do it?\nBy when?",
+      "layout": "bullets",
+      "notes": "Write these down before people leave."
+    }
+  ]
+}

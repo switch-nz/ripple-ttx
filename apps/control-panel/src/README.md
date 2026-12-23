@@ -152,6 +152,11 @@ exercises/
 * Every pack should practise crisis communication, coordination inside the team and media pressure. `tests/exercise_packs.py` checks for a
   shared incident log, a situation report, a holding statement form and two reporters (`media`, and `tv` or `radio`).
 * `sector` decides who sees the pack. The first-start wizard offers every sector that has one. Leave it empty for a pack that suits everyone.
+* `slides.json`, next to `exercise.json`, is optional: `{ "name", "theme", "slides": [{ "id", "title", "body", "layout" }] }`. A slide whose `id`
+  is an inject's id is shown when that inject is sent, `debrief` is shown when the exercise ends, and the first slide is shown when the
+  exercise is chosen or reset. The facilitator notes of the inject become the speaker notes. Everyone in the room sees the slides, so don't
+  put in them what only some roles should know. A deck that's already in the presentation system is kept, with any edits: to load a
+  changed `slides.json`, delete the deck there and choose the exercise again.
 * `at_min: null` makes an inject manual-only.
 * `to_roles: ["all"]` sends to everyone. File drops for `all` go to every role in `roles`.
 * An inject with a subject/body is an email; with `drop` it also drops files; with a `web` action it changes a website (see above); with none of these it is a facilitator-delivered prompt (*Mark delivered*). An inject can combine channels — e.g. email the SOC *and* deface the public site at the same moment.

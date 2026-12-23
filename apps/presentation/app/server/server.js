@@ -471,6 +471,7 @@ function findPres(id) {
 //   { kind: 'remove', id }  a deck was deleted
 //   { kind: 'active' }      only the active deck changed
 const nav    = id => ({ kind: 'nav', id });
+const bullet = id => ({ kind: 'nav', id, bullet: true }); // same slide, one bullet more or less
 const deck   = id => ({ kind: 'deck', id });
 
 const OPS = {
@@ -494,7 +495,7 @@ const OPS = {
     const step  = p.buildStep || 0;
     if (step < total) {
       p.buildStep = step + 1;
-      return nav(p.id);
+      return bullet(p.id);
     }
     if (p.currentIndex >= p.slides.length - 1) return false; // already at the very end
     p.currentIndex += 1;
@@ -510,7 +511,7 @@ const OPS = {
     const step = p.buildStep || 0;
     if (step > 0) {
       p.buildStep = step - 1;
-      return nav(p.id);
+      return bullet(p.id);
     }
     if (p.currentIndex <= 0) return false; // already at the very start
     p.currentIndex -= 1;
@@ -698,6 +699,41 @@ const OPS = {
     library.presentations.push(p);
     return deck(p.id);
   },
+
+  // For the control panel: put an exercise's deck on screen under an id of its
+  // own choosing. A deck already here under that id is kept, with any edits.
+  // `restart` goes back to the first slide.
+  loadPresentation(payload, warnings) {
+    const id = payload.presentation?.id;
+    if (typeof id !== 'string' || !ID_RE.test(id)) return false;
+    let p = findPres(id);
+    const added = !p;
+    if (added) {
+      p = sanitizePresentation(payload.presentation, { restore: true, warnings });
+      if (!p) return false;
+      library.presentations.push(p);
+      // Slides without colours of their own take the theme's
+      if (!payload.presentation.slides.some(s => s?.bg)) OPS.setTheme({ id, theme: p.theme });
+    }
+    if (added || payload.restart) {
+      p.currentIndex = 0;
+      p.buildStep = countBuildSteps(p.slides[0]);
+    }
+    library.activeId = id;
+    return deck(id);
+  },
+
+  // Show a slide by its id, so it's found after slides are added or reordered.
+  // Only within the deck on screen: never takes the screen from another one.
+  showSlide(payload) {
+    const p = findPres(payload.id);
+    if (!p || p.id !== library.activeId) return false;
+    const idx = p.slides.findIndex(s => s.id === payload.slideId);
+    if (idx === -1) return false;
+    p.currentIndex = idx;
+    p.buildStep = countBuildSteps(p.slides[idx]);
+    return nav(p.id);
+  },
 };
 
 // Returns { ok, error?, warnings } so the sender can be told what happened.
@@ -727,10 +763,23 @@ function broadcast(pool, msg) {
   for (const c of pool) { try { c.send(text); } catch (_) {} }
 }
 
-// What audience sockets (and keyless API reads) may see: only the deck being
-// shown, without speaker notes. Same shape as the library so clients share code.
+// Bullets that haven't been revealed go out as blank lines, which keeps the
+// layout steady without giving the text away.
+function shownBody(slide, buildStep) {
+  return String(slide.body || '').split('\n').filter(Boolean)
+    .map((line, i) => i < buildStep ? line : '\u00a0').join('\n');
+}
+
+function shownSlide(p) {
+  const { notes, ...slide } = p.slides[p.currentIndex];
+  return { ...slide, body: shownBody(slide, p.buildStep || 0) };
+}
+
+// What audience sockets (and keyless API reads) may see: only the slide being
+// shown, without speaker notes. The others are empty, so nobody can read ahead
+// in their browser. Same shape as the library so clients share code.
 function audienceDeck(p) {
-  return { ...p, slides: p.slides.map(({ notes, ...rest }) => rest) };
+  return { ...p, slides: p.slides.map((_, i) => i === p.currentIndex ? shownSlide(p) : {}) };
 }
 
 function audienceView() {
@@ -743,8 +792,9 @@ function audienceView() {
 }
 
 // Send each client only what changed. Full `state` goes out on connect; after
-// that a Next press is a ~100-byte `nav` message instead of the whole library
-// (images included) to every screen.
+// that a Next press is a small `nav` message instead of the whole library
+// (images included) to every screen. The audience's carries the slide it moves
+// to, or just the text when only a bullet changed.
 function broadcastChange(change, prevActiveId) {
   const activeId = library.activeId;
 
@@ -752,7 +802,10 @@ function broadcastChange(change, prevActiveId) {
     const p = findPres(change.id);
     const msg = { type: 'nav', payload: { id: p.id, currentIndex: p.currentIndex, buildStep: p.buildStep } };
     broadcast(presenters, msg);
-    if (p.id === activeId) broadcast(audience, msg);
+    if (p.id === activeId) {
+      const slide = shownSlide(p);
+      broadcast(audience, { type: 'nav', payload: { ...msg.payload, ...(change.bullet ? { body: slide.body } : { slide }) } });
+    }
     return;
   }
 
