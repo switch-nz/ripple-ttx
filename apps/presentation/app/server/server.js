@@ -786,11 +786,13 @@ function broadcast(pool, msg) {
   for (const c of pool) { try { c.send(text); } catch (_) {} }
 }
 
-// Bullets that haven't been revealed go out as blank lines, which keeps the
-// layout steady without giving the text away.
+// Bullets that haven't been revealed go out as filler of about the same length,
+// rounded up. Screens can then size the text for the whole slide from the start,
+// without being given any of it.
+const filler = line => Array(Math.ceil(line.length / 20)).fill('nnnn nnnn nnnn nnnn').join(' ');
 function shownBody(slide, buildStep) {
   return String(slide.body || '').split('\n').filter(Boolean)
-    .map((line, i) => i < buildStep ? line : '\u00a0').join('\n');
+    .map((line, i) => i < buildStep ? line : filler(line)).join('\n');
 }
 
 function shownSlide(p) {

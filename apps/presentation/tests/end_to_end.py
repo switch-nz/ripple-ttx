@@ -70,6 +70,24 @@ with sync_playwright() as pw:
     t('browser has no hidden text','LATER-ONE' not in U.evaluate("JSON.stringify(state)+document.body.innerHTML")); api('advance'); U.wait_for_timeout(200); t('bullet appears live, slide not rebuilt',U.evaluate(lines)=='LATER-ONE' and U.evaluate("layer===[...document.querySelectorAll('.slide-layer')].pop()"))
     api('advance'); U.wait_for_timeout(200); t('second bullet',U.evaluate(lines)=='LATER-ONE,LATER-TWO'); api('retreat'); U.wait_for_timeout(200); t('back one bullet',U.evaluate(lines)=='LATER-ONE')
     api('showSlide',{'id':'ex_test','slideId':'I02'}); U.wait_for_timeout(700); t('slide changes live','LAST-TITLE' in U.inner_text('#aud-frame')); api('selectPresentation',{'id':'p_welcome'}); P.wait_for_timeout(300)
+    # one normal slide and one with far too much text, on every kind of screen
+    fit='''()=>{const t=[...document.querySelectorAll('.slide-text')].pop(),f=document.getElementById('aud-frame').getBoundingClientRect(),z=e=>parseFloat(getComputedStyle(e).fontSize);
+      return {text:z(t.lastElementChild),cut:t.scrollHeight>t.clientHeight+1&&t.style.overflowY!=='auto',scrolls:t.style.overflowY==='auto',width:f.width,inside:f.left>=0&&f.right<=innerWidth&&f.bottom<=innerHeight}}'''
+    line='Someone has to decide what to tell customers, and when. '
+    short={'title':'Short','body':'One line\nTwo lines'}; long={'title':'A long slide','layout':'center','body':'\n'.join([line*2]*9)}
+    api('loadPresentation',{'presentation':{'id':'fit','name':'Fit','slides':[short,long]}}); got={}
+    for name,w,h in (('projector',1920,1080),('laptop',1366,650),('phone',375,667),('sideways phone',740,340)):
+        U.set_viewport_size({'width':w,'height':h})
+        for i in (0,1): api('nav',{'currentIndex':i}); U.wait_for_timeout(700); got[name,i]=U.evaluate(fit)
+        t('%s: slides fit, nothing cut off %s'%(name,(got[name,0],got[name,1])),all(got[name,i]['inside'] and not got[name,i]['cut'] for i in (0,1)))
+    t('text grows with the screen',got['projector',0]['text']>38 and got['projector',0]['width']>1650 and got['laptop',0]['text']>20)
+    t('too much text shrinks on a projector',20<got['projector',1]['text']<got['projector',0]['text'] and not got['projector',1]['scrolls'])
+    t('and scrolls on a phone, at a readable size',got['phone',1]['scrolls'] and got['phone',1]['text']>=14)
+    api('nav',{'currentIndex':0}); api('advance'); U.wait_for_timeout(700); before=U.evaluate(fit)['text']
+    for _ in range(9): api('advance'); U.wait_for_timeout(60)
+    U.wait_for_timeout(700); t('text keeps its size as bullets appear',U.evaluate(fit)['text']==before); t('a phone scrolls to the newest bullet',U.evaluate("[...document.querySelectorAll('.slide-text')].pop().scrollTop")>0)
+    U.set_viewport_size({'width':1920,'height':1080}); U.click('#btn-full'); U.wait_for_timeout(500); t('full screen hides the bars',not U.is_visible('.topbar') and U.evaluate(fit)['width']>=1919); U.evaluate('document.exitFullscreen()')
+    U.set_viewport_size({'width':1000,'height':620}); api('deletePresentation',{'id':'fit'}); api('selectPresentation',{'id':'p_welcome'}); U.wait_for_timeout(500)
     P.click('.theme-dot[data-theme=ocean]'); P.wait_for_timeout(700); t('dot active',P.locator('.theme-dot.active').get_attribute('data-theme')=='ocean')
     P.locator('.slide-thumb').first.click(); P.wait_for_timeout(700)
     P.wait_for_function("document.getElementById('save-status').textContent.includes('Saved')",timeout=4000); t('saved shown',True); P.screenshot(path='/tmp/ripple-editor.png')

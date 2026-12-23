@@ -116,8 +116,10 @@ try:
             return r.bottom < f.bottom && r.right < f.right && f.bottom - r.top <= f.width * .07 + 1 }""")
         check("it stays inside the slide's margin, on every deck", apart)
         room.set_viewport_size({"width": 375, "height": 740})
+        room.wait_for_selector("#aud-logo img")
         check("on a phone it's under the slide, clear of the text", room.is_visible("#aud-logo img") and not room.is_visible(".slide-logo"))
         room.set_viewport_size({"width": 1000, "height": 680})
+        room.wait_for_selector(".slide-logo")
         page.screenshot(path=SHOTS / "logo-settings.png")
 
         upload("light")
