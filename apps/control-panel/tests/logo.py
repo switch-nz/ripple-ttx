@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 HERE = pathlib.Path(__file__).resolve()
 SRC, SERVER = HERE.parent.parent / "src", HERE.parents[2] / "presentation/app/server/server.js"
 TMP, SHOTS = pathlib.Path(tempfile.mkdtemp()), pathlib.Path(tempfile.gettempdir())
-PANEL, SLIDES, KEY, PASSWORD = 8194, 8195, "a-test-password", "facilitator-1"
+PANEL, SLIDES, KEY, PASSWORD = 8196, 8195, "a-test-password", "facilitator-1"
 failed = 0
 direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 

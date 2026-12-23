@@ -1,6 +1,6 @@
 # RIPPLE Control Panel v2
 
-Facilitator console for the RIPPLE offline TTX platform. One Python file, one HTML file, no dependencies, no internet. Runs on Raspberry Pi (ARM) and x86 with Python 3.8+.
+Facilitator console for the RIPPLE offline TTX platform. Python and one web page, no dependencies, no internet. Runs on Raspberry Pi (ARM) and x86 with Python 3.8+.
 
 ## What it does
 
@@ -8,7 +8,7 @@ Facilitator console for the RIPPLE offline TTX platform. One Python file, one HT
 |---|---|
 | **Run** | Big exercise clock (start / pause / resume / end, ±1/5 min nudges), next-inject countdown, full inject timeline with *Send now*, *Hold*, *Skip*, *Re-send*, preview with facilitator notes, and ad-hoc emails from any persona. Auto-send can be switched off so every inject waits for you. |
 | **Participants** | Add people one at a time or paste a list; usernames and passwords fill themselves in. *Save & apply* rewrites the Dovecot passwd-file and Postfix vmailbox map, then runs postmap/reload. Prints credential slips. |
-| **Exercises** | Lists every exercise pack, flags missing files or bad JSON, selects the exercise to run, shows the facilitator briefing. |
+| **Exercises** | Lists every exercise pack, flags missing files or bad JSON, selects the exercise to run, shows the facilitator briefing. Create and edit your own here: see "Making your own exercise". |
 | **Websites** | Simulate a defacement or an outage on the platform's hosted sites by swapping in an `index.html`, with one-click restore. See below. |
 | **Reset** | Soft reset with a checklist: rewind run, empty mailboxes (`doveadm expunge`), clear shares, restore websites, empty extra state paths, run restart commands. Type `RESET` to confirm. |
 | **Settings** | Every path and command, service status, facilitator password. |
@@ -118,7 +118,29 @@ The panel is a standalone Python server on its own port, so no nginx action can 
 
 `action` is `deface`, `outage`, `nginx503` or `restore`. `page` (deface/outage only) is a file inside the pack, as with `drop`; omit it to use the built-in default. `site` is the site's id — the slug of its label (`public-web` → `public-web`, `Staff Portal` → `staff_portal`), shown on the Websites tab. The sample "Murky Waters" pack includes W01 (defacement) and W02 (nginx 503) as manual injects; they use the platform's `aquaflow-water.rpl` site.
 
-## Writing an exercise pack
+## Making your own exercise
+
+On the **Exercises** tab:
+
+1. Choose **Create an exercise** and start from the framework (two hours of coordination, public messages and media pressure, with
+   `[Fill in: …]` where your story goes) or empty. To start from an exercise you have, choose **Copy and edit** on its card.
+2. Work through the steps: **About**, **People** (roles, and the characters you play), **Files**, **Timeline** (what happens, and when),
+   **Slides** and **Check**. Save as often as you like. It stays a draft, and can't be selected yet.
+3. Choose **Finish and make available**. If something is missing, Check lists it with a button that takes you there.
+
+**Files** can be anything: logs, letters, pictures, web pages. Use them as email attachments, in a role's shared folder, as a website's
+replacement front page (one `.html` file) or, for pictures up to 3 MB, on a slide. One exercise holds 55 MB, and one email 35 MB.
+
+**Sharing:** **Save to a file** makes a `.ripple.zip` with everything in it. **Add from a file** adds one to this server. The file holds the
+whole story and the facilitator's notes, so don't give it to participants. Only add exercises from people you trust: they can show pages on
+your exercise websites.
+
+Exercises that came with RIPPLE can't be changed, only copied. A running exercise can't be changed until it ends. The builder writes plain-text
+emails: copying a hand-written pack turns `body_html` into plain text.
+
+## Writing an exercise pack by hand
+
+The builder makes these for you.
 
 ```
 exercises/
@@ -129,7 +151,7 @@ exercises/
 
 ```json
 {
-  "title": "...", "sector": "Ports", "duration_min": 90, "summary": "...",
+  "title": "...", "sector": "Ports", "incident_type": "Ransomware", "duration_min": 90, "summary": "...",
   "briefing": "Facilitator-only notes shown on the Exercises tab",
   "roles": ["Exec", "IT Security", "OT Engineering", "Comms"],
   "personas": { "soc": { "name": "Managed SOC", "email": "soc@{domain}" } },
@@ -156,7 +178,10 @@ exercises/
   is an inject's id is shown when that inject is sent, `debrief` is shown when the exercise ends, and the first slide is shown when the
   exercise is chosen or reset. The facilitator notes of the inject become the speaker notes. Everyone in the room sees the slides, so don't
   put in them what only some roles should know. A deck that's already in the presentation system is kept, with any edits: to load a
-  changed `slides.json`, delete the deck there and choose the exercise again.
+  changed `slides.json`, delete the deck there and choose the exercise again. The builder does that for you when you change slides in it.
+* `incident_type` is shown with the exercise. `sites` lists the websites it needs, as host names. A character with `"reporter": true` counts as
+  media when the builder checks the exercise. A slide's `image_file` is a picture in the pack.
+* `made_here` and `draft` are the builder's own marks. Leave them out of packs that ship with RIPPLE.
 * `at_min: null` makes an inject manual-only.
 * `to_roles: ["all"]` sends to everyone. File drops for `all` go to every role in `roles`.
 * An inject with a subject/body is an email; with `drop` it also drops files; with a `web` action it changes a website (see above); with none of these it is a facilitator-delivered prompt (*Mark delivered*). An inject can combine channels — e.g. email the SOC *and* deface the public site at the same moment.
