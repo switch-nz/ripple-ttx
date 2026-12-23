@@ -201,4 +201,4 @@ under a new name without `--`.
 
 ## Files the panel creates
 
-`config.json` (settings, wizard answers and password hash, mode 600), `state.json` (participants, run state, website state, log), `web_pages/` (scenario pages), and in dry-run `outbox/` and `sandbox/` (where all system paths — mail files, shares, website roots — are redirected so nothing real is touched). Participant passwords are stored in `state.json` so slips can be reprinted — treat the box accordingly.
+`config.json` (settings, wizard answers and password hash, mode 600), `logo.json` (the facilitator's logo), `state.json` (participants, run state, website state, log), `web_pages/` (scenario pages), and in dry-run `outbox/` and `sandbox/` (where all system paths — mail files, shares, website roots — are redirected so nothing real is touched). Participant passwords are stored in `state.json` so slips can be reprinted — treat the box accordingly.
