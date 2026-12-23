@@ -59,7 +59,7 @@ start to finish and reset it, and GitHub builds all of that without help.
 4. **One full exercise with people:** run the water exercise from the control panel, then reset. `tests/check-installed-server.py` does this
    without people and passes.
 5. **Real hardware:** repeat on a PC and a Raspberry Pi, with 30-40 devices connected.
-6. **Setup wizard:** ask for the sector and basic settings on first start.
+6. **Setup wizard:** built into the control panel. Try it from a real image, on a screen and a phone.
 7. **Public release:** work through "Before a public release" below.
 
 **Later:** the OT simulator, exercise packs for other sectors, and themes and content for the WordPress sites.
@@ -67,8 +67,8 @@ start to finish and reset it, and GitHub builds all of that without help.
 ## Where this is heading
 
 People can build their own server and add the components they want, and each release also ships a
-ready-to-run ISO or VM image. On first start, a setup wizard asks a few questions, such as the organisation's sector, and tailors
-the exercise content to match. The installer can already build ISO, Raspberry Pi and VirtualBox images. The wizard doesn't exist yet.
+ready-to-run ISO or VM image. On first start, a setup wizard asks a few questions, such as the organisation's sector, and shows
+the exercises that match. It offers only sectors that have an exercise, so far water. The installer can build ISO, Raspberry Pi and VirtualBox images.
 
 ## Known gaps
 
@@ -81,8 +81,8 @@ the exercise content to match. The installer can already build ISO, Raspberry Pi
 
 This repository is public, so these matter before you publish a release for others to use.
 
-- Decide about the participants' file share password in `platform-build/images/defaults.env`. It's the same on every server. All the other
-  passwords are generated.
+- The participants' file share password in `platform-build/images/defaults.env` is the same on every server until someone finishes the
+  setup wizard. All the other passwords are generated.
 - Don't publish the VirtualBox image as it is. It is set up before it's shared, so every copy would have the same generated passwords.
   The ISO and Raspberry Pi images are fine, because they set themselves up on first start.
 - Choose a licence. The webmail plugin is GPLv3+ and the CTFd theme is Apache 2.0, so check they fit it.

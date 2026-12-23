@@ -3,7 +3,8 @@
 
 Writes /var/lib/ripple/control-panel/config.json to suit this server, copies in
 the exercise packs, and sets a random facilitator password, recorded in
-/root/ripple/credentials.txt. Settings and passwords that exist already are kept.
+/root/ripple/credentials.txt. On an image it's also shown on the server's screen
+until the first-start wizard is finished. Settings and passwords that exist already are kept.
 Run again after adding a component, it adds that component's sites and services.
 """
 import json, os, pathlib, secrets, shutil, subprocess, sys
@@ -18,7 +19,8 @@ os.umask(0o022)
 DATA.mkdir(parents=True, exist_ok=True)
 DATA.chmod(0o700)
 cfg_file = DATA / "config.json"
-cfg = json.loads(cfg_file.read_text(encoding="utf-8")) if cfg_file.exists() else {}
+new = not cfg_file.exists()
+cfg = {} if new else json.loads(cfg_file.read_text(encoding="utf-8"))
 
 social = [(n, f"{n}.{tld}") for n in ("why", "fakebook", "linkup", "things") if pathlib.Path(f"/var/www/{n}/index.html").exists()]
 services = ["nginx", "postfix", "dovecot", "bind9", "smbd", "ripple-slidesynq", "ripple-ctfd"]
@@ -28,6 +30,9 @@ if "bind9" not in known and "named" in known:
     services[services.index("bind9")] = "named"
 
 defaults = {
+    "setup_done": not new,  # the first-start wizard opens on a new server only
+    "setup_command": "/usr/local/sbin/ripple-setup-apply",
+    "logins_file": "/root/ripple/credentials.txt",
     "webmail_url": f"http://mail.{tld}",
     "mail_domain": mail,
     "accounts_list_file": "/etc/ripple/participants.list",
@@ -79,4 +84,15 @@ if not cfg.get("admin_password_hash"):
     with open(creds, "a", encoding="utf-8") as f:
         f.write(f"Control panel: http://{domain}/control/   password {pw}\n")
     creds.chmod(0o600)
+    # From an image, nobody has a terminal open to read that file, so the server's
+    # screen shows how to start. ripple-setup-apply takes it away. agetty fills in the address.
+    if os.environ.get("RIPPLE_OFFLINE") == "1":
+        issue = pathlib.Path("/etc/issue.d/ripple-setup.issue")
+        issue.parent.mkdir(exist_ok=True)
+        issue.write_text("\n  To set up RIPPLE, open this on a computer on the same network:\n"
+                         f"      http://\\4/control/     password:  {pw}\n\n", encoding="utf-8")
+        card = pathlib.Path("/boot/firmware/ripple-password.txt")
+        if card.exists():
+            with open(card, "a", encoding="utf-8", newline="") as f:
+                f.write(f"To set up RIPPLE, open http://<the server's address>/control/   password: {pw}\r\n")
 print("Control panel is set up")

@@ -15,12 +15,18 @@ Includes one exercise pack, `water-ot-dosing`.
 - **Mail accounts:** it writes `/etc/ripple/participants.list` and runs `ripple-mail-sync`, which joins that with the platform's own list.
 - **Files:** each role's files go in `\\ripple.rpl\injects\<role>`. The reset empties `injects` and `team`.
 - **Protected:** injects can't take down ctf.rpl, mail.rpl or the panel's own address.
+- **First-start wizard:** a new server's config has `setup_done: false`, so the first sign-in asks for a password, sector, name, time zone and
+  file share password. The answers go in `config.json`; server settings go as JSON to `setup_command` (`ripple-setup-apply`).
+  Settings has a button to run it again.
+- **Sectors** come from each pack's `sector`. Adding a pack for a new sector is all it takes for the wizard to offer it.
+- **Logins:** facilitators can see `credentials.txt` (`logins_file`) after signing in, without the server's own account or database passwords.
 - **Links must be relative** (`api/...`, not `/api/...`), or they break under `/control/`.
 
-**Test:** `tests/check-installed-server.py`, on a test server only. It runs a whole exercise and resets it.
+**Test:** `python3 tests/setup_wizard.py` tries the wizard in a browser and changes nothing. `tests/check-installed-server.py` at the top of
+the repository, on a test server only, runs a whole exercise, resets it and finishes the wizard.
 
 ## What's left
 1. Decide about shared files: every participant can open every role's folder in `injects`. Separate shares would keep roles apart.
 2. Let the reset empty the platform's own mailboxes too, and undo WordPress posts made during a run.
 3. Add exercise packs for electricity, ports and airports. Later: the working platform comes first.
-4. Let the first-start wizard choose which exercise packs are shown, by sector.
+4. Let the wizard set a fixed network address. `ripple-net` can, but a wrong one would cut the facilitator off, so it needs to undo itself.

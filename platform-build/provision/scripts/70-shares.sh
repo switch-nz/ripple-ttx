@@ -26,6 +26,8 @@ done
 
 pu="${PARTICIPANT_SMB_USER:-participant}"
 id "$pu" >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin "$pu"
+# One chosen in the first-start wizard is kept
+if [[ -s /etc/ripple/share-password ]]; then PARTICIPANT_SMB_PASSWORD="$(cat /etc/ripple/share-password)"; fi
 printf '%s\n%s\n' "$PARTICIPANT_SMB_PASSWORD" "$PARTICIPANT_SMB_PASSWORD" | smbpasswd -s -a "$pu" >/dev/null
 smbpasswd -e "$pu" >/dev/null
 
