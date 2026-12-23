@@ -34,6 +34,8 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.error
+import urllib.request
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -77,6 +79,9 @@ DEFAULT_CONFIG = {
     "share_path_template": "{shares_root}/{role}",
     "share_owner": "",
     "reset_shares_mode": "contents",
+    # Slides (the presentation system)
+    "slides_url": "",                     # e.g. http://127.0.0.1:8080; blank = the panel leaves slides alone
+    "slides_key_file": "/etc/ripple/slidesynq.env",  # holds the presenter password
     # Websites (incident simulation: swap the WordPress root index.html)
     "websites": [],                       # one per line:  Label | http://host | /var/www/site | /etc/nginx/sites-available/site
     "web_pages_dir": "web_pages",         # reusable scenario pages the facilitator can pick
@@ -218,6 +223,7 @@ class Panel:
             "active_exercise": None,
             "clock": {"status": "ready", "started_at": 0, "elapsed_before": 0},
             "auto_fire": True,
+            "auto_slides": True,
             "injects": {},
             "adhoc": [],
             "dropped_files": [],
@@ -321,6 +327,7 @@ class Panel:
             "roles": [str(r) for r in raw.get("roles", [])],
             "personas": raw.get("personas", {}) or {},
             "injects": [],
+            "slides": None,
             "errors": errors,
             "warnings": warnings,
         }
@@ -343,8 +350,33 @@ class Panel:
                 if w["page"] and not self.ex_file(ex, w["page"]):
                     warnings.append(f"{inj['id']}: web page not found '{w['page']}'")
             ex["injects"].append(inj)
+        self._parse_slides(ex, d / "slides.json")
         ex["injects"].sort(key=lambda x: (x["at_min"] is None, x["at_min"] or 0))
         return ex
+
+    @staticmethod
+    def _parse_slides(ex: dict, f: Path) -> None:
+        """The pack's optional deck. A slide with an inject's id is shown when that inject is sent."""
+        if not f.exists():
+            return
+        try:
+            deck = json.loads(f.read_text(encoding="utf-8"))
+            slides = [dict(s) for s in deck["slides"]]
+            ids = [s["id"] for s in slides]
+        except Exception as e:
+            ex["warnings"].append(f"slides.json could not be used: {type(e).__name__}: {e}")
+            return
+        if not slides:
+            return
+        for i in sorted({i for i in ids if ids.count(i) > 1}):
+            ex["warnings"].append(f"slides.json: more than one slide has the id {i}")
+        injects = {i["id"]: i for i in ex["injects"]}
+        for s in slides:  # presenters see the facilitator's notes; participants are never sent them
+            inj = injects.get(s["id"])
+            if inj and not s.get("notes"):
+                s["notes"] = f"{inj['id']}: {inj['title']}\n\n{inj['notes']}".strip()
+        ex["slides"] = {"id": "ex_" + re.sub(r"[^A-Za-z0-9_-]", "-", ex["id"])[:60], "name": deck.get("name") or ex["title"],
+                        "theme": deck.get("theme", "midnight"), "transition": deck.get("transition", "fade"), "slides": slides}
 
     @staticmethod
     def _norm_inject(r: dict, i: int) -> dict:
@@ -426,7 +458,59 @@ class Panel:
             self.save_state()
         if self.cfg.get("postfix_virtual_file") and self.cfg.get("white_cell_address"):
             self.sync_accounts()  # persona aliases depend on the exercise
+        self.load_slides(restart=True)
         return True, "Exercise selected"
+
+    # ---- slides (the presentation system). A problem here is logged, and never stops an inject.
+    def _slides_send(self, op: str, payload: dict):
+        if self.dry:
+            return True, f"[dry-run] {op}"
+        try:
+            text = Path(self.cfg["slides_key_file"]).read_text(encoding="utf-8")
+            named = re.search(r"^(?:RIPPLE_KEY|SLIDESYNQ_KEY)=(.+)$", text, re.M)
+            key = (named.group(1) if named else text).strip()
+            req = urllib.request.Request(self.cfg["slides_url"].rstrip("/") + "/api/state",
+                                         data=json.dumps({"op": op, "payload": payload}).encode(),
+                                         headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
+            with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=4):
+                return True, "ok"
+        except urllib.error.HTTPError as e:
+            return False, {400: "another presentation is on screen, or that slide was removed",
+                           401: "the presenter password was refused"}.get(e.code, f"the presentation system answered {e.code}")
+        except Exception as e:
+            return False, f"the presentation system can't be reached ({type(e).__name__})"
+
+    def slides_ready(self) -> bool:
+        ex = self.active()
+        return bool(self.cfg.get("slides_url") and ex and ex["slides"])
+
+    def slides_follow(self) -> bool:
+        return self.slides_ready() and bool(self.state.get("auto_slides", True))
+
+    def load_slides(self, restart: bool = False) -> None:
+        """Put the exercise's deck on screen. A deck the presenter has edited is kept."""
+        if not self.slides_follow():
+            return
+        ok, msg = self._slides_send("loadPresentation", {"presentation": self.active()["slides"], "restart": restart})
+        self.log("ok" if ok else "error", "Slides: the exercise's slides are on screen" if ok else f"Slides not loaded: {msg}")
+        self.save_state()
+
+    def show_slide(self, slide_id: str) -> str:
+        """Show one slide, if the deck has it. Returns what happened, or nothing if there was nothing to do."""
+        if not self.slides_follow():
+            return ""
+        deck = self.active()["slides"]
+        if slide_id not in [s["id"] for s in deck["slides"]]:
+            return ""
+        ok, msg = self._slides_send("showSlide", {"id": deck["id"], "slideId": slide_id})
+        return "Slide shown" if ok else f"Slide not changed: {msg}"
+
+    def set_auto_slides(self, on: bool) -> None:
+        with self.lock:
+            self.state["auto_slides"] = on
+            self.log("info", f"Slides {'follow' if on else 'no longer follow'} the injects")
+            self.save_state()
+        self.load_slides()
 
     # ---- clock
     def elapsed(self) -> float:
@@ -437,6 +521,16 @@ class Panel:
         return max(0.0, e)
 
     def clock_action(self, action: str, seconds: float = 0):
+        ok, msg = self._clock_action(action, seconds)
+        if ok and action in ("start", "rewind"):
+            self.load_slides(restart=action == "rewind")
+        elif ok and action == "end":
+            shown = self.show_slide("debrief")
+            if shown:
+                self.log("info", shown)
+        return ok, msg
+
+    def _clock_action(self, action: str, seconds: float = 0):
         with self.lock:
             c = self.state["clock"]
             st = c["status"]
@@ -518,6 +612,7 @@ class Panel:
             if st.get("status") == "sending" and not claimed:
                 return False, "Already sending"
             st["status"] = "sending"
+            first = not st.get("count")  # sending an old inject again shouldn't take the slides back
             participants = [dict(p) for p in self.state["participants"]]
             el = self.elapsed()
         ok, details = True, []
@@ -539,6 +634,14 @@ class Panel:
         except Exception as e:
             ok = False
             details.append(f"Error: {type(e).__name__}: {e}")
+        with self.lock:  # several due at once finish in any order: the latest one's slide wins
+            later = mode == "auto" and any(i["at_min"] is not None and i["at_min"] > inj["at_min"]
+                                           and self.state["injects"].get(i["id"], {}).get("status") in ("sending", "fired")
+                                           for i in ex["injects"])
+        if ok and first and not later:
+            shown = self.show_slide(inj_id)
+            if shown:
+                details.append(shown)
         with self.lock:
             st = self.state["injects"].setdefault(inj_id, {})
             st.update(status="fired" if ok else "failed", fired_at=el, fired_wall=now(),
@@ -1228,7 +1331,8 @@ class Panel:
                   f"Delete the {len(self.state['dropped_files'])} file(s) the panel dropped this run")
         return [
             {"id": "run", "label": "Rewind the exercise run", "default": True,
-             "detail": "Clock back to T+00:00, all injects back to pending, ad-hoc history cleared."},
+             "detail": "Clock back to T+00:00, all injects back to pending, ad-hoc history cleared."
+                       + (" The exercise's slides go back to the first one." if self.slides_follow() else "")},
             {"id": "mail", "label": "Empty participant mailboxes", "default": True, "disabled": n == 0,
              "detail": f"{n} mailbox(es)" + (f" via: {'; '.join(cmds)}" if cmds else " (no wipe command set)")
                        + (" - dry-run also clears the outbox folder" if self.dry else "")},
@@ -1266,11 +1370,12 @@ class Panel:
         steps = set(steps)
         with self.lock:
             if self.state["clock"]["status"] == "running":
-                self.clock_action("end")
+                self._clock_action("end")
             people = [dict(p) for p in self.state["participants"]]
         if "run" in steps:
             with self.lock:
                 self._rewind()
+            self.load_slides(restart=True)
             report.append({"step": "Run", "ok": True, "msg": "Clock and injects rewound"})
         if "mail" in steps:
             fails = 0
@@ -1528,9 +1633,12 @@ class Panel:
                 "server_time": now(),
                 "clock": {"status": self.state["clock"]["status"], "elapsed": self.elapsed()},
                 "auto_fire": self.state.get("auto_fire", True),
+                "slides_ready": self.slides_ready(),
+                "auto_slides": self.state.get("auto_slides", True),
                 "exercise": ex_view,
                 "exercises": [{"id": e["id"], "title": e["title"], "sector": e["sector"], "summary": e["summary"],
                                "duration_min": e["duration_min"], "roles": e["roles"], "inject_count": len(e["injects"]),
+                               "slide_count": len(e["slides"]["slides"]) if e["slides"] else 0,
                                "errors": e["errors"], "warnings": e["warnings"]} for e in self.exercises.values()],
                 "participants": self.state["participants"],
                 "websites": [dict(s, state=self.state["site_state"].get(s["id"], {"status": "normal"})) for s in self.web_sites()],
@@ -1665,6 +1773,9 @@ class Handler(BaseHTTPRequestHandler):
                 P.state["auto_fire"] = bool(d.get("enabled"))
                 P.log("info", f"Auto-fire {'ON' if P.state['auto_fire'] else 'OFF'}")
                 P.save_state()
+            return {"ok": True}
+        if path == "/api/slides":
+            P.set_auto_slides(bool(d.get("enabled")))
             return {"ok": True}
         if path == "/api/exercise/select":
             ok, msg = P.select_exercise(d.get("id", ""))

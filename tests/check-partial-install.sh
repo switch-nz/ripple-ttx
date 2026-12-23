@@ -36,5 +36,6 @@ install cyberchef
 check "CyberChef can be added on its own" loads cyberchef.rpl
 install presentation
 check "the presentation system takes over ripple.rpl" says ripple.rpl /audience "<script"
+check "the control panel can change its slides" grep -q '"slides_url": "http' /var/lib/ripple/control-panel/config.json
 check "each password is recorded once" test -z "$(cut -d: -f1 /root/ripple/credentials.txt | sort | uniq -d)"
 exit $fail

@@ -66,6 +66,18 @@ try:
         reporters = {i["from"] for i in timed if i["from"] in ("media", "tv", "radio")}
         check(f"{name}: brings pressure from two reporters", len(reporters) > 1, reporters)
 
+        # A slide for every inject, giving away nothing meant for some roles only
+        deck = {s["id"]: s for s in ex["slides"]["slides"]} if ex["slides"] else {}
+        missing = [i["id"] for i in ex["injects"] if i["id"] not in deck]
+        check(f"{name}: every inject has a slide", not missing, missing)
+        check(f"{name}: has opening and debrief slides", list(deck)[:3] == ["start", "how", "scene"] and "debrief" in deck)
+        check(f"{name}: presenters get the facilitator's notes", all(i["notes"] in deck[i["id"]]["notes"] for i in ex["injects"] if i["id"] in deck))
+        private = [i["id"] for i in ex["injects"] if i["subject"] and i["to_roles"] != ["all"] and i["id"] in deck
+                   and i["subject"].lower() in (deck[i["id"]]["title"] + deck[i["id"]]["body"]).lower()]
+        check(f"{name}: slides don't repeat private messages", not private, private)
+        long = [s["id"] for s in deck.values() if len(s["title"]) > 60 or len(s["body"].splitlines()) > 5]
+        check(f"{name}: slides are short enough to read", not long, long)
+
         # Two teams at once: two people in each role
         people = [{"name": f"Person {t}{n}", "email": f"person{t}{n}@ripple.rpl", "role": r, "password": "x"}
                   for t in "ab" for n, r in enumerate(ex["roles"])]

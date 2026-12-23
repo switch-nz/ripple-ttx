@@ -43,6 +43,17 @@ time.sleep(1.6); srv.kill(); srv.wait(); srv=start(); b=[q for q in api()[1]['st
 t('restart keeps theme+bullet',(a['theme'],a['customTheme'],a['currentIndex'],a['buildStep'])==(b['theme'],b['customTheme'],b['currentIndex'],b['buildStep']) and a['buildStep']>0)
 for i in range(10): api(key='guess',ip='10.0.0.99')
 t('wrong guesses lock out the guesser',api(ip='10.0.0.99')[0]==429); t('but not the presenter',api(ip='10.0.0.5')[0]==200)
+# an exercise's deck, as the control panel sends it, and what participants can see of it
+ex={'id':'ex_test','name':'Exercise','theme':'forest','slides':[{'id':'start','title':'Hello','body':'one\ntwo','notes':'SECRET-NOTE'},{'id':'I01','title':'LATER-TITLE','body':'LATER-ONE\nLATER-TWO'},{'id':'I02','title':'LAST-TITLE'}]}
+deck=lambda j:[q for q in j['state']['presentations'] if q['id']=='ex_test'][0]
+seen=lambda: json.dumps(api(key=None)[1])
+S,j=api('loadPresentation',{'presentation':ex}); t('exercise deck is shown, themed',S==200 and j['state']['activeId']=='ex_test' and deck(j)['slides'][0]['bg']=='#064e3b')
+t('participants see the slide','Hello' in seen()); t('but no notes or later slides','SECRET' not in seen() and 'LATER' not in seen() and 'LAST' not in seen())
+api('advance'); x=seen(); t('unrevealed bullets stay hidden','LATER-TITLE' in x and 'LATER-ONE' not in x); api('advance'); x=seen(); t('one bullet at a time','LATER-ONE' in x and 'LATER-TWO' not in x)
+S,j=api('showSlide',{'id':'ex_test','slideId':'I02'}); t('show a slide by id',S==200 and deck(j)['currentIndex']==2); t('unknown slide',api('showSlide',{'id':'ex_test','slideId':'I99'})[0]==400)
+S,j=api('loadPresentation',{'presentation':dict(ex,name='Other')}); t('loading again keeps the deck and place',deck(j)['name']=='Exercise' and deck(j)['currentIndex']==2 and sum(q['id']=='ex_test' for q in j['state']['presentations'])==1)
+S,j=api('loadPresentation',{'presentation':ex,'restart':True}); t('restart',deck(j)['currentIndex']==0); t('bad deck id',api('loadPresentation',{'presentation':dict(ex,id='../x')})[0]==400)
+api('selectPresentation',{'id':pid}); t("another deck keeps the screen",api('showSlide',{'id':'ex_test','slideId':'I01'})[0]==400)
 r=op.open(B+'/audience'); t('headers',r.headers['X-Frame-Options']=='DENY')
 with sync_playwright() as pw:
     br=pw.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-proxy-server']); errs=[]; ext=[]
@@ -54,6 +65,11 @@ with sync_playwright() as pw:
     P.fill('#key-input','test-key-123'); P.click('#key-confirm'); P.wait_for_timeout(1200); P.screenshot(path='/tmp/ripple-lib.png'); print(P.evaluate('mountedScreen'))
     P.evaluate("sendCmd('selectPresentation',{id:'p_welcome'})"); P.wait_for_timeout(300)
     P.wait_for_selector('#theme-picker'); U.goto(B+'/audience'); U.wait_for_timeout(700)
+    lines="[...[...document.querySelectorAll('.slide-layer')].pop().querySelectorAll('.reveal-line')].filter(e=>e.style.opacity==='1').map(e=>e.textContent).join()"
+    api('loadPresentation',{'presentation':ex,'restart':True}); U.wait_for_timeout(300); api('advance'); U.wait_for_timeout(700); U.evaluate("window.layer=[...document.querySelectorAll('.slide-layer')].pop()")
+    t('browser has no hidden text','LATER-ONE' not in U.evaluate("JSON.stringify(state)+document.body.innerHTML")); api('advance'); U.wait_for_timeout(200); t('bullet appears live, slide not rebuilt',U.evaluate(lines)=='LATER-ONE' and U.evaluate("layer===[...document.querySelectorAll('.slide-layer')].pop()"))
+    api('advance'); U.wait_for_timeout(200); t('second bullet',U.evaluate(lines)=='LATER-ONE,LATER-TWO'); api('retreat'); U.wait_for_timeout(200); t('back one bullet',U.evaluate(lines)=='LATER-ONE')
+    api('showSlide',{'id':'ex_test','slideId':'I02'}); U.wait_for_timeout(700); t('slide changes live','LAST-TITLE' in U.inner_text('#aud-frame')); api('selectPresentation',{'id':'p_welcome'}); P.wait_for_timeout(300)
     P.click('.theme-dot[data-theme=ocean]'); P.wait_for_timeout(700); t('dot active',P.locator('.theme-dot.active').get_attribute('data-theme')=='ocean')
     P.locator('.slide-thumb').first.click(); P.wait_for_timeout(700)
     P.wait_for_function("document.getElementById('save-status').textContent.includes('Saved')",timeout=4000); t('saved shown',True); P.screenshot(path='/tmp/ripple-editor.png')

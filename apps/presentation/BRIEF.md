@@ -13,6 +13,9 @@ themes, live updates, restart and export.
 **Plugs in:** ripple.rpl, port 8080, `DATA_DIR`, and the presenter password in `SLIDESYNQ_KEY`. The installer still calls the
 service and folder `slidesynq`; renaming them is optional.
 
+**The control panel changes its slides** with `loadPresentation` and `showSlide` on `/api/state`, using the same password. Participants are
+only ever sent the slide on screen, so an exercise's later slides can't be read early. Keep it that way.
+
 ## What's left
 1. Test with 30-40 participants on a Raspberry Pi 4.
 2. Optionally rename the `slidesynq` service, folder and settings to match the RIPPLE name.
