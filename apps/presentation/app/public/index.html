@@ -14,7 +14,7 @@ textarea,input{font-family:inherit}
 ::-webkit-scrollbar-track{background:#0f172a}
 ::-webkit-scrollbar-thumb{background:#334155;border-radius:3px}
 
-#app{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
 .topbar{display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:48px;background:#0c1222;border-bottom:1px solid #1e293b;flex-shrink:0;gap:12px}
 .topbar-left{display:flex;align-items:center;gap:12px}
 .topbar-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -75,9 +75,9 @@ textarea,input{font-family:inherit}
 .aud-count-wrap{font-size:12px;color:#64748b;display:flex;align-items:center;gap:5px}
 .aud-count-wrap strong{color:#94a3b8}
 
-#audience-root{display:flex;flex-direction:column;height:100vh;overflow:hidden}
-.audience-stage{flex:1;display:flex;align-items:center;justify-content:center;padding:24px;background:#020617;overflow:hidden}
-.audience-frame{width:min(900px,100%);aspect-ratio:16/9;border-radius:12px;overflow:hidden;box-shadow:0 28px 72px #00000099;position:relative}
+#audience-root{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;background:#020617}
+.audience-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:16px;background:#020617;overflow:hidden}
+.audience-frame{flex-shrink:0;border-radius:12px;overflow:hidden;box-shadow:0 28px 72px #00000099;position:relative}
 .audience-waiting{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#334155;text-align:center;background:#0f172a}
 .audience-waiting p{font-size:17px}
 .dot-nav{display:flex;justify-content:center;align-items:center;gap:6px;padding:0 0 18px;flex-shrink:0;min-height:30px}
@@ -173,6 +173,33 @@ textarea,input{font-family:inherit}
 #toast.show{transform:translateY(0);opacity:1}
 
 @media(max-width:600px){.slide-panel{display:none}}
+
+/* Text centred by margins, not justify-content, so the start of a long slide can still be scrolled to */
+.slide-text.centered>:first-child{margin-top:auto}
+.slide-text.centered>:last-child{margin-bottom:auto}
+
+/* Small screens: the slide takes the shape of the screen, and pictures go above the text */
+#audience-root.compact .audience-stage{padding:8px}
+#audience-root.compact .badge,#audience-root.compact #aud-pres-name,#audience-root.compact #btn-switch-aud{display:none}
+#audience-root.compact .slide-row{flex-direction:column!important}
+#audience-root.compact .slide-text{padding:20px 24px!important}
+#audience-root.compact .dot-nav{padding-bottom:8px;min-height:18px;gap:4px}
+
+/* Full screen, for a projector */
+#audience-root:fullscreen .topbar,#audience-root:fullscreen .dot-nav{display:none}
+#audience-root:fullscreen .audience-stage{padding:0}
+#audience-root:fullscreen .audience-frame{border-radius:0;box-shadow:none}
+
+/* On a phone the text fills the slide, so the logo goes underneath it */
+#aud-logo{display:none;justify-content:center;padding:0 24px 18px;flex-shrink:0}
+#aud-logo img{max-width:60%;max-height:44px}
+#audience-root.compact .slide-logo{display:none}
+#audience-root.compact #aud-logo:not(:empty){display:flex;padding-bottom:8px}
+#audience-root.compact #aud-logo img{max-height:36px}
+@media(max-height:450px){ /* a phone on its side: every line counts */
+  #audience-root.compact .dot-nav{display:none}
+  #audience-root.compact #aud-logo:not(:empty){position:absolute;top:6px;left:50%;transform:translateX(-50%);padding:0}
+}
 </style>
 </head>
 <body>
@@ -315,6 +342,9 @@ function applyServerMessage(msg) {
     case 'active':
       state.activeId = msg.activeId;
       return true;
+    case 'logo':
+      state.logo = p;
+      return true;
     case 'nav': {
       const pres = state.presentations.find(x => x.id === p.id);
       if (!pres) return false;
@@ -404,6 +434,29 @@ function animLabel(a) { return { none:'None', 'fade-in':'Fade In', rise:'Rise', 
 // each body line +90ms after that, capped so long slides don't take forever.
 function delayFor(slot) { return Math.min(slot * 90, 900); }
 
+// ── The facilitator's logo ─────────────────────────────────────────────────────
+// Bottom right, inside the slide's own margin so it never covers text. A logo that
+// would be lost against the slide gets a plain panel behind it.
+function isLightColor(hex) {
+  let h = hex.slice(1);
+  if (h.length < 6) h = [...h].map(c => c + c).join('');
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 150;
+}
+
+function logoImg(bg, onPicture, attrs, padding) {
+  const { image, tone } = state.logo;
+  const light = isLightColor(bg);
+  const panel = tone === 'dark'  && (onPicture || !light) ? '#ffffff'
+              : tone === 'light' && (onPicture || light)  ? '#0f172a' : '';
+  return `<img src="${esc(image)}" alt="Logo" draggable="false" ${attrs};box-sizing:border-box;${panel ? `background:${panel};padding:${padding};border-radius:6px` : ''}">`;
+}
+
+function logoHTML(slide, pos) {
+  return logoImg(slide.bg || '#0f172a', pos === 'right' || pos === 'background',
+    'class="slide-logo" style="position:absolute;bottom:2.5%;right:2%;max-width:26%;max-height:10%;z-index:3', '.8% 1.2%');
+}
+
 // ── Slide renderer (static pass) ───────────────────────────────────────────────
 // Builds the slide's DOM. `buildStep` gates which body lines are visible:
 //   null/undefined => ignore builds, show every line (thumbnails, editor preview)
@@ -431,38 +484,88 @@ function renderSlideInto(el, slide, thumb = false, buildStep = null) {
   const dark   = slide.fg === 'dark';
   const cTitle = slide.titleColor || (dark ? '#0f172a' : '#f8fafc');
   const cBody  = slide.bodyColor  || (dark ? '#334155' : '#cbd5e1');
-  const titleHTML = `<div class="reveal-title" style="font-size:${fTitle}rem;font-weight:700;color:${cTitle};line-height:1.15;letter-spacing:-0.02em;margin-bottom:${.5*sc}rem">${esc(title||'Untitled')}</div>`;
-  const dividerHTML = `<div class="reveal-divider" style="width:${3*sc}rem;height:${.18*sc}rem;background:${accent};border-radius:2px;margin-bottom:${sc}rem;flex-shrink:0"></div>`;
-  const bodyHTML = `<div style="font-size:${fBody}rem;color:${cBody};line-height:1.75;display:flex;flex-direction:column;gap:${.3*sc}rem;min-height:0">
+  // Sizes are multiples of --u, which fitSlide sets to suit the screen
+  const u = n => `calc(var(--u,16px)*${n})`;
+  const titleHTML = `<div class="reveal-title" style="font-size:${u(fTitle)};font-weight:700;color:${cTitle};line-height:1.15;letter-spacing:-0.02em;flex-shrink:0;margin-bottom:${u(.5*sc)}">${esc(title||'Untitled')}</div>`;
+  const dividerHTML = `<div class="reveal-divider" style="width:${u(3*sc)};height:${u(.18*sc)};background:${accent};border-radius:2px;margin-bottom:${u(sc)};flex-shrink:0"></div>`;
+  const bodyHTML = `<div style="font-size:${u(fBody)};color:${cBody};line-height:1.75;display:flex;flex-direction:column;gap:${u(.3*sc)};flex-shrink:0">
       ${lines.map((l,i)=>`<span class="reveal-line" data-line="${i}" style="${i<gate?'opacity:1':'opacity:0;pointer-events:none'}">${esc(l)}</span>`).join('')}
     </div>`;
-  const textColStyle = `display:flex;flex-direction:column;flex:1;min-width:0;min-height:0;${center?'justify-content:center;':''}`;
+  const textColStyle = `display:flex;flex-direction:column;flex:1;min-width:0;min-height:0;overflow-wrap:anywhere;`;
   const accentBar = `<div style="position:absolute;top:0;left:0;right:0;height:${aH}px;background:${accent};z-index:2"></div>`;
-  const cornerDot = `<div style="position:absolute;bottom:${.8*sc}rem;right:${1.2*sc}rem;width:${.4*sc}rem;height:${.4*sc}rem;border-radius:50%;background:${accent};opacity:.5;z-index:2"></div>`;
+  const cornerDot = state.logo && !thumb ? logoHTML(slide, pos) : `<div style="position:absolute;bottom:${u(.8*sc)};right:${u(1.2*sc)};width:${u(.4*sc)};height:${u(.4*sc)};border-radius:50%;background:${accent};opacity:.5;z-index:2"></div>`;
   const padFull = thumb ? '8% 10%' : layout === 'title' ? '9% 11%' : '7% 9%';
   const imgTag  = (extraStyle, cls) => `<img class="${cls||''}" src="${esc(image)}" onerror="this.style.display='none'" draggable="false" style="width:100%;height:100%;object-fit:cover;display:block;${extraStyle}">`;
 
   if (pos === 'left' || pos === 'right') {
     const imgHTML  = `<div class="reveal-image" style="flex:0 0 42%;position:relative;overflow:hidden">${imgTag('')}</div>`;
-    const textHTML = `<div style="flex:1;padding:${thumb?'8% 8%':'7% 7%'};box-sizing:border-box;${textColStyle}">${titleHTML}${dividerHTML}${bodyHTML}</div>`;
+    const textHTML = `<div style="flex:1;padding:${thumb?'8% 8%':'7% 7%'};box-sizing:border-box;${textColStyle}" class="slide-text${center?' centered':''}">${titleHTML}${dividerHTML}${bodyHTML}</div>`;
     el.innerHTML = accentBar
-      + `<div style="display:flex;flex-direction:${pos==='left'?'row':'row-reverse'};flex:1;min-height:0">${imgHTML}${textHTML}</div>`
+      + `<div class="slide-row" style="display:flex;flex-direction:${pos==='left'?'row':'row-reverse'};flex:1;min-height:0">${imgHTML}${textHTML}</div>`
       + cornerDot;
   } else if (pos === 'top') {
     const imgHTML  = `<div class="reveal-image" style="flex:0 0 40%;position:relative;overflow:hidden">${imgTag('')}</div>`;
-    const textHTML = `<div style="flex:1;padding:${thumb?'6% 8%':'5% 9%'};box-sizing:border-box;overflow:hidden;${textColStyle}">${titleHTML}${dividerHTML}${bodyHTML}</div>`;
+    const textHTML = `<div style="flex:1;padding:${thumb?'6% 8%':'5% 9%'};box-sizing:border-box;${textColStyle}" class="slide-text${center?' centered':''}">${titleHTML}${dividerHTML}${bodyHTML}</div>`;
     el.innerHTML = accentBar
       + `<div style="display:flex;flex-direction:column;flex:1;min-height:0">${imgHTML}${textHTML}</div>`
       + cornerDot;
   } else if (pos === 'background') {
     const imgHTML  = imgTag('position:absolute;inset:0;z-index:0', 'reveal-bg-image');
     const overlay  = `<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.15),rgba(0,0,0,.75));z-index:1"></div>`;
-    const textHTML = `<div style="position:relative;z-index:2;flex:1;padding:${padFull};box-sizing:border-box;${textColStyle}">${titleHTML}${dividerHTML}${bodyHTML}</div>`;
+    const textHTML = `<div style="position:relative;z-index:2;flex:1;padding:${padFull};box-sizing:border-box;${textColStyle}" class="slide-text${center?' centered':''}">${titleHTML}${dividerHTML}${bodyHTML}</div>`;
     el.innerHTML = imgHTML + overlay + accentBar + textHTML + cornerDot;
   } else {
-    const textHTML = `<div style="flex:1;padding:${padFull};box-sizing:border-box;${textColStyle}">${titleHTML}${dividerHTML}${bodyHTML}</div>`;
+    const textHTML = `<div style="flex:1;padding:${padFull};box-sizing:border-box;${textColStyle}" class="slide-text${center?' centered':''}">${titleHTML}${dividerHTML}${bodyHTML}</div>`;
     el.innerHTML = accentBar + textHTML + cornerDot;
   }
+  if (!thumb) fitSlide(el);
+}
+
+// ── Fitting the text ───────────────────────────────────────────────────────────
+// Text grows with the slide, so it's as easy to read on a projector as on a laptop.
+// If a slide has too much for that, its text shrinks until it fits. On a phone it
+// never gets too small to read: the slide scrolls instead.
+const MIN_PHONE_TEXT = 13;
+
+function fitSlide(el) {
+  const text = el.querySelector('.slide-text');
+  const width = el.clientWidth;
+  if (!text || !width) return;
+  const compact = !!el.closest('.compact');
+  const style = getComputedStyle(text);
+  const room = () => text.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+  const fits = size => {
+    el.style.setProperty('--u', size + 'px');
+    return text.lastElementChild.offsetTop + text.lastElementChild.offsetHeight - text.firstElementChild.offsetTop <= room() + 1;
+  };
+  text.style.overflowY = 'hidden';
+  let hi = compact ? Math.min(20, Math.max(16, width / 24)) : width / 46;
+  let lo = compact ? MIN_PHONE_TEXT : hi * .5;
+  if (fits(hi)) return;
+  if (!fits(lo)) { text.style.overflowY = 'auto'; return; }
+  for (let i = 0; i < 6; i++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
+  fits(lo);
+}
+
+const fitObserver = new ResizeObserver(entries => {
+  for (const { target } of entries) {
+    if (target.classList.contains('audience-stage')) sizeAudience(target);
+    else target.querySelectorAll('.slide-layer').forEach(fitSlide);
+  }
+});
+
+// The biggest 16:9 slide the window has room for. When that would be too small to
+// read, as on a phone, the slide takes the whole space instead.
+function sizeAudience(stage) {
+  const root = document.getElementById('audience-root'), frame = document.getElementById('aud-frame');
+  const w = window.innerWidth - 32, h = window.innerHeight - 110;
+  root.classList.toggle('compact', Math.min(w, h * 16 / 9) < 640);
+  const pad = parseFloat(getComputedStyle(stage).paddingTop) * 2;
+  const W = stage.clientWidth - pad, H = stage.clientHeight - pad;
+  const width = root.classList.contains('compact') ? W : Math.min(W, H * 16 / 9);
+  frame.style.width = width + 'px';
+  frame.style.height = (root.classList.contains('compact') ? H : width * 9 / 16) + 'px';
+  frame.querySelectorAll('.slide-layer').forEach(fitSlide);
 }
 
 // ── Entry animation pass ───────────────────────────────────────────────────────
@@ -513,6 +616,9 @@ function setLinesVisible(layer, slide, indices, visible) {
       span.style.pointerEvents = 'none';
     }
   });
+  fitSlide(layer);
+  // On a phone a long slide may need scrolling to reach the new bullet
+  if (visible) layer.querySelector(`.reveal-line[data-line="${indices.at(-1)}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
 function countBuildSteps(slide) {
@@ -525,8 +631,8 @@ function countBuildSteps(slide) {
 // so we know whether to animate, in which direction, and whether a build-step
 // change is a fresh slide entry or just "reveal the next bullet".
 const stageTrack = {
-  presenter: { activeId: null, index: -1, buildStep: 0, slide: null },
-  audience:  { activeId: null, index: -1, buildStep: 0, slide: null },
+  presenter: { activeId: null, index: -1, buildStep: 0, slide: null, logo: undefined },
+  audience:  { activeId: null, index: -1, buildStep: 0, slide: null, logo: undefined },
 };
 
 // Fields that change what a slide looks like (notes don't).
@@ -564,7 +670,7 @@ function updateStage(key, viewport, pres) {
   } else if (indexChanged) {
     const direction = pres.currentIndex > track.index ? 'next' : 'prev';
     transitionSlide(viewport, slide, pres.transition || 'fade', direction, newBuildStep);
-  } else if (!sameSlideContent(track.slide, slide)
+  } else if (track.logo !== state.logo?.image || !sameSlideContent(track.slide, slide)
       && !(track.buildStep !== newBuildStep && onlyBulletsDiffer(track.slide, slide, Math.min(track.buildStep, newBuildStep)))) {
     // Same position but different content — the slide was edited, or deleted and
     // replaced by its neighbour. Rebuild in place, no animation replay. (Checked
@@ -591,6 +697,7 @@ function updateStage(key, viewport, pres) {
   track.index     = pres.currentIndex;
   track.buildStep = newBuildStep;
   track.slide     = slide;
+  track.logo      = state.logo?.image;
 }
 
 function transitionSlide(viewport, slide, transitionType, direction, buildStep) {
@@ -607,6 +714,7 @@ function transitionSlide(viewport, slide, transitionType, direction, buildStep) 
   if (transitionType === 'none' || !oldLayer) {
     viewport.innerHTML = '';
     viewport.appendChild(newLayer);
+    fitSlide(newLayer);
     return;
   }
 
@@ -616,6 +724,7 @@ function transitionSlide(viewport, slide, transitionType, direction, buildStep) 
   newLayer.style.transform = enter.transform;
   newLayer.style.opacity   = enter.opacity;
   viewport.appendChild(newLayer);
+  fitSlide(newLayer);
   void newLayer.offsetWidth; // force reflow so the transition below actually animates
 
   requestAnimationFrame(() => {
@@ -1469,7 +1578,8 @@ function renderPresenter() {
   if (mountedScreen !== presenterScreen) {
     document.getElementById('app').innerHTML = presenterScreen === 'library' ? libraryHTML() : editorHTML();
     mountedScreen = presenterScreen;
-    if (presenterScreen === 'library') bindLibrary(); else bindEditor();
+    if (presenterScreen === 'library') bindLibrary();
+    else { bindEditor(); fitObserver.observe(document.getElementById('main-slide')); }
     setDot(wsConnected ? 'live' : 'reconnecting');
     renderCounts();
   }
@@ -1535,12 +1645,14 @@ function audienceHTML() {
       <span id="aud-pres-name" style="font-size:12px;color:#64748b;font-weight:600"></span>
       <div class="status-dot"><div class="dot"></div><span class="status-text">Connecting…</span></div>
       <span id="aud-slide-count" style="font-size:12px;color:#64748b"></span>
+      <button class="btn btn-ghost btn-sm" id="btn-full" title="Fill the screen, for a projector. Esc brings this bar back.">Full screen</button>
       <button class="btn btn-ghost btn-sm" id="btn-switch-aud">Presenter →</button>
     </div>
   </div>
   <div class="audience-stage">
     <div id="aud-frame" class="audience-frame"></div>
   </div>
+  <div id="aud-logo"></div>
   <div class="dot-nav" id="dot-nav"></div>
 </div>`;
 }
@@ -1554,6 +1666,12 @@ function renderAudience() {
     document.getElementById('app').innerHTML = audienceHTML();
     mountedScreen = 'audience';
     document.getElementById('btn-switch-aud').addEventListener('click', () => { location.href = '/presenter'; });
+    const full = document.getElementById('btn-full');
+    if (!document.fullscreenEnabled) full.remove(); // iPhones can't
+    else full.addEventListener('click', () => document.getElementById('audience-root').requestFullscreen().catch(() => {}));
+    const stage = document.querySelector('.audience-stage');
+    fitObserver.observe(stage);
+    sizeAudience(stage);
     setDot(wsConnected ? 'live' : 'reconnecting');
   }
   updateAudience();
@@ -1576,6 +1694,9 @@ function updateAudience() {
     return;
   }
 
+  if (stageTrack.audience.logo !== state.logo?.image) {
+    document.getElementById('aud-logo').innerHTML = state.logo ? logoImg('#020617', false, 'style="display:block', '6px 9px') : '';
+  }
   updateStage('audience', frame, p);
 
   if (countEl) countEl.textContent = `${p.currentIndex + 1} / ${p.slides.length}`;

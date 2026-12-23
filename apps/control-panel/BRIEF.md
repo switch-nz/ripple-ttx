@@ -24,6 +24,9 @@ Includes 19 exercise packs, across five sectors and six incident types. `exercis
   ending shows the debrief. It talks to the presentation system at `slides_url` with the presenter password from `slides_key_file`, and
   `ripple-panel-setup` sets the address if that app is installed. Without it, or if it's stopped, everything else carries on. A switch on
   the Run tab turns it off, and a presenter who has opened another deck keeps the screen.
+- **Logo:** Settings has one for the whole server. The browser turns the picture into a small PNG, kept in `logo.json` beside the state file. It's
+  on the sign-in page, the top bar, login slips and, through the presentation system's `setLogo`, every slide. If that app is stopped, the panel
+  keeps trying. The exercise's fictional sites and emails never show it.
 - **Files:** each role's files go in `\\ripple.rpl\injects\<role>`. The reset empties `injects` and `team`.
 - **Protected:** injects can't take down ctf.rpl, mail.rpl or the panel's own address.
 - **First-start wizard:** a new server's config has `setup_done: false`, so the first sign-in asks for a password, sector, incident type, name, time zone and
@@ -36,7 +39,7 @@ Includes 19 exercise packs, across five sectors and six incident types. `exercis
 - **Logins:** facilitators can see `credentials.txt` (`logins_file`) after signing in, without the server's own account or database passwords.
 - **Links must be relative** (`api/...`, not `/api/...`), or they break under `/control/`.
 
-**Test:** `python3 tests/exercise_packs.py` rehearses every pack, and `python3 tests/slides.py` runs them with the real presentation system. `python3 tests/builder.py` tries the builder in a browser. `python3 tests/setup_wizard.py` tries the wizard in a browser and changes nothing. `tests/check-installed-server.py` at the top of
+**Test:** `python3 tests/exercise_packs.py` rehearses every pack, and `python3 tests/slides.py` runs them with the real presentation system. `python3 tests/builder.py` tries the builder in a browser. `python3 tests/logo.py` tries the logo. `python3 tests/setup_wizard.py` tries the wizard in a browser and changes nothing. `tests/check-installed-server.py` at the top of
 the repository, on a test server only, runs a whole exercise, resets it and finishes the wizard.
 
 ## What's left

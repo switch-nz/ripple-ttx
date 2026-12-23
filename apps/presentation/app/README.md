@@ -21,6 +21,8 @@ Then open:
 | Presenter  | http://localhost:3000/presenter?key=… (printed at startup) |
 | Audience   | http://localhost:3000/audience   |
 
+For a projector, open the Audience page on the computer connected to it and click **Full screen** (Esc leaves). Slides fill whatever screen they're on, and their text shrinks if there's a lot of it. On a phone the slide takes the shape of the screen, and scrolls if it's still too long.
+
 Share the **Audience** URL with participants on the same network (swap `localhost` for your machine's IP, shown at startup).
 
 ### Protecting the speaker view
@@ -216,12 +218,13 @@ Commands (`{ type:'cmd', op, payload }`):
 | `importPresentation` | `{ presentation }` | sanitize & add an imported deck (doesn't change what the audience sees) |
 | `loadPresentation` | `{ presentation, restart? }` | show a deck under its own `id`, adding it if it isn't here yet; `restart` goes to its first slide |
 | `showSlide` | `{ id, slideId }` | show a slide by its id, if that deck is the one on screen |
+| `setLogo` | `{ image, tone }` | put a logo on every slide of every deck: a PNG data URL, and `dark`, `light` or `solid` to say what it needs behind it. An empty `image` removes it |
 
 Add a `reqId` (number or string) to a command and the server replies to that socket with `{ type:'result', reqId, ok, error?, warnings }`. Warnings report anything the sanitizer dropped, such as an invalid image. REST responses carry the same `ok` / `error` / `warnings` fields.
 
 - `GET /presenter` and `GET /audience` both serve `index.html`; the client reads `location.pathname` to render the right view
 - `ws://host/ws/presenter?key=KEY` — may send commands (`KEY` is the presenter password or generated key); a missing or wrong key is closed with code 4401, and code 4429 after too many wrong attempts
-- `ws://host/ws/audience` — read-only, receives `state` broadcasts containing only the slide on screen. Speaker notes, other slides and unrevealed bullets are never sent, so nobody can read ahead
+- `ws://host/ws/audience` — read-only, receives `state` broadcasts containing only the slide on screen. Speaker notes, other slides and unrevealed bullets are never sent, so nobody can read ahead. In place of an unrevealed bullet there's filler of about the same length, so the text can be sized for the whole slide
 - `GET /api/state` / `POST /api/state` (`{ op, payload }`) — REST fallback for scripted control. Without the key, `GET` returns the same audience view as `/ws/audience`; a wrong key gets 401, and 429 after too many wrong attempts. Send the key as `Authorization: Bearer KEY` (or `X-Ripple-Key: KEY`); POSTs must be `Content-Type: application/json`. No CORS headers are sent, and WebSocket upgrades or POSTs from another origin are refused.
 
 ```bash
