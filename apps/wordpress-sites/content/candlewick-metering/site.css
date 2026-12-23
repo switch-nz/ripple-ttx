@@ -1,0 +1,3 @@
+:root{--ink:#2d2a3a;--soft:#625d75;--brand:#b4560c;--brand-dark:#3d3a4b;--accent:#f28c28;--on-accent:#2d2a3a;--tint:#f4f2f8;--line:#d9d4e3;--round:6px}
+.hero{background:#3d3a4b;color:#fff}.hero h1{font-weight:800}.hero .words{max-width:520px;padding-bottom:clamp(60px,12vw,190px)}
+@media(max-width:620px){.hero .words{padding-bottom:0}}

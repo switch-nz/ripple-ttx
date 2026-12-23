@@ -1,0 +1,164 @@
+{
+  "title": "AquaFlow Water Services",
+  "kind": "organisation",
+  "about": "The water company",
+  "tagline": "Drinking water for 180,000 homes and businesses.",
+  "font_head": "figtree",
+  "font_body": "figtree",
+  "phone": "0800 555 0110",
+  "email": "hello@aquaflow-water.rpl",
+  "address": [
+    "12 Weir Road, Northbank"
+  ],
+  "utility_note": "Leak or no water? Call 0800 555 0110, any time",
+  "utility": [
+    [
+      "Media",
+      "/contact/"
+    ],
+    [
+      "About us",
+      "/about/"
+    ],
+    [
+      "Contact",
+      "/contact/"
+    ]
+  ],
+  "menu": [
+    [
+      "Water quality",
+      "/water-quality/"
+    ],
+    [
+      "Planned work",
+      "/planned-work/"
+    ],
+    [
+      "Moving home",
+      "/moving-home/"
+    ],
+    [
+      "News",
+      "/news/"
+    ]
+  ],
+  "cta": [
+    "Report a fault",
+    "/faults/"
+  ],
+  "footer": {
+    "Your account": [
+      [
+        "Pay a bill",
+        "/pay-your-bill/"
+      ],
+      [
+        "Moving home",
+        "/moving-home/"
+      ]
+    ],
+    "Your water": [
+      [
+        "Water quality",
+        "/water-quality/"
+      ],
+      [
+        "Report a fault",
+        "/faults/"
+      ],
+      [
+        "Planned work",
+        "/planned-work/"
+      ]
+    ],
+    "AquaFlow": [
+      [
+        "About us",
+        "/about/"
+      ],
+      [
+        "News",
+        "/news/"
+      ],
+      [
+        "Contact",
+        "/contact/"
+      ]
+    ]
+  },
+  "pages": [
+    {
+      "slug": "water-quality",
+      "title": "Water quality",
+      "intro": "How we treat your water, and what we test for."
+    },
+    {
+      "slug": "faults",
+      "title": "Report a leak or fault",
+      "intro": "We answer this number day and night."
+    },
+    {
+      "slug": "pay-your-bill",
+      "title": "Pay your bill",
+      "intro": "Choose what suits you."
+    },
+    {
+      "slug": "moving-home",
+      "title": "Moving home",
+      "intro": "Give us five working days and we'll have everything ready."
+    },
+    {
+      "slug": "planned-work",
+      "title": "Planned work",
+      "intro": "Your water may be off or low while we work."
+    },
+    {
+      "slug": "about",
+      "title": "About AquaFlow",
+      "intro": "A public water service, owned by the councils it serves."
+    },
+    {
+      "slug": "contact",
+      "title": "Contact us",
+      "intro": ""
+    }
+  ],
+  "news": [
+    {
+      "days": 4,
+      "title": "Harbour Street gets new valves this week",
+      "category": "News",
+      "text": [
+        "We are replacing six valves that date from 1971. Once they are in, a burst pipe will affect one block instead of the whole street.",
+        "Homes at numbers 2 to 60 will have no water between 9am and 2pm on the day. Please fill a jug or two that morning."
+      ]
+    },
+    {
+      "days": 12,
+      "title": "Reservoirs at 81 percent after a wet month",
+      "category": "News",
+      "text": [
+        "That is 6 percent higher than usual for the time of year, so no water restrictions are planned.",
+        "Thank you to everyone who has fixed a dripping tap. Small savings across 180,000 properties make a real difference."
+      ]
+    },
+    {
+      "days": 27,
+      "title": "Year 6 students take over Northbank",
+      "category": "News",
+      "text": [
+        "Sixty students from Eastmoor School spent a day at our Northbank plant. They tested water samples, met the control room team and asked whether fish ever get in. They do not."
+      ]
+    },
+    {
+      "days": 45,
+      "title": "Water quality report published",
+      "category": "News",
+      "text": [
+        "We took 5,018 samples last year. Every one met the drinking water standards for E. coli.",
+        "A printed copy is free from any library in the region."
+      ]
+    }
+  ]
+}

@@ -16,6 +16,15 @@ wp --allow-root --info >/dev/null
 # Cached core: also lets ripple-wp-site create new sites later while offline
 fetch https://wordpress.org/latest.tar.gz "$RIPPLE_CACHE/wordpress-latest.tar.gz"
 
+# The theme and content for the sites in sites.list
+if [[ -d "$RIPPLE_FILES_DIR/wordpress/theme" ]]; then
+  install -d /opt/ripple/wordpress
+  rsync -a --delete "$RIPPLE_FILES_DIR/wordpress/" /opt/ripple/wordpress/
+  chown -R root:root /opt/ripple/wordpress; chmod -R u=rwX,go=rX /opt/ripple/wordpress
+else
+  echo "    no theme in provision/files/wordpress/, so the sites will be empty"
+fi
+
 # One administrator password for all the sites. Kept, so ripple-wp-site uses it for sites added later.
 saved=/etc/ripple/wordpress.env
 if [[ -z "${WP_ADMIN_PASSWORD:-}" && -f "$saved" ]]; then
@@ -26,11 +35,11 @@ WP_ADMIN_PASSWORD="${WP_ADMIN_PASSWORD:-$(new_password)}"
 (umask 077; printf 'WP_ADMIN_PASSWORD=%q\n' "$WP_ADMIN_PASSWORD" > "$saved")
 credential "WordPress admin (all sites)" "${WP_ADMIN_USER} / ${WP_ADMIN_PASSWORD}"
 
-# sites.list format:  domain|Site Title     (# comments and blank lines ignored)
+# sites.list format:  domain|Site Title|content folder     (# comments and blank lines ignored)
 export WP_ADMIN_PASSWORD
-while IFS='|' read -r domain title; do
+while IFS='|' read -r domain title content; do
   domain="$(trim "$domain")"
   [[ -z "$domain" || "$domain" == \#* ]] && continue
   title="$(trim "${title:-$domain}")"
-  /usr/local/sbin/ripple-wp-site "$domain" "$title" </dev/null
+  /usr/local/sbin/ripple-wp-site "$domain" "$title" "$(trim "${content:-}")" </dev/null
 done < /etc/ripple/sites.list

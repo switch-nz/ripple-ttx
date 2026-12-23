@@ -51,9 +51,15 @@
      "notes": "Coordination with partners. {{partner_notes}} One agreed message, one contact and a review time. Is it in the log?"},
     {"id": "I09", "title": "Criminals send a sample", "at_min": 67, "from": "crime", "to_roles": ["@exec", "@it", "@legal"],
      "subject": "proof",
-     "body": "You are slow. Here is proof.\n\nWe have {{data_count}} records. {{threat}}\n\nReply today or we publish all of it. The price goes up tomorrow.",
+     "body": "You are slow. Here is proof.\n\nWe have {{data_count}} records. {{threat}}\n\nReply today or we publish all of it. The price goes up tomorrow.\n\nYou can read about us at http://locksmiths.rpl. Your name is not there yet.",
      "attachments": ["files/leak_sample.txt"],
-     "notes": "The entries are invented. {{data_notes}} Who decides about paying, or even replying? Paying doesn't guarantee systems or silence, and may be against the law in some places. Look for police, insurer and legal advice."},
+     "web": [
+       {
+         "site": "locksmiths.rpl",
+         "action": "on"
+       }
+     ],
+     "notes": "The entries are invented. {{data_notes}} Who decides about paying, or even replying? Paying doesn't guarantee systems or silence, and may be against the law in some places. Look for police, insurer and legal advice. Their website, locksmiths.rpl, comes online with this message. It names nobody. The reset takes it away again."},
     {"id": "I10", "title": "Situation report due", "at_min": 77, "from": "ceo", "to_roles": ["all"],
      "subject": "One situation report, please - 10 minutes",
      "body": "{{sitrep_who}} in 10 minutes. I need one agreed situation report: what is working, what isn't, who is affected and how badly, what we've said publicly, and what help we need.\n\nAlso, some of you have been here since 5 o'clock. Who takes over, and how do they get briefed?",

@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# ripple-wp-content <domain> [content]
+# Gives a WordPress site its look and its pages, from the folder of that name in
+# /opt/ripple/wordpress/content. Without [content], the folder is the first part of
+# the domain: aquaflow-water.rpl uses aquaflow-water. A site that has pages of its
+# own keeps them. No folder of that name: nothing is changed.
+set -euo pipefail
+
+domain="${1:?usage: ripple-wp-content <domain> [content]}"
+from=/opt/ripple/wordpress
+content="$from/content/${2:-${domain%%.*}}"
+root="/var/www/html/${domain}"
+[[ -f "$root/wp-config.php" ]] || { echo "$domain is not a WordPress site here" >&2; exit 1; }
+
+# For the control panel: what this site is. Not served to browsers.
+about() { jq -c "$@" > "$root/.ripple-site.json.new"; chmod 0644 "$root/.ripple-site.json.new"; mv "$root/.ripple-site.json.new" "$root/.ripple-site.json"; }
+
+if [[ ! -f "$content/site.json" || ! -d "$from/theme" ]]; then
+  title="$(runuser -u www-data -- env WP_CLI_CACHE_DIR=/tmp/wp-cli-cache wp --path="$root" option get blogname 2>/dev/null || echo "$domain")"
+  about -n --arg t "$title" '{title: $t, kind: "own", about: "", emails: []}'
+  exit 0
+fi
+
+# shellcheck disable=SC1091
+source /etc/ripple/ripple.env
+theme="$root/wp-content/themes/ripple-org"
+install -d "$theme/site"
+rsync -a --delete --exclude /site "$from/theme/" "$theme/"
+rsync -a --delete --include '/art/***' --include /site.css --exclude '*' "$content/" "$theme/site/"
+chown -R www-data:www-data "$theme"
+runuser -u www-data -- env WP_CLI_CACHE_DIR=/tmp/wp-cli-cache \
+  wp --path="$root" --user="$WP_ADMIN_USER" eval-file "$from/seed.php" "$content"
+# The addresses on its pages, so the control panel can send mail for them to the facilitator
+emails="$({ grep -rhoE '[a-z]+@[a-z0-9-]+\.[a-z]+' "$content" --include='*.html' --include=site.json || true; } | sort -u | jq -Rn '[inputs]')"
+about --argjson emails "$emails" '{title, kind, about, $emails}' "$content/site.json"

@@ -1,0 +1,162 @@
+{
+  "title": "Portwick District Council",
+  "kind": "organisation",
+  "about": "The local council",
+  "tagline": "Services and news for the 95,000 people of Portwick District.",
+  "font_head": "public-sans",
+  "font_body": "public-sans",
+  "phone": "0800 555 0150",
+  "email": "hello@portwick-council.rpl",
+  "address": [
+    "Portwick Town Hall",
+    "1 Harbour Street"
+  ],
+  "utility_note": "Ring us any time: 0800 555 0150",
+  "utility": [
+    [
+      "Emergencies",
+      "/emergencies/"
+    ],
+    [
+      "Contact",
+      "/contact/"
+    ]
+  ],
+  "menu": [
+    [
+      "Bins",
+      "/rubbish-and-recycling/"
+    ],
+    [
+      "Rates",
+      "/rates/"
+    ],
+    [
+      "Building",
+      "/building-and-planning/"
+    ],
+    [
+      "Meetings",
+      "/meetings/"
+    ],
+    [
+      "News",
+      "/news/"
+    ]
+  ],
+  "cta": [
+    "Report a problem",
+    "/report-a-problem/"
+  ],
+  "footer": {
+    "Services": [
+      [
+        "Rubbish and recycling",
+        "/rubbish-and-recycling/"
+      ],
+      [
+        "Rates",
+        "/rates/"
+      ],
+      [
+        "Building and planning",
+        "/building-and-planning/"
+      ]
+    ],
+    "Stay safe": [
+      [
+        "Emergencies",
+        "/emergencies/"
+      ],
+      [
+        "Report a problem",
+        "/report-a-problem/"
+      ]
+    ],
+    "Council": [
+      [
+        "Meetings",
+        "/meetings/"
+      ],
+      [
+        "News",
+        "/news/"
+      ],
+      [
+        "Contact",
+        "/contact/"
+      ]
+    ]
+  },
+  "pages": [
+    {
+      "slug": "rubbish-and-recycling",
+      "title": "Rubbish and recycling",
+      "intro": "Put your bins out by 7am."
+    },
+    {
+      "slug": "rates",
+      "title": "Rates",
+      "intro": "Rates pay for roads, parks, libraries and flood protection."
+    },
+    {
+      "slug": "emergencies",
+      "title": "Emergencies",
+      "intro": "Know what you'll do before you need to."
+    },
+    {
+      "slug": "building-and-planning",
+      "title": "Building and planning",
+      "intro": ""
+    },
+    {
+      "slug": "report-a-problem",
+      "title": "Report a problem",
+      "intro": "Ring 0800 555 0150 at any hour."
+    },
+    {
+      "slug": "meetings",
+      "title": "Council meetings",
+      "intro": "Anyone can come. You can speak for three minutes if you tell us a day ahead."
+    },
+    {
+      "slug": "contact",
+      "title": "Contact us",
+      "intro": ""
+    }
+  ],
+  "news": [
+    {
+      "days": 2,
+      "title": "River Road stopbank passes its yearly check",
+      "category": "News",
+      "text": [
+        "Engineers walked all 3.2 kilometres and found two rabbit burrows, which have been filled. The stopbank is built for a flood that we expect once in 100 years."
+      ]
+    },
+    {
+      "days": 9,
+      "title": "Have your say on Harbour Street",
+      "category": "News",
+      "text": [
+        "Should the block between the market and the wharf be closed to cars at weekends? Tell us by the end of the month at the Town Hall, the library or the market stall."
+      ]
+    },
+    {
+      "days": 21,
+      "title": "Library opens on Sundays",
+      "category": "News",
+      "text": [
+        "From this month, Portwick Library is open from 10am to 4pm on Sundays. Story time is at 11am."
+      ]
+    },
+    {
+      "days": 38,
+      "title": "Dog registration is due",
+      "category": "News",
+      "text": [
+        "Registration costs 85, or 40 if your dog is desexed. Bring your form to the Town Hall, or do it online."
+      ]
+    }
+  ]
+}

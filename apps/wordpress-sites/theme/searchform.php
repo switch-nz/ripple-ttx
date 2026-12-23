@@ -1,0 +1,1 @@
+<form class="search" role="search" action="<?php echo esc_url(home_url('/')); ?>"><label class="hide" for="q">Search this site</label><input id="q" type="search" name="s" value="<?php echo esc_attr(get_search_query()); ?>" placeholder="Search this site"><button class="btn">Search</button></form>

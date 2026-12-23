@@ -1,0 +1,96 @@
+{
+  "title": "Larkpost Health",
+  "kind": "supplier",
+  "about": "Supplier of the hospital's letters and reminders",
+  "tagline": "Appointment letters and reminders for hospitals.",
+  "font_head": "newsreader",
+  "font_body": "source-sans-3",
+  "logo_text": "Larkpost",
+  "phone": "0800 555 0186",
+  "email": "hello@larkpost-health.rpl",
+  "address": [
+    "55 Orchard Street, Merrowbank"
+  ],
+  "menu": [
+    [
+      "How it works",
+      "/how-it-works/"
+    ],
+    [
+      "For patients",
+      "/patients/"
+    ],
+    [
+      "News",
+      "/news/"
+    ]
+  ],
+  "cta": [
+    "Contact",
+    "/contact/"
+  ],
+  "footer": {
+    "Larkpost": [
+      [
+        "How it works",
+        "/how-it-works/"
+      ],
+      [
+        "For patients",
+        "/patients/"
+      ],
+      [
+        "News",
+        "/news/"
+      ],
+      [
+        "Contact",
+        "/contact/"
+      ]
+    ]
+  },
+  "news_title": "News",
+  "pages": [
+    {
+      "slug": "how-it-works",
+      "title": "How it works",
+      "intro": "For hospitals and clinics."
+    },
+    {
+      "slug": "patients",
+      "title": "For patients",
+      "intro": "We work for your hospital. We don't have your medical records."
+    },
+    {
+      "slug": "contact",
+      "title": "Contact us",
+      "intro": ""
+    }
+  ],
+  "news": [
+    {
+      "days": 13,
+      "title": "Large print by default",
+      "category": "News",
+      "text": [
+        "All letters to people over 75 now use 16-point type. Hospitals asked for it, and so did our own grandparents."
+      ]
+    },
+    {
+      "days": 34,
+      "title": "Two more languages",
+      "category": "News",
+      "text": [
+        "Reminders are now available in Tagalog and Tigrinya."
+      ]
+    },
+    {
+      "days": 61,
+      "title": "What makes people read a letter?",
+      "category": "News",
+      "text": [
+        "We tried nine versions with 40,000 patients. The winner had the date in the first line and nothing else in bold."
+      ]
+    }
+  ]
+}

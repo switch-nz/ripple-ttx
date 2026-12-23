@@ -1,0 +1,104 @@
+{
+  "title": "Kestrel Automation",
+  "kind": "supplier",
+  "about": "Supplier of the water plants' control systems",
+  "tagline": "Control systems for water, food and industry.",
+  "font_head": "ibm-plex-sans",
+  "font_body": "ibm-plex-sans",
+  "phone": "0800 555 0181",
+  "email": "hello@kestrel-automation.rpl",
+  "address": [
+    "Unit 6, 14 Foundry Road, Eastmoor"
+  ],
+  "menu": [
+    [
+      "Products",
+      "/products/"
+    ],
+    [
+      "Support",
+      "/support/"
+    ],
+    [
+      "About",
+      "/about/"
+    ],
+    [
+      "News",
+      "/news/"
+    ]
+  ],
+  "cta": [
+    "Contact",
+    "/contact/"
+  ],
+  "footer": {
+    "Kestrel": [
+      [
+        "Products",
+        "/products/"
+      ],
+      [
+        "Support",
+        "/support/"
+      ],
+      [
+        "About",
+        "/about/"
+      ],
+      [
+        "Contact",
+        "/contact/"
+      ]
+    ]
+  },
+  "news_title": "News",
+  "pages": [
+    {
+      "slug": "products",
+      "title": "Products",
+      "intro": ""
+    },
+    {
+      "slug": "support",
+      "title": "Support",
+      "intro": ""
+    },
+    {
+      "slug": "about",
+      "title": "About Kestrel",
+      "intro": ""
+    },
+    {
+      "slug": "contact",
+      "title": "Contact us",
+      "intro": ""
+    }
+  ],
+  "news": [
+    {
+      "days": 11,
+      "title": "Kestrel Viewer 6.2 is out",
+      "category": "News",
+      "text": [
+        "Faster alarm lists and larger text. Customers with a contract can ask the support desk to install it."
+      ]
+    },
+    {
+      "days": 30,
+      "title": "We are moving offices",
+      "category": "News",
+      "text": [
+        "Same road, bigger workshop. Phone numbers stay the same."
+      ]
+    },
+    {
+      "days": 64,
+      "title": "KX-400 passes one million hours",
+      "category": "News",
+      "text": [
+        "That is the combined running time of the first 40 units, with two faults between them."
+      ]
+    }
+  ]
+}

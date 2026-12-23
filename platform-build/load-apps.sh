@@ -23,6 +23,8 @@ load control-panel/src control-panel
 for a in why fakebook linkup; do load "social-sites/$a" "social/$a"; done
 load news-outlet/things social/things
 load viruspartial/site viruspartial
+load wordpress-sites wordpress
+rm -f "$FILES/wordpress/BRIEF.md"
 load ctf/theme  ctfd/theme
 load ctf/plugin ctfd/plugin
 for s in gmail outlook; do load "webmail/skins/$s" "roundcube-skins/$s"; done
@@ -31,4 +33,3 @@ echo
 echo "NOT loaded yet (see each app's BRIEF.md):"
 echo "  ot-simulator             code still to be recovered"
 echo "  webmail/plugins          installer has no step for Roundcube plugins"
-echo "  wordpress-sites          no generic themes or content yet"

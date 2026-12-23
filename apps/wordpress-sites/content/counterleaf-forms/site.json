@@ -1,0 +1,96 @@
+{
+  "title": "Counterleaf Forms",
+  "kind": "supplier",
+  "about": "Supplier of the council's online forms and payments",
+  "tagline": "Online forms and payments for councils.",
+  "font_head": "dm-sans",
+  "font_body": "dm-sans",
+  "logo_text": "Counterleaf",
+  "phone": "0800 555 0190",
+  "email": "hello@counterleaf-forms.rpl",
+  "address": [
+    "Level 1, 8 Harbour Street, Portwick"
+  ],
+  "menu": [
+    [
+      "For councils",
+      "/councils/"
+    ],
+    [
+      "Help with a form",
+      "/using-a-form/"
+    ],
+    [
+      "News",
+      "/news/"
+    ]
+  ],
+  "cta": [
+    "Contact",
+    "/contact/"
+  ],
+  "footer": {
+    "Counterleaf": [
+      [
+        "For councils",
+        "/councils/"
+      ],
+      [
+        "Help with a form",
+        "/using-a-form/"
+      ],
+      [
+        "News",
+        "/news/"
+      ],
+      [
+        "Contact",
+        "/contact/"
+      ]
+    ]
+  },
+  "news_title": "News",
+  "pages": [
+    {
+      "slug": "councils",
+      "title": "For councils",
+      "intro": ""
+    },
+    {
+      "slug": "using-a-form",
+      "title": "Help with a form",
+      "intro": "You're on a real form if the link came from your council's own website."
+    },
+    {
+      "slug": "contact",
+      "title": "Contact us",
+      "intro": ""
+    }
+  ],
+  "news": [
+    {
+      "days": 9,
+      "title": "Stop asking for a title",
+      "category": "News",
+      "text": [
+        "Mr, Mrs, Ms, Dr? Most forms never use the answer. We took it off 300 forms, and nobody noticed."
+      ]
+    },
+    {
+      "days": 28,
+      "title": "Two more councils join",
+      "category": "News",
+      "text": [
+        "Welcome to Tollan and Farrow Bay. That makes 22."
+      ]
+    },
+    {
+      "days": 57,
+      "title": "The most misunderstood question of the year",
+      "category": "News",
+      "text": [
+        "\"What is your current status?\" People answered \"tired\"."
+      ]
+    }
+  ]
+}

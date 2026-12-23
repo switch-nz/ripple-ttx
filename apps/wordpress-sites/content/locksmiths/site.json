@@ -1,0 +1,64 @@
+{
+  "title": "The Locksmiths",
+  "kind": "criminal",
+  "about": "A criminal group's leak site. Stays off until an exercise needs it",
+  "starts": "off",
+  "tagline": "We open things.",
+  "layout": "leak",
+  "font_head": "jetbrains-mono",
+  "font_body": "jetbrains-mono",
+  "menu": [
+    [
+      "Front page",
+      "/"
+    ],
+    [
+      "How this works",
+      "/rules/"
+    ],
+    [
+      "Press",
+      "/press/"
+    ]
+  ],
+  "footer": {},
+  "news_title": "Notices",
+  "pages": [
+    {
+      "slug": "rules",
+      "title": "How this works",
+      "intro": ""
+    },
+    {
+      "slug": "press",
+      "title": "Press",
+      "intro": ""
+    }
+  ],
+  "news": [
+    {
+      "days": 1,
+      "title": "We do not touch your phones",
+      "category": "News",
+      "text": [
+        "If someone rings you and says they are us, they are not us. We write."
+      ]
+    },
+    {
+      "days": 20,
+      "title": "New proof tool",
+      "category": "News",
+      "text": [
+        "Send us two locked files and we return them open. Free. This is so you know we can."
+      ]
+    },
+    {
+      "days": 44,
+      "title": "On insurance",
+      "category": "News",
+      "text": [
+        "We have read your policy. It was in the same folder as the passwords."
+      ]
+    }
+  ]
+}

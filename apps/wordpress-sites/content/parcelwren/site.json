@@ -1,0 +1,104 @@
+{
+  "title": "Parcelwren",
+  "kind": "supplier",
+  "about": "Supplier of the retailer's deliveries",
+  "tagline": "Next-day parcels across the region.",
+  "font_head": "figtree",
+  "font_body": "figtree",
+  "phone": "0800 555 0188",
+  "email": "hello@parcelwren.rpl",
+  "address": [
+    "5 Airfield Road, Portwick"
+  ],
+  "menu": [
+    [
+      "Getting a parcel",
+      "/receiving/"
+    ],
+    [
+      "For shops",
+      "/shops/"
+    ],
+    [
+      "Spot a fake",
+      "/scams/"
+    ],
+    [
+      "News",
+      "/news/"
+    ]
+  ],
+  "cta": [
+    "Contact",
+    "/contact/"
+  ],
+  "footer": {
+    "Parcelwren": [
+      [
+        "Getting a parcel",
+        "/receiving/"
+      ],
+      [
+        "For shops",
+        "/shops/"
+      ],
+      [
+        "Spot a fake",
+        "/scams/"
+      ],
+      [
+        "Contact",
+        "/contact/"
+      ]
+    ]
+  },
+  "news_title": "News",
+  "pages": [
+    {
+      "slug": "receiving",
+      "title": "Getting a parcel",
+      "intro": "Weekdays 8am to 7pm, Saturdays until 1pm."
+    },
+    {
+      "slug": "shops",
+      "title": "For shops",
+      "intro": "6.20 a parcel, anywhere in the region."
+    },
+    {
+      "slug": "scams",
+      "title": "Spot a fake message",
+      "intro": ""
+    },
+    {
+      "slug": "contact",
+      "title": "Contact us",
+      "intro": ""
+    }
+  ],
+  "news": [
+    {
+      "days": 6,
+      "title": "Twelve electric vans join the fleet",
+      "category": "News",
+      "text": [
+        "They cover Portwick and Eastmoor. The rest of the region follows when the chargers are in."
+      ]
+    },
+    {
+      "days": 23,
+      "title": "Leave a better delivery note",
+      "category": "News",
+      "text": [
+        "\"Behind the bins\" is good. \"The usual place\" is less good if your driver is new."
+      ]
+    },
+    {
+      "days": 47,
+      "title": "Saturday deliveries in Fernley",
+      "category": "News",
+      "text": [
+        "You asked, and enough of you asked. Starts this weekend."
+      ]
+    }
+  ]
+}

@@ -200,6 +200,16 @@ for sid, host in (("fakebook", "fakebook.rpl"), ("viruspartial.rpl", "virusparti
     r = panel("web/set", {"site": sid, "action": "restore"})
     time.sleep(1.5)
     check(f"{sid} restored exactly", page(host)[0] == before[0] and (sid == "aquaflow-water.rpl" or page(host) == before), r)
+if "aquaflow-water.rpl" in sites:
+    ours = lambda host, text: text in str(page(host))
+    check("the organisations' sites have their pages", ours("aquaflow-water.rpl", "in your water?") and ours("aquaflow-water.rpl", "ripple-org/site/art/hero.svg"))
+    now = {s["host"]: s["on"] for s in panel("status")["websites"]}
+    need = panel("status")["exercise"]["sites"]
+    check("the exercise's websites are on, and the leak site is off", all(now[h] for h in need) and not now["locksmiths.rpl"], now)
+    check("a website that's off can't be opened", not ours("locksmiths.rpl", "We open things"))
+    r = panel("web/set", {"site": "locksmiths.rpl", "action": "on"})
+    time.sleep(1.5)
+    check("an inject can turn a website on", r.get("ok") and ours("locksmiths.rpl", "We open things"), r)
 
 # --- reset
 panel("web/set", {"site": "why", "action": "deface"})
@@ -211,6 +221,8 @@ check("ending the exercise shows the debrief", slide()[1] == "debrief", slide()[
 steps = [s["id"] for s in panel("reset/preview")["steps"] if s.get("default") and not s.get("disabled")]
 r = panel("reset", {"steps": steps, "confirm": "RESET"})
 check("reset finishes", r.get("ok") and all(x["ok"] for x in r["report"]), r)
+time.sleep(1.5)
+check("the reset turns that website off again", "We open things" not in str(page("locksmiths.rpl")))
 check("the slides are back at the start", slide()[1] == "start", slide()[1])
 check("participant mail is gone", inbox(*ben) == [])
 check("shares are empty", sh("find", "/srv/ripple/shares", "-type", "f") == "")

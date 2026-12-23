@@ -204,11 +204,17 @@
         "Legal & Regulatory"
       ],
       "subject": "proof",
-      "body": "You are slow. Here is proof.\n\nWe have 143,000 records. We have customers who need power to stay alive, and maps of every substation. Imagine who else might want those.\n\nReply today or we publish all of it. The price goes up tomorrow.",
+      "body": "You are slow. Here is proof.\n\nWe have 143,000 records. We have customers who need power to stay alive, and maps of every substation. Imagine who else might want those.\n\nReply today or we publish all of it. The price goes up tomorrow.\n\nYou can read about us at http://locksmiths.rpl. Your name is not there yet.",
       "attachments": [
         "files/leak_sample.txt"
       ],
-      "notes": "The entries are invented. Substation maps are a safety risk to the public and other power companies. The medical list tells criminals who would panic most at a scam call about their power. Who decides about paying, or even replying? Paying doesn't guarantee systems or silence, and may be against the law in some places. Look for police, insurer and legal advice."
+      "web": [
+        {
+          "site": "locksmiths.rpl",
+          "action": "on"
+        }
+      ],
+      "notes": "The entries are invented. Substation maps are a safety risk to the public and other power companies. The medical list tells criminals who would panic most at a scam call about their power. Who decides about paying, or even replying? Paying doesn't guarantee systems or silence, and may be against the law in some places. Look for police, insurer and legal advice. Their website, locksmiths.rpl, comes online with this message. It names nobody. The reset takes it away again."
     },
     {
       "id": "I10",

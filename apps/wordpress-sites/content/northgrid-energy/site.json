@@ -1,0 +1,136 @@
+{
+  "title": "NorthGrid Energy",
+  "kind": "organisation",
+  "about": "The power company",
+  "tagline": "The lines company for 140,000 customers.",
+  "font_head": "archivo",
+  "font_body": "libre-franklin",
+  "phone": "0800 555 0120",
+  "email": "hello@northgrid-energy.rpl",
+  "address": [
+    "40 Turbine Street, Eastmoor"
+  ],
+  "menu": [
+    [
+      "Outages",
+      "/outages/"
+    ],
+    [
+      "Safety",
+      "/safety/"
+    ],
+    [
+      "Medical equipment",
+      "/medical-equipment/"
+    ],
+    [
+      "New connection",
+      "/new-connection/"
+    ],
+    [
+      "News",
+      "/news/"
+    ]
+  ],
+  "cta": [
+    "Contact",
+    "/contact/"
+  ],
+  "footer": {
+    "Help": [
+      [
+        "Outages",
+        "/outages/"
+      ],
+      [
+        "Medical equipment",
+        "/medical-equipment/"
+      ],
+      [
+        "Fallen lines",
+        "/safety/"
+      ]
+    ],
+    "NorthGrid": [
+      [
+        "About us",
+        "/about/"
+      ],
+      [
+        "News",
+        "/news/"
+      ],
+      [
+        "Contact",
+        "/contact/"
+      ]
+    ]
+  },
+  "pages": [
+    {
+      "slug": "outages",
+      "title": "Outages",
+      "intro": "Unplanned outages first, then the work we have planned."
+    },
+    {
+      "slug": "medical-equipment",
+      "title": "Medical equipment at home",
+      "intro": "If someone at home relies on powered equipment, tell us before you need us."
+    },
+    {
+      "slug": "safety",
+      "title": "Fallen lines and safety",
+      "intro": "Treat every line as live, even if it isn't sparking."
+    },
+    {
+      "slug": "new-connection",
+      "title": "New connection",
+      "intro": "From a garden shed to a solar farm."
+    },
+    {
+      "slug": "about",
+      "title": "About NorthGrid",
+      "intro": "We own the poles and wires. Your retailer sends the bill."
+    },
+    {
+      "slug": "contact",
+      "title": "Contact us",
+      "intro": ""
+    }
+  ],
+  "news": [
+    {
+      "days": 7,
+      "title": "Tree trimming on Mill Lane and Station Road",
+      "category": "News",
+      "text": [
+        "Our contractors will be trimming trees near lines in Eastmoor this week and next. They carry ID and will knock before going onto your property.",
+        "Expect some noise between 8am and 4pm, and short road closures."
+      ]
+    },
+    {
+      "days": 16,
+      "title": "A new transformer for Quarry Road",
+      "category": "News",
+      "text": [
+        "More people are charging cars at home, so Quarry Road needs more power. The new transformer is twice the size of the old one and a good deal quieter."
+      ]
+    },
+    {
+      "days": 33,
+      "title": "Winter ready: 412 poles replaced",
+      "category": "News",
+      "text": [
+        "We finished this year's pole programme three weeks early. The Fernley valley, which lost power five times last winter, had most of the work."
+      ]
+    },
+    {
+      "days": 58,
+      "title": "Apprentices wanted",
+      "category": "News",
+      "text": [
+        "We are taking on eight line apprentices. You need to be 17 or older, comfortable at heights, and happy to work outside. No experience needed."
+      ]
+    }
+  ]
+}

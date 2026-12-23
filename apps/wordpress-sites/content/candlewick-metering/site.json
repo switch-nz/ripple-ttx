@@ -1,0 +1,96 @@
+{
+  "title": "Candlewick Metering",
+  "kind": "supplier",
+  "about": "Supplier that runs the power company's smart meters",
+  "tagline": "Smart meters for six power companies.",
+  "font_head": "archivo",
+  "font_body": "libre-franklin",
+  "logo_text": "Candlewick",
+  "phone": "0800 555 0184",
+  "email": "hello@candlewick-metering.rpl",
+  "address": [
+    "9 Lamp Street, Eastmoor"
+  ],
+  "menu": [
+    [
+      "Your meter",
+      "/your-meter/"
+    ],
+    [
+      "Power companies",
+      "/power-companies/"
+    ],
+    [
+      "News",
+      "/news/"
+    ]
+  ],
+  "cta": [
+    "Contact",
+    "/contact/"
+  ],
+  "footer": {
+    "Candlewick": [
+      [
+        "Your meter",
+        "/your-meter/"
+      ],
+      [
+        "Power companies",
+        "/power-companies/"
+      ],
+      [
+        "News",
+        "/news/"
+      ],
+      [
+        "Contact",
+        "/contact/"
+      ]
+    ]
+  },
+  "news_title": "News",
+  "pages": [
+    {
+      "slug": "your-meter",
+      "title": "Your meter",
+      "intro": ""
+    },
+    {
+      "slug": "power-companies",
+      "title": "For power companies",
+      "intro": ""
+    },
+    {
+      "slug": "contact",
+      "title": "Contact us",
+      "intro": ""
+    }
+  ],
+  "news": [
+    {
+      "days": 10,
+      "title": "Meter visits in Hillcrest this month",
+      "category": "News",
+      "text": [
+        "We are replacing 1,400 meters from 2011. The visit takes 20 minutes and your power will be off for five."
+      ]
+    },
+    {
+      "days": 29,
+      "title": "99.4 percent of readings on time",
+      "category": "News",
+      "text": [
+        "That is our best quarter so far. The missing ones were mostly in valleys, where we are adding radio masts."
+      ]
+    },
+    {
+      "days": 55,
+      "title": "Old meters, new life",
+      "category": "News",
+      "text": [
+        "Eleven tonnes of old meters have been recycled. The copper went into new cable."
+      ]
+    }
+  ]
+}

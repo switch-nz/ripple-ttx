@@ -196,6 +196,12 @@ details.collapse.setup>summary .sum-title{font-weight:600;color:var(--muted)}
 .wizard .pick label{display:flex;gap:12px;padding:13px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
 .wizard .pick label:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
 .wizard .pick input{margin-top:3px;width:18px;height:18px;accent-color:var(--accent);flex:none}
+.wizard .sites{border:0;padding:0;margin:0 0 16px}
+.wizard .sites legend{font-weight:700;padding:0;margin-bottom:4px}
+.wizard .sites label{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.wizard .sites input{margin-top:3px;width:18px;height:18px;accent-color:var(--accent);flex:none}
+.site-off{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.site-off:last-child{border:0}
 .wizard .problem{color:var(--red);font-weight:600;min-height:22px;margin:8px 0}
 .wizard ol{padding-left:20px} .wizard li{margin-bottom:8px}
 .logins td{vertical-align:top;font-size:13px} .logins td+td{font-family:var(--mono);word-break:break-word}
@@ -469,11 +475,12 @@ async function openSetup(){
   const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const zone = o.first_time ? here : o.time_zone;
   W = {o, i:0, busy:false, problem:"",
-    steps: [...(o.first_time ? ["password"] : []), "sector", "incident", "basics", "check"],
+    steps: [...(o.first_time ? ["password"] : []), "sector", "incident", ...(o.websites.length ? ["websites"] : []), "basics", "check"],
     v: {password:"", password2:"", platform_name:o.platform_name,
         // One sector on offer: suggest it. More: the person has to choose.
         sector: o.first_time ? (o.sectors.length === 1 ? o.sectors[0] : null) : o.sector,
         incident_type: o.first_time ? null : o.incident_type,
+        sites: null, // chosen to suit the exercise, on the way into that step
         time_zone: o.time_zones.includes(zone) ? zone : "",
         share_password: o.shares && o.first_time ? o.suggested_share_password : ""}};
   $("#appView").classList.add("hidden");
@@ -503,6 +510,16 @@ function pickRow(key, value, label, detail){
   return `<label><input type="radio" name="${key}" data-w="${key}" value="${esc(value)}" ${W.v[key]===value?"checked":""}>
     <div><b>${esc(label)}</b><div class="small muted">${esc(detail).replace(/\n/g,"<br>")}</div></div></label>`;
 }
+// Ticks the sites that the exercises left by the last two answers need. What was ticked by hand is kept until those answers change.
+function setupSites(){
+  const found = setupExercises(), key = JSON.stringify([W.v.sector, W.v.incident_type]);
+  if(W.sitesFor === key) return;
+  W.sitesFor = key;
+  const need = new Set(found.flatMap(e => e.sites));
+  W.v.sites = W.o.websites.filter(s => need.has(s.host) || (need.size && RIPPLE_SITES[s.kind] ? false : s.on)).map(s => s.id);
+}
+const RIPPLE_SITES = {organisation:"Organisations", supplier:"Their suppliers", criminal:"Criminals"};
+const siteGroups = list => [...Object.entries(RIPPLE_SITES).map(([k,l]) => [l, list.filter(s => s.kind === k)]), ["Social media, news and other sites", list.filter(s => !RIPPLE_SITES[s.kind])]].filter(g => g[1].length);
 const SETUP = {
   password: () => `<h1>Welcome to RIPPLE</h1>
     <p class="muted">A few questions, then you're ready to run an exercise. It takes about two minutes.</p>
@@ -517,6 +534,11 @@ const SETUP = {
     <p class="muted">It sets what goes wrong. ${W.v.sector ? `These have an exercise for ${esc(W.v.sector)}.` : "Some are only available for certain sectors."}</p>
     <div class="pick">${setupIncidents().map(t => pickRow("incident_type", t, t, setupExercises({incident_type:t}).map(e => e.title).join("\n"))).join("")}
       ${pickRow("incident_type", "", "I'll decide later", "Show every kind of incident")}</div>`,
+  websites: () => `<h1>Which websites do you need?</h1>
+    <p class="muted">These are made-up websites that participants can visit. The ones ${setupExercises().length === 1 ? "your exercise uses" : "your exercises use"} are ticked. The rest stay switched off.</p>
+    ${siteGroups(W.o.websites).map(([label, list]) => `<fieldset class="sites"><legend>${label}</legend>${list.map(s => `<label><input type="checkbox" data-wsite="${esc(s.id)}" ${W.v.sites.includes(s.id)?"checked":""}>
+      <div><b>${esc(s.title || s.host)}</b><div class="small muted">${esc([s.title && s.host, s.about].filter(Boolean).join(". "))}</div></div></label>`).join("")}</fieldset>`).join("")}
+    <p class="small muted">You can switch any of them later on the Websites tab.</p>`,
   basics: () => `<h1>Basic settings</h1>
     <label class="f"><span>Name</span><input type="text" data-w="platform_name" maxlength="40" value="${esc(W.v.platform_name)}">
       <div class="help">Shown at the top of this control panel.</div></label>
@@ -528,6 +550,7 @@ const SETUP = {
     <table>${[
       ["Sector", W.v.sector || "All sectors"], ["Incident", W.v.incident_type || "All kinds"],
       ["Exercise", setupExercises().length === 1 ? setupExercises()[0].title : `Choose from ${setupExercises().length} on the Exercises tab`], ["Name", W.v.platform_name],
+      ...(W.o.websites.length ? [["Websites", W.o.websites.filter(s => W.v.sites.includes(s.id)).map(s => s.title || s.host).join(", ") || "None"]] : []),
       ...(W.o.time_zones.length ? [["Time zone", W.v.time_zone.replace(/_/g," ")]] : []),
       ...(W.o.shares ? [["File share password", W.v.share_password || "Not changed"]] : []),
     ].map(([k,v]) => `<tr><td class="muted">${k}</td><td><b>${esc(v)}</b></td></tr>`).join("")}</table>
@@ -566,11 +589,13 @@ document.addEventListener("submit", async e => {
     // A different sector may not have the incident chosen before
     if(!W.problem && W.steps[W.i] === "sector" && W.v.incident_type && !setupIncidents().includes(W.v.incident_type)) W.v.incident_type = null;
     if(!W.problem) W.i++;
+    if(W.steps[W.i] === "websites") setupSites();
     return renderSetup();
   }
   W.busy = true; renderSetup();
   try{
     const {password2, ...answers} = W.v;
+    if(!answers.sites) delete answers.sites;
     await api("/api/setup/finish", answers);
     S.exFilter = null;
     await poll(true);
@@ -600,6 +625,10 @@ async function printLogins(){
   $("#print").innerHTML = `<h2>${esc(S.st.config.platform_name)}: logins for facilitators only</h2>${loginsTable(r.logins)}`;
   window.print();
 }
+document.addEventListener("change", e => {
+  const id = W && e.target.dataset.wsite;
+  if(id) W.v.sites = e.target.checked ? [...W.v.sites, id] : W.v.sites.filter(s => s !== id);
+});
 document.addEventListener("input", e => { if(W && e.target.dataset.w) W.v[e.target.dataset.w] = e.target.value; });
 
 /* ------------------------------------------------------------------ poll & render */
@@ -924,7 +953,7 @@ function webSiteCard(s, st, pages){
   return `<div class="card web-card${prot?" prot":""}">
     <div class="web-top">
       <span class="web-dot ${prot?"protected":stt}"></span>
-      <div style="min-width:0"><div class="web-name">${esc(s.label)} ${srcTag}</div>${s.url?`<a class="web-url" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a>`:`<div class="small muted">no URL set</div>`}</div>
+      <div style="min-width:0"><div class="web-name">${esc(s.title || s.label)} ${s.title ? "" : srcTag}</div>${s.url?`<a class="web-url" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a>`:`<div class="small muted">no URL set</div>`}</div>
       ${prot ? `<span class="web-status protected" title="${protT}">🔒 Protected</span>` : `<span class="web-status ${stt}">${label}</span>`}
     </div>
     <div class="web-root">root: ${esc(s.root || "⚠ not set")}${s.conf?` · nginx: ${esc(s.conf)}`:""}${sub?` · ${sub}`:""}${prot?` · excluded (${esc(s.protect_reason)})`:""}</div>
@@ -934,26 +963,35 @@ function webSiteCard(s, st, pages){
       <button class="btn" data-act="web" data-site="${esc(s.id)}" data-action="outage" ${s.root?"":"disabled"}>Offline (page)</button>
       <button class="btn" data-act="web" data-site="${esc(s.id)}" data-action="nginx503" title="${s.conf?"Swap the nginx vhost to return a real 503":"Set this site's nginx config path to enable"}" ${s.conf?"":"disabled"}>503 (nginx)</button>
       <span class="spacer"></span>
+      ${s.switchable ? `<button class="btn ghost" data-act="web-switch" data-site="${esc(s.id)}" title="Take this site out of the exercise. Its address stops working.">Turn off</button>` : ""}
       <button class="btn ${changed?"primary":"ghost"}" data-act="web" data-site="${esc(s.id)}" data-action="restore" ${changed?"":"disabled"}>Restore</button>
     </div>`}
   </div>`;
 }
 function renderWebsites(){
   const st = S.st, sites = st.websites || [], pages = st.web_pages || [];
-  const active = sites.filter(s => !s.protected), protd = sites.filter(s => s.protected);
+  const active = sites.filter(s => !s.protected && s.on), off = sites.filter(s => !s.protected && !s.on), protd = sites.filter(s => s.protected);
+  const need = st.exercise ? st.exercise.sites : [], wrong = need.length && (off.some(s => need.includes(s.host)) || active.some(s => RIPPLE_SITES[s.kind] && s.switchable && !need.includes(s.host)));
   const anyAltered = active.some(s => (s.state.status || "normal") !== "normal");
   const openProt = S.sectionOpen.has("web-protected");
   $("#view").innerHTML = `
   <div class="grid">
     <div class="card row">
-      <div style="min-width:0"><b>Website incident simulation</b>
-        <div class="small muted">Swap a site's <code>${esc(st.config.web_index_name || "index.html")}</code> to simulate a defacement or an outage, then restore it in one click. Scenario pages live in <code>${esc(st.config.web_pages_dir)}/</code>.</div></div>
+      <div style="min-width:0"><b>Websites participants can visit</b>
+        <div class="small muted">Choosing an exercise turns on the websites it needs. Here you can turn others on or off, deface one or take it offline, and put it back in one click.${wrong ? ` <b>The sites that are on now don't match ${esc(st.exercise.title)}.</b>` : ""}</div></div>
       <span class="spacer"></span>
+      ${wrong ? `<button class="btn" data-act="web-match">Match the exercise</button>` : ""}
       ${anyAltered ? `<button class="btn warn" data-act="web-restore-all">Restore all</button>` : ""}
     </div>
     ${webDiscoveryCard(st)}
     ${active.length ? active.map(s => webSiteCard(s, st, pages)).join("")
       : (sites.length ? "" : `<div class="card empty">No websites configured yet.<br><span class="small">Add them in <b>Settings → Websites</b>, one per line:<br><code>Label | http://host | /var/www/html/site</code></span></div>`)}
+    ${off.length ? `<details class="collapse" ${S.sectionOpen.has("web-off")||!active.length?"open":""} data-section="web-off">
+      <summary><span class="sum-title">Turned off <span class="chip">${off.length}</span></span><span class="small muted">participants can't open these</span></summary>
+      <div class="collapse-body">${siteGroups(off).map(([label, list]) => `<h3 style="margin:10px 0 0;font-size:14px">${label}</h3>${list.map(s => `<div class="site-off">
+        <div style="min-width:0"><b>${esc(s.title || s.label)}</b><div class="small muted">${esc([s.title && s.host, s.about].filter(Boolean).join(". "))}</div></div><span class="spacer"></span>
+        <button class="btn" data-act="web-switch" data-site="${esc(s.id)}" data-on="1" ${s.switchable?"":"disabled"}>Turn on</button></div>`).join("")}`).join("")}</div>
+    </details>` : ""}
     ${protd.length ? `<details class="collapse" ${openProt?"open":""} data-section="web-protected">
       <summary><span class="sum-title">🔒 Protected sites <span class="chip">${protd.length}</span></span><span class="small muted">excluded from all impact</span></summary>
       <div class="collapse-body grid">${protd.map(s => webSiteCard(s, st, pages)).join("")}</div>
@@ -1201,6 +1239,10 @@ document.addEventListener("click", async e => {
     case "ex-select": act("/api/exercise/select", {id}, "Exercise selected").then(r => r && setTab("run")); break;
     case "ex-reload": act("/api/exercise/reload", {}, "Exercise packs reloaded"); break;
     /* websites */
+    case "web-switch": {
+      const on = !!el.dataset.on, name = el.dataset.site;
+      await act("/api/web/switch", {sites:{[name]:on}}, on ? "Website turned on" : "Website turned off"); break; }
+    case "web-match": await act("/api/web/match", {}, "Websites now match the exercise"); break;
     case "web": {
       const site = el.dataset.site, action = el.dataset.action;
       const page = action === "deface" ? (document.getElementById("wp-" + site)?.value || null) : null;

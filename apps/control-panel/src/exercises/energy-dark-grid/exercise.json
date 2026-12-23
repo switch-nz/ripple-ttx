@@ -4,6 +4,9 @@
   "incident_type": "Control system attack",
   "duration_min": 120,
   "summary": "A power company loses supply to 23,000 customers when someone opens its breakers from outside, then freezes the control room's screens. Tests safe restoration, coordination between IT and the control room, and crisis communication with worried customers, a regulator and live television.",
+  "sites": [
+    "northgrid-energy.rpl"
+  ],
   "roles": [
     "Exec",
     "IT Security",

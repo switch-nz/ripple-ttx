@@ -1,0 +1,161 @@
+{
+  "title": "Merrowbank Hospital",
+  "kind": "organisation",
+  "about": "The hospital",
+  "tagline": "A 280-bed public hospital with a 24-hour emergency department.",
+  "font_head": "source-sans-3",
+  "font_body": "source-sans-3",
+  "phone": "0800 555 0130",
+  "email": "hello@merrowbank-hospital.rpl",
+  "address": [
+    "1 Hospital Road, Merrowbank"
+  ],
+  "utility_note": "Nurse Line, free advice 24 hours: 0800 555 0135",
+  "utility": [
+    [
+      "About us",
+      "/about/"
+    ],
+    [
+      "Your records",
+      "/your-records/"
+    ],
+    [
+      "News",
+      "/news/"
+    ]
+  ],
+  "menu": [
+    [
+      "Emergency",
+      "/emergency/"
+    ],
+    [
+      "Appointments",
+      "/appointments/"
+    ],
+    [
+      "Wards and clinics",
+      "/departments/"
+    ],
+    [
+      "Visiting",
+      "/visiting/"
+    ]
+  ],
+  "cta": [
+    "Contact",
+    "/contact/"
+  ],
+  "footer": {
+    "Patients": [
+      [
+        "Appointments",
+        "/appointments/"
+      ],
+      [
+        "Your records",
+        "/your-records/"
+      ],
+      [
+        "Emergency",
+        "/emergency/"
+      ]
+    ],
+    "Visitors": [
+      [
+        "Visiting hours",
+        "/visiting/"
+      ],
+      [
+        "Wards and clinics",
+        "/departments/"
+      ]
+    ],
+    "Merrowbank": [
+      [
+        "About us",
+        "/about/"
+      ],
+      [
+        "News",
+        "/news/"
+      ],
+      [
+        "Contact",
+        "/contact/"
+      ]
+    ]
+  },
+  "pages": [
+    {
+      "slug": "emergency",
+      "title": "Emergency department",
+      "intro": "Open 24 hours, on the ground floor, Hospital Road entrance."
+    },
+    {
+      "slug": "appointments",
+      "title": "Your appointment",
+      "intro": "Your letter has the clinic, the time and the floor."
+    },
+    {
+      "slug": "departments",
+      "title": "Wards and clinics",
+      "intro": ""
+    },
+    {
+      "slug": "visiting",
+      "title": "Visiting",
+      "intro": "10am to 8pm, every day."
+    },
+    {
+      "slug": "your-records",
+      "title": "Your records and privacy",
+      "intro": "You have a right to see what we hold about you."
+    },
+    {
+      "slug": "about",
+      "title": "About Merrowbank",
+      "intro": "A public hospital since 1931."
+    },
+    {
+      "slug": "contact",
+      "title": "Contact us",
+      "intro": ""
+    }
+  ],
+  "news": [
+    {
+      "days": 5,
+      "title": "A quieter waiting room for children",
+      "category": "News",
+      "text": [
+        "Young patients in the emergency department now have a room of their own, with soft lights and a mural painted by students from Eastmoor School."
+      ]
+    },
+    {
+      "days": 14,
+      "title": "Flu vaccinations: free for over 65s",
+      "category": "News",
+      "text": [
+        "Come to the main entrance any weekday between 9am and 4pm. You don't need an appointment. Pregnant people and anyone with a long-term condition can have one free too."
+      ]
+    },
+    {
+      "days": 31,
+      "title": "New scanner is up and running",
+      "category": "News",
+      "text": [
+        "It takes a full image in under a minute, which means shorter waits. It replaces a machine that has worked since 2009."
+      ]
+    },
+    {
+      "days": 52,
+      "title": "Thank you, night shift",
+      "category": "News",
+      "text": [
+        "Forty-one staff received long service awards this month. Between them they have worked at Merrowbank for 1,030 years."
+      ]
+    }
+  ]
+}

@@ -55,7 +55,7 @@ docs/         COMPUTER-SETUP.md — getting the repo and CI running
 
 | Command | What it does |
 |---|---|
-| `sudo ripple-wp-site <name>.rpl "<Title>"` | Add a WordPress site (works offline; no DNS change needed) |
+| `sudo ripple-wp-site <name>.rpl "<Title>"` | Add a WordPress site (works offline; no DNS change needed). It starts empty unless `apps/wordpress-sites/content` has a folder for it |
 | `sudo ripple-mail-sync` | Re-apply the mailbox lists (keeps existing mail) |
 | `sudo ripple-net static 10.10.0.1/24` | Give the server a fixed address (`ripple-net dhcp` to undo) |
 | `sudo ripple-dns-sync --force` | Re-point `*.rpl` at this server now |

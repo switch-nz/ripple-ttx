@@ -1,0 +1,445 @@
+{
+  "title": "SkyHarbour International Airport",
+  "kind": "organisation",
+  "about": "The airport",
+  "tagline": "Flights, parking and help at SkyHarbour.",
+  "font_head": "dm-sans",
+  "font_body": "dm-sans",
+  "logo_text": "SkyHarbour",
+  "phone": "0800 555 0170",
+  "email": "hello@skyharbour-airport.rpl",
+  "address": [
+    "Terminal Road, SkyHarbour"
+  ],
+  "menu": [
+    [
+      "Flights",
+      "/flights/"
+    ],
+    [
+      "Parking",
+      "/parking/"
+    ],
+    [
+      "Before you fly",
+      "/before-you-fly/"
+    ],
+    [
+      "Help",
+      "/help/"
+    ],
+    [
+      "News",
+      "/news/"
+    ]
+  ],
+  "cta": [
+    "Contact",
+    "/contact/"
+  ],
+  "footer": {
+    "Flying": [
+      [
+        "Flights",
+        "/flights/"
+      ],
+      [
+        "Before you fly",
+        "/before-you-fly/"
+      ],
+      [
+        "Help",
+        "/help/"
+      ]
+    ],
+    "Getting here": [
+      [
+        "Parking",
+        "/parking/"
+      ]
+    ],
+    "The airport": [
+      [
+        "About",
+        "/about/"
+      ],
+      [
+        "News",
+        "/news/"
+      ],
+      [
+        "Contact",
+        "/contact/"
+      ]
+    ]
+  },
+  "boards": {
+    "departures": {
+      "time": "Time",
+      "columns": [
+        "Flight",
+        "To",
+        "Gate"
+      ],
+      "keep": 15,
+      "words": {
+        "done": "Departed",
+        "soon": "Final call",
+        "soon_mins": 15,
+        "next": "Boarding",
+        "next_mins": 40,
+        "later": "On time",
+        "late": "Now"
+      },
+      "rows": [
+        {
+          "at": "05:50",
+          "cells": [
+            "AV 101",
+            "Kestonhaven",
+            "2"
+          ]
+        },
+        {
+          "at": "06:20",
+          "cells": [
+            "TR 440",
+            "Farrow Bay",
+            "5"
+          ]
+        },
+        {
+          "at": "06:45",
+          "cells": [
+            "AV 215",
+            "Tollan",
+            "1"
+          ]
+        },
+        {
+          "at": "07:30",
+          "cells": [
+            "NW 18",
+            "Lyrre",
+            "8"
+          ]
+        },
+        {
+          "at": "08:10",
+          "cells": [
+            "TR 442",
+            "Ostermark",
+            "4"
+          ],
+          "late": 25
+        },
+        {
+          "at": "09:05",
+          "cells": [
+            "AV 103",
+            "Kestonhaven",
+            "2"
+          ]
+        },
+        {
+          "at": "10:15",
+          "cells": [
+            "SB 77",
+            "Marrakon",
+            "9"
+          ]
+        },
+        {
+          "at": "11:00",
+          "cells": [
+            "TR 444",
+            "Farrow Bay",
+            "5"
+          ]
+        },
+        {
+          "at": "12:20",
+          "cells": [
+            "NW 22",
+            "Lyrre",
+            "8"
+          ]
+        },
+        {
+          "at": "13:05",
+          "cells": [
+            "AV 219",
+            "Tollan",
+            "1"
+          ],
+          "late": 40
+        },
+        {
+          "at": "14:30",
+          "cells": [
+            "AV 105",
+            "Kestonhaven",
+            "3"
+          ]
+        },
+        {
+          "at": "15:15",
+          "cells": [
+            "SB 81",
+            "Port Alban",
+            "7"
+          ]
+        },
+        {
+          "at": "16:00",
+          "cells": [
+            "TR 446",
+            "Farrow Bay",
+            "5"
+          ]
+        },
+        {
+          "at": "17:10",
+          "cells": [
+            "AV 107",
+            "Kestonhaven",
+            "2"
+          ]
+        },
+        {
+          "at": "17:45",
+          "cells": [
+            "NW 26",
+            "Ostermark",
+            "4"
+          ]
+        },
+        {
+          "at": "18:35",
+          "cells": [
+            "AV 221",
+            "Tollan",
+            "1"
+          ],
+          "late": 20
+        },
+        {
+          "at": "19:40",
+          "cells": [
+            "SB 79",
+            "Marrakon",
+            "9"
+          ]
+        },
+        {
+          "at": "20:55",
+          "cells": [
+            "TR 448",
+            "Farrow Bay",
+            "6"
+          ]
+        },
+        {
+          "at": "22:10",
+          "cells": [
+            "NW 30",
+            "Lyrre",
+            "8"
+          ]
+        },
+        {
+          "at": "23:25",
+          "cells": [
+            "SB 83",
+            "Port Alban",
+            "7"
+          ]
+        }
+      ]
+    },
+    "arrivals": {
+      "time": "Time",
+      "columns": [
+        "Flight",
+        "From",
+        "Door"
+      ],
+      "keep": 30,
+      "words": {
+        "done": "Landed",
+        "next": "Approaching",
+        "next_mins": 20,
+        "soon": "Approaching",
+        "soon_mins": 1,
+        "later": "On time",
+        "late": "Now"
+      },
+      "rows": [
+        {
+          "at": "05:20",
+          "cells": [
+            "SB 78",
+            "Marrakon",
+            "2"
+          ]
+        },
+        {
+          "at": "06:55",
+          "cells": [
+            "AV 100",
+            "Kestonhaven",
+            "1"
+          ]
+        },
+        {
+          "at": "07:40",
+          "cells": [
+            "TR 441",
+            "Farrow Bay",
+            "1"
+          ]
+        },
+        {
+          "at": "09:30",
+          "cells": [
+            "AV 216",
+            "Tollan",
+            "1"
+          ],
+          "late": 15
+        },
+        {
+          "at": "11:20",
+          "cells": [
+            "NW 19",
+            "Lyrre",
+            "2"
+          ]
+        },
+        {
+          "at": "12:50",
+          "cells": [
+            "AV 104",
+            "Kestonhaven",
+            "1"
+          ]
+        },
+        {
+          "at": "14:05",
+          "cells": [
+            "SB 82",
+            "Port Alban",
+            "2"
+          ]
+        },
+        {
+          "at": "15:35",
+          "cells": [
+            "TR 445",
+            "Farrow Bay",
+            "1"
+          ]
+        },
+        {
+          "at": "17:20",
+          "cells": [
+            "NW 25",
+            "Ostermark",
+            "1"
+          ],
+          "late": 35
+        },
+        {
+          "at": "18:50",
+          "cells": [
+            "AV 106",
+            "Kestonhaven",
+            "1"
+          ]
+        },
+        {
+          "at": "20:15",
+          "cells": [
+            "AV 220",
+            "Tollan",
+            "1"
+          ]
+        },
+        {
+          "at": "21:40",
+          "cells": [
+            "SB 80",
+            "Marrakon",
+            "2"
+          ]
+        },
+        {
+          "at": "23:10",
+          "cells": [
+            "TR 449",
+            "Farrow Bay",
+            "1"
+          ]
+        }
+      ]
+    }
+  },
+  "pages": [
+    {
+      "slug": "flights",
+      "title": "Flights",
+      "intro": "Check with your airline too. Gates can change."
+    },
+    {
+      "slug": "parking",
+      "title": "Parking and pick-up",
+      "intro": ""
+    },
+    {
+      "slug": "before-you-fly",
+      "title": "Before you fly",
+      "intro": ""
+    },
+    {
+      "slug": "help",
+      "title": "Help at the airport",
+      "intro": "Tell your airline 48 hours ahead if you can. If you can't, just ask."
+    },
+    {
+      "slug": "about",
+      "title": "About SkyHarbour",
+      "intro": ""
+    },
+    {
+      "slug": "contact",
+      "title": "Contact us",
+      "intro": ""
+    }
+  ],
+  "news": [
+    {
+      "days": 4,
+      "title": "New scanners mean laptops stay in your bag",
+      "category": "News",
+      "text": [
+        "All five security lanes now have them. Queues in the morning are about four minutes shorter."
+      ]
+    },
+    {
+      "days": 19,
+      "title": "Direct flights to Port Alban",
+      "category": "News",
+      "text": [
+        "SouthBank Air will fly twice a day. The trip takes 3 hours 10 minutes."
+      ]
+    },
+    {
+      "days": 41,
+      "title": "Runway lights go solar",
+      "category": "News",
+      "text": [
+        "Panels on the cargo shed roof now power all 1,840 runway lights during the day and charge batteries for the night."
+      ]
+    }
+  ]
+}

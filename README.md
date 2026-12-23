@@ -18,7 +18,7 @@ file shares and more. Nothing needs a real internet connection.
 | VirusPartial | `viruspartial.rpl` | A pretend file checker with prepared results |
 | CTF | `ctf.rpl` | CTFd with a RIPPLE theme |
 | CyberChef | `cyberchef.rpl` | Decoding and analysis tools |
-| Company websites | `<name>.rpl` | WordPress sites for fictional organisations |
+| Company websites | `<name>.rpl` | WordPress sites for fictional organisations, their suppliers and a criminal group. Each exercise turns on the ones it needs |
 
 It also provides DNS and file shares. All the organisations and people in it are fictional.
 

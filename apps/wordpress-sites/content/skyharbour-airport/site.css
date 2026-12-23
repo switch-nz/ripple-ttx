@@ -1,0 +1,7 @@
+:root{--ink:#221a4d;--soft:#5d5680;--brand:#3a2d7d;--brand-dark:#221a4d;--accent:#ffc857;--on-accent:#221a4d;--tint:#f3f1fa;--line:#dcd7ee;--round:16px}
+.btn{border-radius:99px}
+.hero{color:#fff;background:#3a2d7d}
+.hero .words{padding-bottom:clamp(60px,14vw,210px)}
+.flights{background:#fff;border-radius:16px;margin-top:-130px;position:relative;box-shadow:0 18px 50px rgb(34 26 77/.2);padding:clamp(18px,3vw,34px)}
+.board .time{font-size:1.2rem}
+@media(max-width:620px){.hero .words{padding:26px 0 40px}.flights{margin-top:-20px}}

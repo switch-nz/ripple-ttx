@@ -150,7 +150,8 @@ sudo platform-build/provision/install.sh ctf                     # add one later
   trust anchors).
 
 ### 4.4 — WordPress sites (`20-wordpress.sh`)
-- One site per line of `provision/config/sites.list` (`domain|Title`). Each
+- One site per line of `provision/config/sites.list` (`domain|Title`). `ripple-wp-content` gives
+  it a look and pages from `apps/wordpress-sites/content`. Each
   gets `/var/www/html/<domain>`, its own database and user, offline
   hardening (no update checks, no outbound HTTP) and working permalinks.
 - Add a site on a running server with `sudo ripple-wp-site cert2.rpl "Title"`.
@@ -329,7 +330,7 @@ tests DNS handout and nginx together.
 - [ ] `http://viruspartial.rpl/` loads, and checking a file from the water exercise shows a result.
 - [ ] The set-up wizard opens at the address on the server's screen, and finishing it takes the password off that screen.
 - [ ] `http://ripple.rpl/control/` asks for a password, and the one you chose works.
-- [ ] Every site in `sites.list` loads at `http://<site>.rpl/`.
+- [ ] Every site in `sites.list` that is turned on loads at `http://<site>.rpl/`. The control panel's Websites tab shows which are on.
 - [ ] `\\ripple.rpl\injects` opens with the participant login and is
       read-only. `\\ripple.rpl\team` accepts a new file.
 - [ ] On the server: `sudo ufw status` lists only the ports in §4.12, and

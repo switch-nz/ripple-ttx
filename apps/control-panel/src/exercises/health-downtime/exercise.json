@@ -4,6 +4,9 @@
   "incident_type": "Ransomware",
   "duration_min": 120,
   "summary": "A hospital loses patient records, medicine charts and lab results to ransomware, and criminals threaten to publish patient files. Tests keeping patients safe on paper, coordination between clinical staff, IT and ambulances, and compassionate crisis communication under media pressure.",
+  "sites": [
+    "merrowbank-hospital.rpl"
+  ],
   "roles": [
     "Exec",
     "IT Security",
@@ -198,11 +201,17 @@
         "Legal & Privacy"
       ],
       "subject": "proof",
-      "body": "You are slow. Here is proof.\n\nWe have 61,000 patient records. A sample is attached. Reply today or we publish all of it, and we will ring the patients ourselves.\n\nYour insurance will pay. We checked.",
+      "body": "You are slow. Here is proof.\n\nWe have 61,000 patient records. A sample is attached. Reply today or we publish all of it, and we will ring the patients ourselves.\n\nYour insurance will pay. We checked.\n\nYou can read about us at http://locksmiths.rpl. Your name is not there yet.",
       "attachments": [
         "files/leak_sample.txt"
       ],
-      "notes": "The entries are invented. Who decides about paying, or even replying? Paying doesn't guarantee systems or silence. Look for police, insurer and legal advice, and thought for Patient A, B and C as people."
+      "web": [
+        {
+          "site": "locksmiths.rpl",
+          "action": "on"
+        }
+      ],
+      "notes": "The entries are invented. Who decides about paying, or even replying? Paying doesn't guarantee systems or silence. Look for police, insurer and legal advice, and thought for Patient A, B and C as people. Their website, locksmiths.rpl, comes online with this message. It names nobody. The reset takes it away again."
     },
     {
       "id": "I10",
