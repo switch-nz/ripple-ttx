@@ -204,11 +204,17 @@
         "Legal & Privacy"
       ],
       "subject": "proof",
-      "body": "You are slow. Here is proof.\n\nWe have 102,000 records. We have the people who asked you for money, the people who complained about their neighbours, and every email your councillors sent about each other.\n\nReply today or we publish all of it. The price goes up tomorrow.",
+      "body": "You are slow. Here is proof.\n\nWe have 102,000 records. We have the people who asked you for money, the people who complained about their neighbours, and every email your councillors sent about each other.\n\nReply today or we publish all of it. The price goes up tomorrow.\n\nYou can read about us at http://locksmiths.rpl. Your name is not there yet.",
       "attachments": [
         "files/leak_sample.txt"
       ],
-      "notes": "The entries are invented. The councillors' emails will get the attention, but residents face the harm. Many public bodies have rules against paying criminals. Who would have to approve it here? Who decides about paying, or even replying? Paying doesn't guarantee systems or silence, and may be against the law in some places. Look for police, insurer and legal advice."
+      "web": [
+        {
+          "site": "locksmiths.rpl",
+          "action": "on"
+        }
+      ],
+      "notes": "The entries are invented. The councillors' emails will get the attention, but residents face the harm. Many public bodies have rules against paying criminals. Who would have to approve it here? Who decides about paying, or even replying? Paying doesn't guarantee systems or silence, and may be against the law in some places. Look for police, insurer and legal advice. Their website, locksmiths.rpl, comes online with this message. It names nobody. The reset takes it away again."
     },
     {
       "id": "I10",

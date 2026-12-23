@@ -36,6 +36,8 @@ try:
              if "|" in line and not line.startswith("#")]
     for site in sites:
         (tmp / "panel/sandbox/var/www/html" / site).mkdir(parents=True)
+        about = json.loads((REPO / "apps/wordpress-sites/content" / site.split(".")[0] / "site.json").read_text())
+        (tmp / "panel/sandbox/var/www/html" / site / ".ripple-site.json").write_text(json.dumps({"title": about["title"], "kind": about["kind"], "emails": [about["email"]] if "email" in about else []}))
         conf = tmp / "panel/sandbox/etc/nginx/sites-available" / site
         conf.parent.mkdir(parents=True, exist_ok=True)
         conf.write_text(f"server {{ listen 80; server_name {site}; }}\n")
@@ -84,8 +86,15 @@ try:
         panel.state["participants"] = people
         shutil.rmtree(outbox, ignore_errors=True)
         quietly(panel.select_exercise, name)
+        on = lambda: {s["host"] for s in panel.web_sites() if s["on"]}
+        need, later = set(panel.exercise_sites(ex)), {w["site"] for i in ex["injects"] for w in i["web"] if w["action"] == "on"}
+        check(f"{name}: names its websites, and they come with RIPPLE", need and need | later <= set(sites), (need | later) - set(sites))
+        check(f"{name}: only its websites are on", on() == need, on() ^ need)
         problems = {i["id"]: r[1] for i in ex["injects"] for r in [quietly(panel.fire, i["id"])] if not r[0]}
         check(f"{name}: every inject is delivered", not problems, problems)
+        check(f"{name}: injects turn on the sites they should", on() == need | later, on() ^ (need | later))
+        quietly(panel.reset, ["web"])
+        check(f"{name}: the reset puts its websites back", on() == need, on() ^ need)
         mail = [email.message_from_bytes(p.read_bytes(), policy=email.policy.default) for p in outbox.glob("*.eml")]
         text = [m["Subject"] + "\n" + m.get_body().get_content() for m in mail]
         check(f"{name}: no blanks left in the messages", mail and not any(re.search(r"\{\w+\}", t) for t in text))
@@ -107,6 +116,9 @@ try:
                 seen = [n["value"] for n in json.loads(result.read_text())["network"] if re.fullmatch(r"[\d.]+", n["value"])]
                 evidence = "".join(p.read_text(encoding="utf-8") for p in sample.parent.iterdir() if p.suffix in (".log", ".csv"))
                 check(f"{name}: {sample.name}'s addresses are in the evidence", all(a in evidence for a in seen), seen)
+
+    routed = (tmp / "panel/sandbox/etc/postfix/virtual").read_text()
+    check("mail to an address on a website reaches the facilitator", f"hello@aquaflow-water.rpl {WHITE_CELL}" in routed)
 
     sectors, incidents = panel.choices("sector"), panel.choices("incident_type")
     for offered in (sectors, incidents):

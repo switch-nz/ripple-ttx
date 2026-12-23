@@ -1,6 +1,8 @@
-# WordPress sites built into every image — one per line:  domain|Site Title
+# WordPress sites built into every image — one per line:  domain|Site Title|content
 # Each lands in /var/www/html/<domain>. Add more later on a running server with:
 #   sudo ripple-wp-site <domain> "<Title>"
+# "content" is a folder in apps/wordpress-sites/content. Leave it out when it matches the
+# first part of the domain. A site without a folder starts empty.
 # Bind9 answers for all of *.rpl, so a new site needs no DNS change.
 # Reserved for other services (don't use here): ripple, mail, ctf, cyberchef,
 #   why, fakebook, linkup, things, viruspartial
@@ -13,3 +15,14 @@ tidewell-homewares.rpl|Tidewell Homewares
 portwick-council.rpl|Portwick District Council
 portmaris.rpl|Port Maris Authority
 skyharbour-airport.rpl|SkyHarbour International Airport
+
+# Suppliers, for third-party breach exercises and the water exercise
+kestrel-automation.rpl|Kestrel Automation
+fernbrook-systems.rpl|Fernbrook Field Systems
+candlewick-metering.rpl|Candlewick Metering
+larkpost-health.rpl|Larkpost Health
+parcelwren.rpl|Parcelwren
+counterleaf-forms.rpl|Counterleaf Forms
+
+# A criminal group's leak site. Off until an exercise turns it on
+locksmiths.rpl|The Locksmiths

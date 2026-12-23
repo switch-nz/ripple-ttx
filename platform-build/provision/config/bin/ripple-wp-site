@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# ripple-wp-site <domain> [title]
+# ripple-wp-site <domain> [title] [content]
 # Creates an offline WordPress site at /var/www/html/<domain> with its own DB
 # and nginx server block. Works without internet (uses the cached core tarball).
 # A static index.html dropped into the site root takes precedence over WordPress
 # (used for defacement / outage injects).
+# ripple-wp-content then gives it its look and pages, if there is a folder for it.
 set -euo pipefail
 
-domain="${1:?usage: ripple-wp-site <domain> [title]}"
+domain="${1:?usage: ripple-wp-site <domain> [title] [content]}"
 title="${2:-$domain}"
 
 # shellcheck disable=SC1091
@@ -25,7 +26,8 @@ tarball=/opt/ripple/cache/wordpress-latest.tar.gz
 export WP_CLI_CACHE_DIR=/tmp/wp-cli-cache
 
 if [[ -e "$root/wp-config.php" ]]; then
-  echo "    ${domain}: already exists, skipping"
+  echo "    ${domain}: already exists"
+  /usr/local/sbin/ripple-wp-content "$domain" ${3:+"$3"}
   exit 0
 fi
 
@@ -43,7 +45,10 @@ FLUSH PRIVILEGES;
 SQL
 
 install -d -o www-data -g www-data "$root"
-tar -xzf "$tarball" -C "$root" --strip-components=1
+# Without WordPress's own themes when there is one of ours: they take 50 MB on every site
+extra=()
+if [[ -d /opt/ripple/wordpress/theme ]]; then extra=(--exclude='*/wp-content/themes/twenty*'); fi
+tar -xzf "$tarball" -C "$root" --strip-components=1 "${extra[@]}"
 chown -R www-data:www-data "$root"
 
 wpc() { runuser -u www-data -- wp --path="$root" "$@"; }
@@ -74,12 +79,20 @@ server {
         try_files \$uri \$uri/ /index.php?\$args;
     }
 
+    location ~ /\\. { deny all; }
     location ~* /(?:uploads|files)/.*\.php\$ { deny all; }
 
     include snippets/ripple-php.conf;
 }
 EOF
-ln -sf "/etc/nginx/sites-available/${domain}" "/etc/nginx/sites-enabled/${domain}"
+/usr/local/sbin/ripple-wp-content "$domain" ${3:+"$3"}
+# Some sites stay off until an exercise needs them, such as a criminals' leak site
+content="/opt/ripple/wordpress/content/${3:-${domain%%.*}}/site.json"
+if [[ -f "$content" && "$(jq -r '.starts // "on"' "$content")" == off ]]; then
+  echo "    ${domain}: off until an exercise turns it on"
+else
+  ln -sf "/etc/nginx/sites-available/${domain}" "/etc/nginx/sites-enabled/${domain}"
+fi
 nginx -t -q
 systemctl reload nginx
 

@@ -124,6 +124,9 @@ SESSION_TTL = 12 * 3600
 
 
 # --------------------------------------------------------------------------- helpers
+WEB_ACTIONS = ("deface", "outage", "restore", "nginx503", "on", "off")
+
+
 def now() -> float:
     return time.time()
 
@@ -233,6 +236,7 @@ class Panel:
             "adhoc": [],
             "dropped_files": [],
             "site_state": {},
+            "site_switched": {},   # sites an inject turned on or off, and what they were before
             "old_decks": [],
             "log": [],
         }
@@ -328,6 +332,7 @@ class Panel:
             "title": raw.get("title") or d.name,
             "sector": raw.get("sector", ""),
             "incident_type": raw.get("incident_type", ""),
+            "sites": [str(h).strip().lower() for h in (raw.get("sites") or []) if str(h).strip()],
             "duration_min": raw.get("duration_min") or 0,
             "summary": raw.get("summary", ""),
             "briefing": raw.get("briefing", ""),
@@ -354,7 +359,7 @@ class Panel:
             for w in inj["web"]:
                 if not w["site"]:
                     warnings.append(f"{inj['id']}: web inject has no site id")
-                if w["action"] not in ("deface", "outage", "restore", "nginx503"):
+                if w["action"] not in WEB_ACTIONS:
                     warnings.append(f"{inj['id']}: unknown web action '{w['action']}'")
                 if w["page"] and not self.ex_file(ex, w["page"]):
                     warnings.append(f"{inj['id']}: web page not found '{w['page']}'")
@@ -467,6 +472,7 @@ class Panel:
             self._rewind()
             self.log("info", f"Exercise selected: {self.exercises[ex_id]['title']}")
             self.save_state()
+        self.match_sites(self.exercises[ex_id])
         self.exercise_changed()
         return True, "Exercise selected"
 
@@ -920,9 +926,19 @@ class Panel:
         out = []
         for h in kept:
             docroot = self._logical_docroot(root_cfg, h)
-            out.append({"label": h, "url": f"http://{h}", "root": docroot,
-                        "conf": self._match_conf(by_host, by_root, h, root_cfg, docroot), "source": "discovered"})
+            out.append(dict(self._site_about(self.sys_path(docroot)), label=h, url=f"http://{h}", root=docroot,
+                            conf=self._match_conf(by_host, by_root, h, root_cfg, docroot), source="discovered"))
         return out
+
+    @staticmethod
+    def _site_about(root: Path) -> dict:
+        """What ripple-wp-content says about a site: whose it is, and the email addresses on its pages."""
+        try:
+            d = json.loads((root / ".ripple-site.json").read_text(encoding="utf-8"))
+            return {"title": str(d.get("title", "")), "about": str(d.get("about", "")), "kind": str(d.get("kind", "")),
+                    "emails": [str(e).lower() for e in d.get("emails", [])]}
+        except (OSError, ValueError, AttributeError, TypeError):
+            return {}
 
     def _protected(self, site: dict):
         pats = [self.cfg.get("nginx_panel_vhost", "")] + list(self.cfg.get("websites_protected", []))
@@ -954,7 +970,90 @@ class Panel:
         for s in out:
             pr = self._protected(s)
             s["protected"], s["protect_reason"] = bool(pr), (pr or "")
+            s["host"] = (urlparse(s.get("url", "")).hostname or s["label"]).lower()
+            link = self._site_link(s)
+            s["switchable"] = bool(link) and not pr
+            s["on"] = not link or link.exists()
         return out
+
+    # ---- turning sites on and off: nginx serves the ones linked from sites-enabled
+    def _site_link(self, site: dict):
+        """The site's place in sites-enabled, or None if this panel can't switch it."""
+        sa, conf = str(self.cfg.get("nginx_sites_available", "")).strip().rstrip("/"), Path(site.get("conf", "")).name
+        if not sa or not conf or not self.sys_path(f"{sa}/{conf}").is_file():
+            return None
+        link = self.sys_path(str(Path(sa).parent / "sites-enabled")) / conf
+        return link if link.is_symlink() or not link.exists() else None  # a real file there isn't ours to remove
+
+    def switch_sites(self, want: dict, mode: str = "manual"):
+        """want: {site id: on or off}. Changes them together, with one nginx reload, or not at all."""
+        with self.lock:
+            done, sites = [], {s["id"]: s for s in self.web_sites()}
+            for sid, on in want.items():
+                site = sites.get(sid)
+                if not site:
+                    return False, f"Site '{sid}' is not on this server"
+                if site["on"] == bool(on):
+                    continue
+                if not site["switchable"]:
+                    return False, f"{site['label']} can't be turned on or off from here"
+                done.append((site, self._site_link(site), bool(on)))
+            before = self.state["site_switched"]
+            if mode in ("manual", "exercise", "reset"):  # what is chosen now is what a reset goes back to
+                for sid in want:
+                    before.pop(sid, None)
+            if not done:
+                return True, "Nothing to change"
+
+            def put(link, on):
+                link.unlink(missing_ok=True)
+                if on:
+                    link.parent.mkdir(parents=True, exist_ok=True)
+                    link.symlink_to(self.sys_path(self.cfg["nginx_sites_available"]).resolve() / link.name)
+
+            try:
+                for _, link, on in done:
+                    put(link, on)
+                ok, msg = self._nginx_test_reload()
+            except OSError as e:
+                ok, msg = False, f"{type(e).__name__}: {e}"
+            if not ok:
+                for _, link, on in done:
+                    put(link, not on)
+                self._nginx_test_reload()
+                self.log("error", f"Websites not switched: {msg}")
+                self.save_state()
+                return False, f"The websites couldn't be switched, so nothing changed. ({msg})"
+            if mode not in ("manual", "exercise", "reset"):
+                for site, _, on in done:
+                    before.setdefault(site["id"], site["on"])
+            names = {v: ", ".join(s["host"] for s, _, on in done if on is v) for v in (True, False)}
+            text = "; ".join(f"turned {'on' if v else 'off'} {n}" for v, n in names.items() if n)
+            self.log("ok", f"Websites ({mode}): {text}")
+            self.save_state()
+        return True, text[:1].upper() + text[1:]
+
+    def exercise_sites(self, ex: dict, sites: list = None) -> list:
+        """Host names of the sites an exercise needs from the start: the ones it lists, and any its injects change.
+        A site that an inject turns on isn't needed until then."""
+        hosts = {s["id"]: s["host"] for s in (self.web_sites() if sites is None else sites)}
+        uses = [(hosts.get(w["site"], w["site"].lower()), w["action"]) for i in ex["injects"] for w in i["web"] if w["site"]]
+        later = {h for h, action in uses if action == "on"}
+        return list(dict.fromkeys(ex["sites"] + [h for h, _ in uses if h not in later]))
+
+    def match_sites(self, ex: dict):
+        """Turns on the sites an exercise needs, and turns off the other organisations' sites that came with RIPPLE.
+        The social sites, and any site made on this server, are never turned off."""
+        sites = self.web_sites()
+        need = self.exercise_sites(ex, sites)
+        if not need:
+            return True, "This exercise doesn't say which websites it needs"
+        missing = [h for h in need if h not in {s["host"] for s in sites}]
+        if missing:
+            self.log("info", f"Websites this exercise uses that aren't on this server: {', '.join(missing)}")
+        want = {s["id"]: s["host"] in need for s in sites
+                if s["switchable"] and (s["host"] in need or s.get("kind") in ("organisation", "supplier", "criminal"))}
+        return self.switch_sites(want, "exercise")
 
     def web_site(self, sid: str):
         return next((s for s in self.web_sites() if s["id"] == sid), None)
@@ -995,14 +1094,23 @@ class Panel:
 
     def set_site(self, sid: str, action: str, page: str = None, page_path: Path = None, mode: str = "manual"):
         site = self.web_site(sid)
+        if not site and action in ("on", "off"):  # WordPress was left out: the rest of the inject still works
+            return True, f"{sid} isn't on this server, so there was nothing to turn {action}"
         if not site:
             return False, f"Site '{sid}' is not configured (Settings - Websites)"
-        if action not in ("deface", "outage", "restore", "nginx503"):
+        if action not in WEB_ACTIONS:
             return False, f"Unknown website action '{action}'"
         if action != "restore":
             pr = self._protected(site)
             if pr:
                 return False, f"{site['label']}: protected site (matches '{pr}') - excluded from inject impact"
+        if action in ("on", "off"):
+            good, msg = self.switch_sites({sid: action == "on"}, "inject")
+            return good, f"{site['label']}: {msg}"
+        if action != "restore" and not site["on"]:  # nobody would see it
+            good, msg = self.switch_sites({sid: True}, "inject")
+            if not good:
+                return False, msg
         try:
             if action == "restore":
                 good, msg, new = self._restore_site(site)
@@ -1349,6 +1457,10 @@ class Panel:
                         addr = self.persona(ex, key)[1].strip().lower()
                         if EMAIL_RE.match(addr) and addr not in have and addr != wc.lower():
                             aliases.append(f"{addr} {wc}")
+                if wc:  # and to the addresses printed on the organisations' websites
+                    have = {p["email"] for p in people}
+                    aliases += [f"{a} {wc}" for s in self.web_sites() for a in s.get("emails", [])
+                                if EMAIL_RE.match(a) and a not in have and a != wc.lower()]
                 path = self.sys_path(vfile)
                 atomic_write(path, head + "\n".join(sorted(set(aliases))) + "\n", 0o644)
                 report.append({"ok": True, "msg": f"Persona aliases: {len(set(aliases))} routed to {wc or '(no white cell set)'}"})
@@ -1363,7 +1475,8 @@ class Panel:
         rcmds = self.cfg.get("reset_commands", [])
         mode = self.cfg.get("reset_shares_mode", "contents")
         sites = self.web_sites()
-        altered = sum(1 for s in sites if self.state["site_state"].get(s["id"], {}).get("status", "normal") != "normal")
+        altered = sum(1 for s in sites if self.state["site_state"].get(s["id"], {}).get("status", "normal") != "normal"
+                      or s["id"] in self.state["site_switched"])
         shares = (f"Delete everything inside each folder under {self.cfg['shares_root']} (folders kept)"
                   if mode == "contents" else
                   f"Delete the {len(self.state['dropped_files'])} file(s) the panel dropped this run")
@@ -1464,6 +1577,13 @@ class Panel:
                     if not good:
                         fails += 1
                         report.append({"step": "Websites", "ok": False, "msg": msg})
+            known = {s["id"] for s in self.web_sites()}
+            back = {sid: on for sid, on in self.state["site_switched"].items() if sid in known}
+            if back:  # sites that injects turned on or off
+                good, msg = self.switch_sites(back, "reset")
+                done, fails = done + len(back), fails + (not good)
+                if not good:
+                    report.append({"step": "Websites", "ok": False, "msg": msg})
             report.append({"step": "Websites", "ok": fails == 0, "msg": f"{done} site(s) restored, {fails} failure(s)"})
         if "paths" in steps:
             for p in self.cfg.get("reset_extra_paths", []):
@@ -1558,6 +1678,7 @@ class Panel:
 
     def setup_options(self) -> dict:
         server = bool(self.cfg.get("setup_command"))
+        sites = self.web_sites()
         return {
             "ok": True,
             "first_time": not self.cfg.get("setup_done"),
@@ -1566,7 +1687,9 @@ class Panel:
             "sectors": self.choices("sector"),
             "incident_type": self.cfg.get("incident_type", ""),
             "incident_types": self.choices("incident_type"),
-            "exercises": [{k: e[k] for k in ("id", "title", "sector", "incident_type")} for e in self.matching_exercises()],
+            "exercises": [dict({k: e[k] for k in ("id", "title", "sector", "incident_type")}, sites=self.exercise_sites(e, sites))
+                          for e in self.matching_exercises()],
+            "websites": [{k: s.get(k, "") for k in ("id", "host", "title", "about", "kind", "on")} for s in sites if s["switchable"]],
             "time_zones": self.time_zones() if server else [],
             "time_zone": self.current_time_zone(),
             "shares": server and (self.dry or any(x["label"] == "File shares" for x in self.logins())),
@@ -1611,6 +1734,10 @@ class Panel:
             return False, "There is no exercise for that sector on this server."
         if incident and (incident not in opts["incident_types"] or not self.matching_exercises(sector, incident)):
             return False, "There is no exercise for that kind of incident in that sector on this server."
+        offered = [s["id"] for s in opts["websites"]]
+        chosen = d.get("sites")
+        if chosen is not None and (not isinstance(chosen, list) or not all(s in offered for s in chosen)):
+            return False, "One of those websites isn't on this server."
         if zone and zone not in opts["time_zones"]:
             return False, "Choose a time zone from the list."
         if share and not opts["shares"]:
@@ -1640,6 +1767,10 @@ class Panel:
             idle = self.state["clock"]["status"] not in ("running", "paused")
         if idle and len(fits) == 1 and self.state.get("active_exercise") not in fits:
             self.select_exercise(fits[0])
+        if idle and chosen is not None:  # after the exercise, which picks its own
+            ok, msg = self.switch_sites({s: s in chosen for s in offered})
+            if not ok:
+                return False, msg
         with self.lock:
             self.cfg["setup_done"] = True
             self.save_config()
@@ -1666,10 +1797,12 @@ class Panel:
     def snapshot(self) -> dict:
         with self.lock:
             ex = self.active()
+            sites = self.web_sites()
             ex_view = None
             if ex:
                 ex_view = {k: v for k, v in ex.items() if k != "path"}
                 ex_view["personas"] = {k: {"name": self.persona(ex, k)[0], "email": self.persona(ex, k)[1]} for k in ex["personas"]}
+                ex_view["sites"] = self.exercise_sites(ex, sites)
                 ex_view["injects"] = [dict(i, state=self.inject_state(i)) for i in ex["injects"]]
             return {
                 "version": VERSION,
@@ -1680,13 +1813,13 @@ class Panel:
                 "slides_ready": self.slides_ready(),
                 "auto_slides": self.state.get("auto_slides", True),
                 "exercise": ex_view,
-                "exercises": [{"id": e["id"], "title": e["title"], "sector": e["sector"], "incident_type": e["incident_type"], "summary": e["summary"],
+                "exercises": [{"id": e["id"], "title": e["title"], "sites": self.exercise_sites(e, sites), "sector": e["sector"], "incident_type": e["incident_type"], "summary": e["summary"],
                                "duration_min": e["duration_min"], "roles": e["roles"], "inject_count": len(e["injects"]),
                                "slide_count": len(e["slides"]["slides"]) if e["slides"] else 0,
                                "made_here": e["made_here"], "draft": e["draft"],
                                "errors": e["errors"], "warnings": e["warnings"]} for e in self.exercises.values()],
                 "participants": self.state["participants"],
-                "websites": [dict(s, state=self.state["site_state"].get(s["id"], {"status": "normal"})) for s in self.web_sites()],
+                "websites": [dict(s, state=self.state["site_state"].get(s["id"], {"status": "normal"})) for s in sites],
                 "web_discovery": getattr(self, "_disc_report", {}),
                 "web_pages": self.web_pages(),
                 "adhoc": self.state["adhoc"][-50:],
@@ -1898,6 +2031,16 @@ class Handler(BaseHTTPRequestHandler):
             return {"ok": ok, "message": msg, "error": None if ok else msg}
         if path == "/api/web/set":
             ok, msg = P.set_site(d.get("site", ""), d.get("action", ""), page=d.get("page") or None)
+            return {"ok": ok, "message": msg, "error": None if ok else msg}
+        if path == "/api/web/switch":
+            want = d.get("sites")
+            if not isinstance(want, dict):
+                return {"ok": False, "error": "Choose the websites to turn on or off."}
+            ok, msg = P.switch_sites({str(k): bool(v) for k, v in want.items()})
+            return {"ok": ok, "message": msg, "error": None if ok else msg}
+        if path == "/api/web/match":
+            ex = P.active()
+            ok, msg = P.match_sites(ex) if ex else (False, "Choose an exercise first.")
             return {"ok": ok, "message": msg, "error": None if ok else msg}
         if path == "/api/participants/save":
             ok, errors, report = P.save_participants(d.get("participants", []))

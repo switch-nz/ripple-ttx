@@ -45,6 +45,24 @@ def start(port, packs=(), **settings):
     sys.exit("The panel did not start")
 
 
+def websites(app, *hosts):
+    """Pretend that these websites are installed. The last one starts switched off."""
+    root = app / "sandbox"
+    for folder in ("available", "enabled"):
+        (root / f"etc/nginx/sites-{folder}").mkdir(parents=True, exist_ok=True)
+    for host, kind in hosts:
+        (root / "var/www/html" / host).mkdir(parents=True)
+        (root / "var/www/html" / host / ".ripple-site.json").write_text(json.dumps({"title": host.split(".")[0].title(), "kind": kind, "about": "A test"}))
+        conf = root / "etc/nginx/sites-available" / host
+        conf.write_text(f"server {{ listen 80; server_name {host}; }}")
+        if (host, kind) != hosts[-1]:
+            (root / "etc/nginx/sites-enabled" / host).symlink_to(conf)
+
+
+def switched_on(app):
+    return sorted(p.name for p in (app / "sandbox/etc/nginx/sites-enabled").iterdir())
+
+
 def config(app):
     return json.loads((app / "config.json").read_text())
 
@@ -76,6 +94,9 @@ try:
     many, p2 = start(8192, packs=[("grid", "Energy", "Ransomware"), ("insider", "Energy", "Insider threat"), ("general", "", ""), ("broken-sector", "Ports", "Flood")])
     running.append(p2)
     (many / "exercises" / "broken-sector" / "exercise.json").write_text("not json")
+    grid = many / "exercises" / "grid" / "exercise.json"
+    grid.write_text(json.dumps(dict(json.loads(grid.read_text()), sites=["grid.rpl", "meters.rpl"])))
+    websites(many, ("aquaflow-water.rpl", "organisation"), ("grid.rpl", "organisation"), ("meters.rpl", "supplier"), ("made-here.rpl", "own"), ("leak.rpl", "criminal"))
 
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path="/usr/bin/google-chrome")
@@ -207,11 +228,23 @@ try:
         phone.click("text=Next")
         phone.check('[value=""]')
         phone.click("text=Next")
+        step(phone, "Which websites do you need?")
+        ticked = lambda: sorted(i.get_attribute("data-wsite") for i in phone.locator("[data-wsite]:checked").all())
+        check("the exercises' websites are ticked, and your own", ticked() == ["grid.rpl", "made-here.rpl", "meters.rpl"], ticked())
+        phone.screenshot(path=SHOTS / "setup-7.png", full_page=True)
+        check("websites fit a phone", fits())
+        phone.uncheck('[data-wsite="meters.rpl"]')
+        phone.click("text=Next")
         step(phone, "Basic settings")
+        phone.click("text=Back")
+        check("going back keeps the websites you chose", ticked() == ["grid.rpl", "made-here.rpl"], ticked())
+        phone.click("text=Next")
+        check("no website has changed yet", "leak.rpl" not in switched_on(many) and "aquaflow-water.rpl" in switched_on(many), switched_on(many))
         phone.select_option('[data-w="time_zone"]', "UTC")
         phone.click("text=Next")
         phone.click("text=Finish")
         step(phone, "RIPPLE is set up")
+        check("only the chosen websites are on", switched_on(many) == ["grid.rpl", "made-here.rpl"], switched_on(many))
         check("with several suitable exercises, none is chosen", "Choose an exercise" in phone.inner_text("#setupView"))
         check("the last page fits a phone", fits())
         phone.click("text=Open the control panel")
@@ -224,6 +257,23 @@ try:
         phone.select_option('[data-exfilter="incident_type"]', "Insider threat")
         check("exercises can be narrowed to one kind of incident", "Test insider" in cards() and "Test grid" not in cards(), cards())
         check("the exercise lists fit a phone", phone.evaluate("[...document.querySelectorAll('[data-exfilter], .ex-card')].every(e => e.getBoundingClientRect().right <= 375)"))
+        # --- the Websites tab, and exercises switching sites
+        phone.select_option('[data-exfilter="incident_type"]', "")
+        phone.locator(".ex-card", has_text="Test grid").locator('[data-act="ex-select"]').click()
+        phone.wait_for_selector(".toast")
+        check("choosing an exercise turns on its websites", switched_on(many) == ["grid.rpl", "made-here.rpl", "meters.rpl"], switched_on(many))
+        phone.click('[data-tab="websites"]')
+        phone.locator("details", has_text="Turned off").locator("summary").click()
+        phone.click('[data-act="web-switch"][data-site="aquaflow-water.rpl"]')
+        phone.wait_for_selector("text=Match the exercise")
+        check("a website can be turned on by hand", "aquaflow-water.rpl" in switched_on(many), switched_on(many))
+        check("the Websites tab fits a phone", phone.evaluate("[...document.querySelectorAll('#view .card, #view .btn, #view .site-off')].every(e => e.getBoundingClientRect().right <= 375)"))
+        phone.screenshot(path=SHOTS / "setup-8.png", full_page=True)
+        phone.click("text=Match the exercise")
+        phone.wait_for_selector("text=Match the exercise", state="detached")
+        check("one button matches the exercise again", switched_on(many) == ["grid.rpl", "made-here.rpl", "meters.rpl"], switched_on(many))
+        r = finish(phone, platform_name="RIPPLE", sector="", sites=["not-here.rpl"])
+        check("a website that isn't here is refused", r["ok"] is False, r)
         check("no page errors", not errors, errors)
         browser.close()
 finally:

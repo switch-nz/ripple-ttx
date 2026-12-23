@@ -4,6 +4,10 @@
   "incident_type": "Control system attack",
   "duration_min": 120,
   "summary": "A regional water utility sees unexplained chlorine dosing changes at a treatment plant while corporate IT is hit by ransomware. Tests IT/OT coordination, safety decisions, regulator and public communications.",
+  "sites": [
+    "aquaflow-water.rpl",
+    "kestrel-automation.rpl"
+  ],
   "roles": [
     "Exec",
     "IT Security",

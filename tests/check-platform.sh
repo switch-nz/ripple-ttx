@@ -22,7 +22,7 @@ for p in glob.glob('platform-build/images/lib/target/*.in') + ['platform-build/p
     yaml.safe_load(open(p).read().replace('${', '{'))
 PY
 C="$PB/provision/config"
-[[ -z "$(lines $C/sites.list | grep -Ev '^[a-z0-9.-]+\.[a-z]+\|.+$')" ]] && ok sites.list || bad "sites.list: each line is domain|Title"
+[[ -z "$(lines $C/sites.list | grep -Ev '^[a-z0-9.-]+\.[a-z]+\|.+$')" ]] && ok sites.list || bad "sites.list: each line is domain|Title or domain|Title|content folder"
 [[ -z "$(lines $C/sites.list | grep -E '^(ripple|mail|webmail|ctf|cyberchef|why|fakebook|linkup|things|viruspartial)\.')" ]] && ok "sites.list uses no reserved name" || bad "sites.list uses a name that belongs to another app"
 [[ -z "$(lines $C/mail-users.list | grep -Ev '^[^|@ ]+@[^|@ ]+\|[^|]+\|')" ]] && ok mail-users.list || bad "mail-users.list: each line is email|password|Name"
 [[ -z "$(lines $C/shares.list | grep -Ev '^[A-Za-z0-9_-]+\|/[^|]+\|(ro|rw)\|')" ]] && ok shares.list || bad "shares.list: each line is name|path|ro or rw|comment"
@@ -46,13 +46,14 @@ print('\n'.join(bad)); sys.exit(bool(bad))
 PY
 
 check "exercise packs run from start to finish" python3 apps/control-panel/tests/exercise_packs.py
+check "the organisations' websites are complete" python3 tests/check-websites.py
 
 # The installer gets every app (run on a copy, so this folder isn't changed)
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/r"; cp -R apps "$PB" "$tmp/r/"
 check "load-apps.sh" bash "$tmp/r/$PB/load-apps.sh"
 for f in slidesynq/package.json control-panel/start.sh social/why/api.php social/fakebook/api.php social/linkup/api.php social/things/api.php \
-         viruspartial/index.html ctfd/theme/ripple/static ctfd/plugin/ripple/__init__.py roundcube-skins/outlook/meta.json roundcube-skins/gmail/meta.json; do
+         viruspartial/index.html wordpress/seed.php wordpress/theme/functions.php wordpress/content/aquaflow-water/site.json ctfd/theme/ripple/static ctfd/plugin/ripple/__init__.py roundcube-skins/outlook/meta.json roundcube-skins/gmail/meta.json; do
   [[ -e "$tmp/r/$PB/provision/files/$f" ]] || bad "the installer wouldn't get $f"
 done
 

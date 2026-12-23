@@ -5,6 +5,7 @@ GitHub runs these on every pull request and before every release. You can run th
 | Command | Checks | Needs |
 |---|---|---|
 | `bash tests/check-platform.sh` | Scripts, settings, app code, the app loader, and that nothing private would be published | shellcheck, PHP, python3-yaml |
+| `python3 tests/check-websites.py` | The organisations' websites: links, pictures, and that every number and address is invented. `check-platform.sh` runs it too | Python |
 | `bash tests/check-social-sites.sh` | why, fakebook, linkup and things in a real database | PHP with pdo_mysql, a throwaway MariaDB |
 | `python3 apps/presentation/tests/end_to_end.py` | A presenter and a participant in two browsers | Playwright, Chrome, Node.js |
 | `python3 apps/viruspartial/tests/end_to_end.py` | Checking files and hashes | Playwright, Chrome |
@@ -16,4 +17,4 @@ GitHub runs these on every pull request and before every release. You can run th
 | `sudo bash tests/check-partial-install.sh --wipe` | Installing only some components, then adding others | A clean **test** Ubuntu 26.04 machine |
 | `sudo bash tests/check-image.sh <image.iso>` | Installing a PC image on a virtual machine with no internet, and its first start. Release runs it | QEMU and `/dev/kvm` |
 
-The first eight don't build or start a RIPPLE server. To check an image by hand, use the validation checklist in `platform-build/docs/BUILD-GUIDE.md`.
+The first nine don't build or start a RIPPLE server. To check an image by hand, use the validation checklist in `platform-build/docs/BUILD-GUIDE.md`.
