@@ -1,0 +1,10 @@
+:root{--brand:#1f3a5f;--brand-dark:#16293f;--accent:#e0a526;--tint:#f3f1ea;--line:#d8d4c8;--round:4px}
+.hero{background:#cfe0ee}
+.hero .wrap{padding-bottom:clamp(200px,30vw,400px)}
+.hero>img{object-position:50% 100%}
+.hero .words{max-width:720px}
+.hero .search{background:#fff;padding:10px;border-radius:6px;margin-top:20px;max-width:640px}
+.hero .search input{border:0}
+.az{columns:3 220px;list-style:none;margin:0;padding:0}
+.az li{padding:5px 0;break-inside:avoid}
+@media(max-width:620px){.hero .wrap{padding:26px 0}}

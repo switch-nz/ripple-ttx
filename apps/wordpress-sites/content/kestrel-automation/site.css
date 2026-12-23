@@ -1,0 +1,4 @@
+:root{--brand:#a93226;--brand-dark:#1c2733;--accent:#c0392b;--on-accent:#fff;--tint:#eceff1;--round:2px;--line:#c9d0d6}
+.section.dark{background:#1c2733}
+.spec th{width:34%}
+h1{font-size:clamp(2.1rem,4.4vw,3.3rem)}

@@ -1,0 +1,10 @@
+:root{--brand:#1d3a8a;--brand-dark:#14213d;--accent:#ffb703;--on-accent:#14213d;--tint:#f1f3f9;--round:4px;--soft:#525c70}
+h1,h2,h3{font-weight:800;letter-spacing:-.025em}
+.hero{color:#fff;background:#14213d}
+.hero .words{padding-bottom:clamp(30px,8vw,130px)}
+.hero h1{font-size:clamp(2.4rem,6vw,4.6rem)}
+.status{background:var(--accent);color:#14213d;padding:20px 0}
+.status .wrap{display:flex;gap:14px 34px;align-items:center;flex-wrap:wrap}
+.status b{font:800 1.35rem var(--head)}
+.status .btn{margin-left:auto;background:#14213d}
+@media(max-width:620px){.hero .words{padding:26px 0 4px}.status .btn{margin:0}}

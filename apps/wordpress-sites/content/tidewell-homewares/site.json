@@ -1,0 +1,189 @@
+{
+  "title": "Tidewell Homewares",
+  "kind": "organisation",
+  "about": "The retailer, with a small online shop",
+  "tagline": "Honest homewares for real houses.",
+  "font_head": "fraunces",
+  "font_body": "dm-sans",
+  "logo_text": "Tidewell",
+  "phone": "0800 555 0141",
+  "email": "hello@tidewell-homewares.rpl",
+  "address": [
+    "7 Kiln Lane, Portwick"
+  ],
+  "menu": [
+    [
+      "Shop",
+      "/shop/"
+    ],
+    [
+      "Stores",
+      "/stores/"
+    ],
+    [
+      "Our story",
+      "/about/"
+    ],
+    [
+      "Delivery and returns",
+      "/delivery-and-returns/"
+    ]
+  ],
+  "cta": [
+    "Basket",
+    "/basket/"
+  ],
+  "footer": {
+    "Shop": [
+      [
+        "Everything",
+        "/shop/"
+      ],
+      [
+        "Your basket",
+        "/basket/"
+      ],
+      [
+        "Stores",
+        "/stores/"
+      ]
+    ],
+    "Help": [
+      [
+        "Delivery and returns",
+        "/delivery-and-returns/"
+      ],
+      [
+        "Contact",
+        "/contact/"
+      ]
+    ],
+    "Tidewell": [
+      [
+        "Our story",
+        "/about/"
+      ],
+      [
+        "Notes",
+        "/news/"
+      ]
+    ]
+  },
+  "news_title": "Notes from Tidewell",
+  "products": [
+    {
+      "name": "Tern mug",
+      "price": 14,
+      "art": "mug.svg",
+      "category": "Kitchen",
+      "about": "Stoneware, 350 ml. Dishwasher safe."
+    },
+    {
+      "name": "Ember table lamp",
+      "price": 89,
+      "art": "lamp.svg",
+      "category": "Lighting",
+      "about": "Clay base, cotton shade, warm light."
+    },
+    {
+      "name": "Coast wool throw",
+      "price": 75,
+      "art": "throw.svg",
+      "category": "Bedroom",
+      "about": "Woven from recycled wool, 130 by 170 cm."
+    },
+    {
+      "name": "Fielding chair",
+      "price": 240,
+      "art": "chair.svg",
+      "category": "Furniture",
+      "about": "A small chair for a big book."
+    },
+    {
+      "name": "Nesting bowls",
+      "price": 42,
+      "art": "bowls.svg",
+      "category": "Kitchen",
+      "about": "Three bowls that live in the space of one."
+    },
+    {
+      "name": "Kiln pot, large",
+      "price": 38,
+      "art": "pot.svg",
+      "category": "Garden",
+      "about": "Glazed inside, with a hole for drainage."
+    },
+    {
+      "name": "Harbour clock",
+      "price": 65,
+      "art": "clock.svg",
+      "category": "Living",
+      "about": "Silent hands and an oak frame."
+    },
+    {
+      "name": "Market basket",
+      "price": 34,
+      "art": "basket.svg",
+      "category": "Kitchen",
+      "about": "Willow, woven by hand. Holds a week of vegetables."
+    }
+  ],
+  "pages": [
+    {
+      "slug": "shop",
+      "title": "Shop",
+      "intro": "Prices include tax. Delivery is free over 75."
+    },
+    {
+      "slug": "basket",
+      "title": "Your basket",
+      "intro": ""
+    },
+    {
+      "slug": "delivery-and-returns",
+      "title": "Delivery and returns",
+      "intro": ""
+    },
+    {
+      "slug": "stores",
+      "title": "Our stores",
+      "intro": "Open every day, 9am to 5.30pm. Late night Thursday."
+    },
+    {
+      "slug": "about",
+      "title": "Our story",
+      "intro": "One market stall, 1987."
+    },
+    {
+      "slug": "contact",
+      "title": "Contact us",
+      "intro": ""
+    }
+  ],
+  "news": [
+    {
+      "days": 3,
+      "title": "How to look after a wool throw",
+      "category": "News",
+      "text": [
+        "Air it outside instead of washing it. If you must wash it, use cold water and dry it flat. Moths hate cedar, so keep a block in the drawer."
+      ]
+    },
+    {
+      "days": 18,
+      "title": "The repair bench has mended 10,000 things",
+      "category": "News",
+      "text": [
+        "Number 10,000 was a lamp from 1996, brought in by the granddaughter of the person who bought it. It needed a new switch and works perfectly."
+      ]
+    },
+    {
+      "days": 40,
+      "title": "Our Fernley store has moved",
+      "category": "News",
+      "text": [
+        "You'll find us at 92 Main Road, two doors along from the bakery. There is more room, and a proper repair bench."
+      ]
+    }
+  ]
+}

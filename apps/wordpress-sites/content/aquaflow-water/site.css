@@ -1,0 +1,7 @@
+:root{--brand:#0b6e99;--brand-dark:#073f59;--accent:#e4a11b;--tint:#eaf5f7;--round:14px}
+.hero .words{padding-bottom:clamp(120px,22vw,300px)}
+.hero h1{color:#073f59}
+.hero .lead{color:#123b4c;max-width:38ch}
+.lookup{margin-top:-90px;position:relative;box-shadow:0 14px 40px rgb(7 63 89/.16)}
+.lookup .split{align-items:start}
+@media(max-width:620px){.hero .words{padding-bottom:10px}.lookup{margin-top:0}}

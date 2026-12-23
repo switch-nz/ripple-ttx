@@ -1,0 +1,8 @@
+:root{--brand:#00695c;--brand-dark:#063f3a;--accent:#e2725b;--on-accent:#fff;--tint:#edf6f3;--round:10px;--soft:#4f625f}
+body{font-size:18px}
+h1,h2,h3{font-weight:700}
+.now{background:#fff;border-bottom:1px solid var(--line);padding:24px 0}
+.now .facts dd{color:var(--brand);font-size:1.5rem}
+.now .facts dt{color:var(--soft)}
+.urgent{background:#fdeeea;border-left:6px solid #c6452b;padding:18px 22px;border-radius:0 10px 10px 0}
+.urgent p{margin:0}

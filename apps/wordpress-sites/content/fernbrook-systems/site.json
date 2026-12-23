@@ -1,0 +1,96 @@
+{
+  "title": "Fernbrook Field Systems",
+  "kind": "supplier",
+  "about": "Supplier of job scheduling to the water company",
+  "tagline": "Job scheduling for people who work outside.",
+  "font_head": "libre-franklin",
+  "font_body": "libre-franklin",
+  "logo_text": "Fernbrook",
+  "phone": "0800 555 0182",
+  "email": "hello@fernbrook-systems.rpl",
+  "address": [
+    "Level 2, 30 Station Road, Portwick"
+  ],
+  "menu": [
+    [
+      "How it works",
+      "/product/"
+    ],
+    [
+      "Your data",
+      "/security/"
+    ],
+    [
+      "News",
+      "/news/"
+    ]
+  ],
+  "cta": [
+    "Contact",
+    "/contact/"
+  ],
+  "footer": {
+    "Fernbrook": [
+      [
+        "How it works",
+        "/product/"
+      ],
+      [
+        "Your data",
+        "/security/"
+      ],
+      [
+        "News",
+        "/news/"
+      ],
+      [
+        "Contact",
+        "/contact/"
+      ]
+    ]
+  },
+  "news_title": "News",
+  "pages": [
+    {
+      "slug": "product",
+      "title": "How it works",
+      "intro": ""
+    },
+    {
+      "slug": "security",
+      "title": "Keeping your data safe",
+      "intro": ""
+    },
+    {
+      "slug": "contact",
+      "title": "Contact us",
+      "intro": ""
+    }
+  ],
+  "news": [
+    {
+      "days": 8,
+      "title": "Crews can now add photos without a signal",
+      "category": "News",
+      "text": [
+        "They save to the phone and send themselves when the van is back in range."
+      ]
+    },
+    {
+      "days": 26,
+      "title": "Come and see us at the Water and Roads Show",
+      "category": "News",
+      "text": [
+        "We're at stand 14, next to the coffee."
+      ]
+    },
+    {
+      "days": 50,
+      "title": "Fernbrook turns ten",
+      "category": "News",
+      "text": [
+        "Thank you to our first customer, who still has our first invoice on the wall."
+      ]
+    }
+  ]
+}

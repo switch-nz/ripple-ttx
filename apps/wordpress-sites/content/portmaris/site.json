@@ -1,0 +1,249 @@
+{
+  "title": "Port Maris Authority",
+  "kind": "organisation",
+  "about": "The port",
+  "tagline": "The region's container, cruise and bulk port.",
+  "font_head": "barlow-condensed",
+  "font_body": "libre-franklin",
+  "logo_text": "Port Maris",
+  "phone": "0800 555 0160",
+  "email": "hello@portmaris.rpl",
+  "address": [
+    "1 Customs Lane, Port Maris"
+  ],
+  "menu": [
+    [
+      "Shipping",
+      "/shipping/"
+    ],
+    [
+      "Trucks",
+      "/trucks/"
+    ],
+    [
+      "Harbour rules",
+      "/harbour-safety/"
+    ],
+    [
+      "Cruise",
+      "/cruise/"
+    ],
+    [
+      "About",
+      "/about/"
+    ]
+  ],
+  "cta": [
+    "Contact",
+    "/contact/"
+  ],
+  "footer": {
+    "Working here": [
+      [
+        "Shipping schedule",
+        "/shipping/"
+      ],
+      [
+        "Trucks",
+        "/trucks/"
+      ]
+    ],
+    "Visiting": [
+      [
+        "Cruise visitors",
+        "/cruise/"
+      ],
+      [
+        "Harbour rules",
+        "/harbour-safety/"
+      ]
+    ],
+    "The port": [
+      [
+        "About",
+        "/about/"
+      ],
+      [
+        "News",
+        "/news/"
+      ],
+      [
+        "Contact",
+        "/contact/"
+      ]
+    ]
+  },
+  "boards": {
+    "ships": {
+      "time": "Due",
+      "columns": [
+        "Ship",
+        "From",
+        "Type",
+        "Berth"
+      ],
+      "keep": 600,
+      "words": {
+        "done": "At berth",
+        "soon": "Pilot on board",
+        "soon_mins": 60,
+        "next": "In the approaches",
+        "next_mins": 240,
+        "later": "Expected",
+        "late": "Now"
+      },
+      "rows": [
+        {
+          "at": "00:40",
+          "cells": [
+            "Meridian Tern",
+            "Kestonhaven",
+            "Containers",
+            "2"
+          ]
+        },
+        {
+          "at": "03:15",
+          "cells": [
+            "Oda Lindqvist",
+            "Farrow Bay",
+            "Logs",
+            "4"
+          ]
+        },
+        {
+          "at": "06:30",
+          "cells": [
+            "Pacific Alder",
+            "Tollan",
+            "Containers",
+            "1"
+          ]
+        },
+        {
+          "at": "08:00",
+          "cells": [
+            "Harbour Empress",
+            "Lyrre",
+            "Cruise",
+            "5"
+          ]
+        },
+        {
+          "at": "10:45",
+          "cells": [
+            "Corvina",
+            "Ostermark",
+            "Fuel",
+            "3"
+          ],
+          "late": 50
+        },
+        {
+          "at": "13:20",
+          "cells": [
+            "Meridian Heron",
+            "Kestonhaven",
+            "Containers",
+            "2"
+          ]
+        },
+        {
+          "at": "15:10",
+          "cells": [
+            "Saint Brannoc",
+            "Farrow Bay",
+            "Grain",
+            "4"
+          ]
+        },
+        {
+          "at": "17:45",
+          "cells": [
+            "Astrid Moe",
+            "Tollan",
+            "Containers",
+            "1"
+          ]
+        },
+        {
+          "at": "20:30",
+          "cells": [
+            "Blue Marlin II",
+            "Lyrre",
+            "Bulk",
+            "4"
+          ],
+          "late": 75
+        },
+        {
+          "at": "22:15",
+          "cells": [
+            "Northern Quill",
+            "Ostermark",
+            "Containers",
+            "2"
+          ]
+        }
+      ]
+    }
+  },
+  "pages": [
+    {
+      "slug": "shipping",
+      "title": "Shipping schedule",
+      "intro": "Times change with the weather. Agents get updates by phone."
+    },
+    {
+      "slug": "trucks",
+      "title": "Trucks",
+      "intro": "Gate 2, Customs Lane. Open 5am to 10pm, six days."
+    },
+    {
+      "slug": "harbour-safety",
+      "title": "Harbour rules",
+      "intro": "Big ships can't stop quickly, and they can't see you."
+    },
+    {
+      "slug": "cruise",
+      "title": "Cruise visitors",
+      "intro": ""
+    },
+    {
+      "slug": "about",
+      "title": "About the port",
+      "intro": "Owned by the region, run as a business."
+    },
+    {
+      "slug": "contact",
+      "title": "Contact us",
+      "intro": ""
+    }
+  ],
+  "news": [
+    {
+      "days": 3,
+      "title": "Night work on Berth 2",
+      "category": "News",
+      "text": [
+        "We are replacing crane rails between 9pm and 5am for two weeks. Neighbours on Customs Lane may hear some grinding. If it keeps you up, ring harbour control."
+      ]
+    },
+    {
+      "days": 15,
+      "title": "Record month for exports",
+      "category": "News",
+      "text": [
+        "28,400 containers crossed the wharf last month. Apples, timber and wool made up more than half of them."
+      ]
+    },
+    {
+      "days": 36,
+      "title": "Penguin boxes are full",
+      "category": "News",
+      "text": [
+        "All 24 nesting boxes on the breakwater have tenants. Please keep dogs on a lead."
+      ]
+    }
+  ]
+}
