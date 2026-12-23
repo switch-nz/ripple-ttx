@@ -10,7 +10,7 @@ check() { local what="$1"; shift; if "$@"; then echo "PASS $what"; else echo "FA
 page() { curl -sL --noproxy '*' -H "Host: $1" "http://127.0.0.1$2"; }
 code() { curl -s --noproxy '*' -o /dev/null -w '%{http_code}' -H "Host: $1" "http://127.0.0.1$2"; }
 loads() { [[ "$(code "$1" "${2:-/}")" =~ ^(200|302)$ ]]; }
-says() { page "$1" "$2" | grep -q "$3"; }
+says() { grep -q "$3" <<<"$(page "$1" "$2")"; }  # not a pipe: grep stopping early would fail it
 no() { ! "$@"; }
 install() { platform-build/provision/install.sh "$@" >/tmp/partial.log 2>&1 || { tail -40 /tmp/partial.log; echo "FAIL install $*"; exit 1; }; }
 
