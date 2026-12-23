@@ -1,0 +1,144 @@
+{
+  "sha256": "a6827e8766d354c362afd848bcd969df17a3567ad156d2c771b5492d75084631",
+  "sha1": "c7eb99d9b42e024582728c07099cd2f2f76ead8e",
+  "md5": "1fab3fa37ac042550690fcb0afc544be",
+  "size": 19800,
+  "engines": [
+    {
+      "name": "Aegisline",
+      "verdict": "clean"
+    },
+    {
+      "name": "Baltrum",
+      "verdict": "clean"
+    },
+    {
+      "name": "Brackenfold",
+      "verdict": "clean"
+    },
+    {
+      "name": "Cinderwall",
+      "verdict": "clean"
+    },
+    {
+      "name": "Corvane",
+      "verdict": "clean"
+    },
+    {
+      "name": "Dunlinscan",
+      "verdict": "clean"
+    },
+    {
+      "name": "Ebbtide AV",
+      "verdict": "clean"
+    },
+    {
+      "name": "Fernlock",
+      "verdict": "clean"
+    },
+    {
+      "name": "Gannetry",
+      "verdict": "clean"
+    },
+    {
+      "name": "Halyard Scan",
+      "verdict": "clean"
+    },
+    {
+      "name": "Ironmoss",
+      "verdict": "clean"
+    },
+    {
+      "name": "Kestavar",
+      "verdict": "clean"
+    },
+    {
+      "name": "Lanternfin",
+      "verdict": "clean"
+    },
+    {
+      "name": "Marrowgate",
+      "verdict": "clean"
+    },
+    {
+      "name": "Nightjarre",
+      "verdict": "suspicious",
+      "label": "Unusual but unproven"
+    },
+    {
+      "name": "Ostlery",
+      "verdict": "clean"
+    },
+    {
+      "name": "Peatguard",
+      "verdict": "clean"
+    },
+    {
+      "name": "Quillonex",
+      "verdict": "clean"
+    },
+    {
+      "name": "Rookwatch",
+      "verdict": "suspicious",
+      "label": "Unusual but unproven"
+    },
+    {
+      "name": "Saltmarsh AV",
+      "verdict": "clean"
+    },
+    {
+      "name": "Stoatline",
+      "verdict": "clean"
+    },
+    {
+      "name": "Tarnfield",
+      "verdict": "clean"
+    },
+    {
+      "name": "Thrumcap",
+      "verdict": "clean"
+    },
+    {
+      "name": "Umberlock",
+      "verdict": "clean"
+    },
+    {
+      "name": "Vetchley",
+      "verdict": "clean"
+    },
+    {
+      "name": "Wharfinger",
+      "verdict": "clean"
+    },
+    {
+      "name": "Yarrowseal",
+      "verdict": "clean"
+    },
+    {
+      "name": "Zephyrine",
+      "verdict": "clean"
+    }
+  ],
+  "name": "shift_roster_export.exe",
+  "type": "Windows program (32-bit)",
+  "summary": "A small program that exports staff rosters. Two engines are unsure because few people use it.",
+  "firstSeen": "2018-08-14 06:55 UTC",
+  "lastChecked": "2026-10-15 11:12 UTC",
+  "behaviour": [
+    "Reads a roster file.",
+    "Writes a spreadsheet."
+  ],
+  "network": [],
+  "notes": [
+    {
+      "author": "ops_helper",
+      "date": "2026-02-11",
+      "text": "Safe. A supplier wrote it for us, and only a handful of places use it."
+    }
+  ],
+  "details": {
+    "Signed by": "Not signed",
+    "Built": "2018-07-30",
+    "Version": "1.2"
+  }
+}

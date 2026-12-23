@@ -1,0 +1,163 @@
+{
+  "name": "One of Us",
+  "theme": "plum",
+  "transition": "fade",
+  "slides": [
+    {
+      "id": "start",
+      "title": "One of Us",
+      "body": "A cyber security exercise\nWe'll start soon",
+      "layout": "title",
+      "animation": "rise",
+      "notes": "On screen while people arrive and sign in. Hand out the login slips."
+    },
+    {
+      "id": "how",
+      "title": "How this works",
+      "body": "Everything you'll see is invented. Nobody is being tested.\nMessages arrive by email. Files arrive in your role's file share.\nReply to people as you would at work. Someone will answer.\nTalk to each other: no single role has the whole story.\nNeed help? Email the facilitator.",
+      "layout": "bullets",
+      "notes": "Explain that anyone can step out at any time. Agree what stops the exercise if something real happens. Point out the facilitator's address on the login slips."
+    },
+    {
+      "id": "scene",
+      "title": "You are Merrowbank Hospital",
+      "body": "280 beds and 2,100 staff.\nIt's Thursday morning, and the wards are full.\nA well-known musician was admitted two days ago. The papers don't know yet.",
+      "layout": "bullets",
+      "notes": "Read this aloud, then ask people to introduce their role. Start the exercise in the control panel when the room is ready."
+    },
+    {
+      "id": "I01",
+      "title": "A message for IT Security and Legal & Privacy",
+      "body": "Check your email, and be careful who can see your screen.\nWho should know about this, and who shouldn't yet?",
+      "layout": "bullets"
+    },
+    {
+      "id": "I02",
+      "title": "A message for Clinical Operations and Legal & Privacy",
+      "body": "Check your email.\nWhich parts are facts, and which are impressions?",
+      "layout": "bullets"
+    },
+    {
+      "id": "I03",
+      "title": "Form a small incident team",
+      "body": "This one is sensitive.\nWho leads, and who is their deputy?\nWho needs to know?\nWho keeps the log, and where?\nWho approves anything you say?",
+      "layout": "bullets"
+    },
+    {
+      "id": "I04",
+      "title": "A message for IT Security, Exec and Clinical Operations",
+      "body": "Check your email.\nWhat happens if you act now? What happens if you wait?",
+      "layout": "bullets"
+    },
+    {
+      "id": "I05",
+      "title": "A message for Legal & Privacy and Exec",
+      "body": "Check your email.\nWhat would be fair?",
+      "layout": "bullets"
+    },
+    {
+      "id": "I06",
+      "title": "A message for Clinical Operations and IT Security",
+      "body": "Check your email now.\nMake people safe first. What does the evidence really show?",
+      "layout": "bullets"
+    },
+    {
+      "id": "I07",
+      "title": "The media have documents",
+      "body": "A reporter will publish in 20 minutes, with or without you.\nWhat can you say that is true and fair?",
+      "layout": "bullets"
+    },
+    {
+      "id": "I08",
+      "title": "Rumours are spreading among staff",
+      "body": "Who is being hurt by this?\nWhat can you tell staff without naming anyone?",
+      "layout": "bullets"
+    },
+    {
+      "id": "I09",
+      "title": "Situation report due in 10 minutes",
+      "body": "What do we know?\nWhat do we think?\nWhat don't we know?\nWhat decisions do we need?\nOne report, with nobody's name in it.",
+      "layout": "bullets"
+    },
+    {
+      "id": "I10",
+      "title": "A message for Exec and Legal & Privacy",
+      "body": "Check your email.\nCan two things be true at once?",
+      "layout": "bullets"
+    },
+    {
+      "id": "I11",
+      "title": "The regulator has questions",
+      "body": "What will you say about the records?\nWhat will you say about the concern?",
+      "layout": "bullets"
+    },
+    {
+      "id": "I12",
+      "title": "Live television at the top of the hour",
+      "body": "They want your chief executive.\nWhat can you never say about a member of staff?",
+      "layout": "bullets"
+    },
+    {
+      "id": "I13",
+      "title": "New evidence",
+      "body": "IT Security, Legal & Privacy and Clinical Operations: check your email.\nWhat did you assume?\nWhat needs correcting, and who needs to hear it?",
+      "layout": "bullets"
+    },
+    {
+      "id": "I14",
+      "title": "One page for the board",
+      "body": "Agreed by the whole team.\nWhat happened, who could be harmed, what you got wrong, and what you need.",
+      "layout": "bullets"
+    },
+    {
+      "id": "M01",
+      "title": "A message for Comms and Clinical Operations",
+      "body": "Check your email.\nWho will reply, and how?",
+      "layout": "center"
+    },
+    {
+      "id": "M02",
+      "title": "There's a phone call for you",
+      "body": "Listen to the facilitator.\nWho is the right person to take it?",
+      "layout": "center"
+    },
+    {
+      "id": "M03",
+      "title": "A message for Exec and Legal & Privacy",
+      "body": "Check your email.\nDoes this change what you say next?",
+      "layout": "center"
+    },
+    {
+      "id": "M04",
+      "title": "Media conference",
+      "body": "You have 10 minutes to prepare.\nWho is speaking, and what is the most important thing to say?",
+      "layout": "center"
+    },
+    {
+      "id": "W01",
+      "title": "Something has changed on your public website",
+      "body": "Take a look: http://merrowbank-hospital.rpl\nWho needs to know, and who can fix it?",
+      "layout": "center"
+    },
+    {
+      "id": "W02",
+      "title": "Your public website is down",
+      "body": "http://merrowbank-hospital.rpl\nHow else can you reach people?",
+      "layout": "center"
+    },
+    {
+      "id": "debrief",
+      "title": "The exercise has ended",
+      "body": "What went well?\nWhat surprised you?\nWhen did you have different facts from each other?\nWere you fair to Leif, and to everyone else?",
+      "layout": "bullets",
+      "notes": "Give everyone a moment first. Then go round the room, starting with the quietest role. Use the incident log and the one-page brief."
+    },
+    {
+      "id": "actions",
+      "title": "Take three things back to work",
+      "body": "What will you change?\nWho will do it?\nBy when?",
+      "layout": "bullets",
+      "notes": "Write these down before people leave."
+    }
+  ]
+}

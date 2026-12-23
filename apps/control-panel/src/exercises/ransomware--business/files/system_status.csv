@@ -1,0 +1,9 @@
+System,Status,Can you work without it?
+Tills,Locked,Cash and paper receipts only
+Warehouse,Locked,By hand - very slow
+Customer records,Locked,No - needed for the recall
+Online shop,Stopped,No
+Store alarms,Working for now,Would stop if the network is disconnected
+Staff email,Working for now,Would stop if the network is disconnected
+Phones,Working for now,Would stop if the network is disconnected
+Pay,Locked,Next pay run is in two days

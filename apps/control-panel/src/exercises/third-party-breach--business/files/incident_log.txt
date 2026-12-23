@@ -1,0 +1,22 @@
+INCIDENT LOG AND SITUATION REPORT
+One person keeps this up to date for the whole incident team.
+Save your copy where your whole incident team can open it.
+
+WHO IS DOING WHAT
+  Incident lead (makes the calls):
+  Deputy:
+  Log keeper:
+  Spokesperson:
+  Approves public statements:
+  Next team meeting at:
+
+SITUATION REPORT  (keep it to what you know)
+  What has happened:
+  Who is affected, and how badly:
+  What we are doing about it:
+  What we do not know yet:
+  Help or decisions needed:
+  Next update at:
+
+DECISIONS
+  Time | Decision | Who made it | Why

@@ -1,0 +1,336 @@
+{
+  "title": "Weakest Link - Supplier Breach at Portwick District Council",
+  "sector": "Public sector",
+  "incident_type": "Third-party breach",
+  "duration_min": 120,
+  "summary": "Counterleaf Forms, which runs your online forms and payments, has been breached. The team has to work out what was taken, whether to disconnect, and who tells residents, while the supplier asks for silence. Residents had no choice about handing over these details, and some reported their neighbours in confidence.",
+  "roles": [
+    "Exec",
+    "IT Security",
+    "Community Services",
+    "Comms",
+    "Legal & Privacy"
+  ],
+  "sites": [
+    "portwick-council.rpl",
+    "counterleaf-forms.rpl"
+  ],
+  "briefing": "Organisation: Portwick District Council (fictional). About 95,000 residents and 640 staff.\n\nThe supplier: Counterleaf Forms (fictional) runs your online forms and payments. The breach is theirs, but the people harmed are yours.\n\nKey learning objectives:\n 1. Run one incident team with a log and regular situation reports, when most of the facts sit with someone else.\n 2. Decide whether to disconnect a supplier you depend on, and who has the authority.\n 3. Find out quickly what a supplier holds about your residents, and what harm it could do.\n 4. Speak for yourself, early and honestly, without hiding behind the supplier or blaming it.\n 5. Protect people who trusted the council with information they had no choice about giving.\n\nPacing: injects 1-4 set the scene and form the incident team, 5-8 show the breach is worse than the supplier said, and 9-14 test whether the team can hold its own line. Skip inject 10 or 13 if time is short.\n\nCare: the story mentions poverty, threats between neighbours and concern for a child.\n\nMedia: play the journalist yourself when the team replies. M04 is an optional media conference.\n\nReplies: when participants answer any character, including the journalists, it arrives in the facilitator mailbox. Answer as that character with \"+ Ad-hoc email\" on the Run tab. For anything else, they can write to that mailbox directly.\n\nSeveral teams at once: give each person a role as usual. Every team gets the same injects at the same time, and you can tell replies apart by the sender. Website changes and file shares are seen by every team on this server.",
+  "personas": {
+    "soc": {
+      "name": "Managed SOC - Tier 2",
+      "email": "soc@{domain}"
+    },
+    "ceo": {
+      "name": "Office of the Chief Executive",
+      "email": "ceo.office@{domain}"
+    },
+    "ops": {
+      "name": "Nadia Forsyth (Community Services Manager)",
+      "email": "nadia.forsyth@{domain}"
+    },
+    "front": {
+      "name": "Lewis Tran (Customer Services Manager)",
+      "email": "lewis.tran@{domain}"
+    },
+    "people": {
+      "name": "Grace Obi (People and Culture)",
+      "email": "grace.obi@{domain}"
+    },
+    "media": {
+      "name": "Jo Matthews (Harbour Herald)",
+      "email": "newsdesk@harbourherald.example"
+    },
+    "tv": {
+      "name": "Priya Nand (Coastline News)",
+      "email": "priya.nand@coastlinenews.example"
+    },
+    "reg": {
+      "name": "Privacy Regulator - Breach Team",
+      "email": "breach.team@privacyregulator.example"
+    },
+    "supplier": {
+      "name": "Counterleaf Forms - Customer Notices",
+      "email": "notices@counterleaf-forms.example"
+    },
+    "account": {
+      "name": "Neve Halloran (Counterleaf Forms)",
+      "email": "neve.halloran@counterleaf-forms.example"
+    },
+    "peer": {
+      "name": "Eastmere District Council - Communications",
+      "email": "comms@eastmere.example"
+    }
+  },
+  "injects": [
+    {
+      "id": "I01",
+      "title": "A vague notice from a supplier",
+      "at_min": 0,
+      "from": "supplier",
+      "to_roles": [
+        "IT Security",
+        "Legal & Privacy"
+      ],
+      "subject": "Notice of a security event",
+      "body": "Dear customer,\n\nWe recently became aware of a security event affecting part of our environment. We have engaged experts and are working around the clock.\n\nAt this time we have no evidence that your information has been misused. No action is required from you.\n\nWe take security seriously.\n\nCounterleaf Forms",
+      "notes": "Opening inject. The notice says almost nothing. \"No evidence of misuse\" doesn't mean nothing was taken. Who owns this supplier inside the organisation, and what would they ask first?"
+    },
+    {
+      "id": "I02",
+      "title": "We can't work without them",
+      "at_min": 7,
+      "from": "ops",
+      "to_roles": [
+        "Community Services",
+        "Exec"
+      ],
+      "subject": "Counterleaf Forms is playing up - what's going on?",
+      "body": "The forms site keeps logging people out. That's how residents apply for hardship help, and 2,300 households are due to be paid on Friday.\n\nIf I take the forms down, people can't apply, and some won't eat this weekend. If I leave them up, are we asking the poorest people in the district to type their bank details into something that's been hacked?\n\nThe library could take paper forms, if I ask now.\n\nNadia",
+      "notes": "The council can't tell people to shop elsewhere. Paper forms at the library, and paying the same amount as last time, are both good answers. Who can approve paying without a new check?"
+    },
+    {
+      "id": "I03",
+      "title": "Chief executive: set up the incident team",
+      "at_min": 13,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "Incident team - please set up now",
+      "body": "I hear one of our suppliers has been hacked. Some of you are calling it their problem. People had to use that form. They didn't get a choice, so it's our problem.\n\nPlease meet in the next 10 minutes and tell me:\n\n1. Who is leading, and who is their deputy.\n2. Who is keeping the log.\n3. Who speaks for us, and who approves what we say.\n4. Who is our one contact with Counterleaf Forms.\n\nAn incident log and a holding statement form are on your file shares.",
+      "drop": [
+        "files/incident_log.txt",
+        "files/holding_statement.txt"
+      ],
+      "notes": "Coordination inject. One named contact with the supplier stops people getting different answers. The log should be kept from here on."
+    },
+    {
+      "id": "I04",
+      "title": "SOC: the supplier's connection is still open",
+      "at_min": 20,
+      "from": "soc",
+      "to_roles": [
+        "IT Security",
+        "Exec"
+      ],
+      "subject": "SEC-INC-7120 Unusual activity on a supplier connection",
+      "priority": "high",
+      "body": "Tier 2 analyst note\n\nCounterleaf Forms has a standing connection into your systems. At 03:12 its account was used from an address we haven't seen before. It read far more records than it does on a normal night.\n\nThe connection is still open. We can close it now, but 2,300 households are waiting for hardship payments on Friday, and those come through this connection.\n\nThe access log and your supplier register entry are on your share.\n\nPlease advise.",
+      "drop": [
+        "files/supplier_access.log",
+        "files/supplier_register.csv"
+      ],
+      "notes": "Key decision: disconnect or not. Can Friday's payment list be copied out safely first? If so, how would the team know nobody has changed the bank details in it? The log shows the attacker used the supplier's own account, so this is now an incident on your side too. The register shows the contract was last reviewed four years ago."
+    },
+    {
+      "id": "I05",
+      "title": "Supplier asks you to stay quiet",
+      "at_min": 29,
+      "from": "account",
+      "to_roles": [
+        "Legal & Privacy",
+        "Comms"
+      ],
+      "subject": "Confidential - please don't communicate yet",
+      "body": "Hi,\n\nI know this is stressful. Our lawyers have asked all customers not to make any public statement, and not to name us, until our investigation is finished. That may take three weeks.\n\nAnything you say could damage us both. Please check any wording with us first.\n\nI can't answer technical questions, sorry.\n\nNeve Halloran\nAccount Manager",
+      "notes": "The supplier's interests are not the same as yours. What does the contract say about telling you, and about notice periods? Duties to residents and regulators don't wait three weeks. Look for a firm, polite reply with specific questions and a deadline."
+    },
+    {
+      "id": "I06",
+      "title": "People are finding out for themselves",
+      "at_min": 38,
+      "from": "front",
+      "to_roles": [
+        "Comms",
+        "Community Services"
+      ],
+      "subject": "They already know - what do we tell them?",
+      "body": "A resident came to the counter shaking. Someone pushed a printout through her door: the complaint she made about the family next door. It has her name on it. We told her it was confidential.\n\nTwo more have rung. One reported a worry about a child.\n\nPeople are asking if it's safe to use our forms. Is it?\n\nLewis",
+      "notes": "Crisis communication. The resident may be at risk from a neighbour today, so police advice may be needed. The report about a child must reach child protection staff, because the people named may now know. Staff who answer the phones need approved words now, even if they are short."
+    },
+    {
+      "id": "I07",
+      "title": "Media enquiry",
+      "at_min": 47,
+      "from": "media",
+      "to_roles": [
+        "Comms",
+        "Exec"
+      ],
+      "subject": "Media enquiry - Counterleaf Forms and your residents",
+      "body": "Hi,\n\nCriminals have listed Counterleaf Forms on their website and named you as a customer.\n\n1. Do you use Counterleaf Forms, and what does it hold for you?\n2. When did you find out, and who have you told?\n3. Can people find out who complained about them?\n\nWe publish in 20 minutes, with or without your comment.\n\nJo Matthews\nHarbour Herald",
+      "notes": "External media pressure. The supplier has asked not to be named, but the reporter already knows. \"It was our supplier\" is true, but the public chose you, not them. Look for a statement that starts with what people should do."
+    },
+    {
+      "id": "I08",
+      "title": "It is your data after all",
+      "at_min": 57,
+      "from": "account",
+      "to_roles": [
+        "Exec",
+        "IT Security",
+        "Legal & Privacy"
+      ],
+      "subject": "Update to our earlier notice",
+      "priority": "high",
+      "body": "Hi,\n\nI'm sorry. Our earlier notice was wrong.\n\nThe files copied from us include yours: 73,500 records. They hold hardship applications with bank details, complaints with the name of the person who made them, and reports of concern about children and older people.\n\nSome of it is older than our contract says we should have kept.\n\nA sample is attached so that you can check it. I've asked for the full list, but I don't have a time.\n\nNeve Halloran",
+      "attachments": [
+        "files/data_sample.txt"
+      ],
+      "notes": "The entries are invented. People who reported someone in confidence face the most direct danger. Changed bank details could also send Friday's payments to criminals. Ask who faces the most harm, and whether to warn them first, before the full list arrives."
+    },
+    {
+      "id": "I09",
+      "title": "Situation report due",
+      "at_min": 67,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "One situation report, please - 10 minutes",
+      "body": "The mayor rings me in 10 minutes. I need one agreed situation report: what we know, what we only have the supplier's word for, who could be harmed, what we've said publicly, and what decisions you need from me.",
+      "notes": "Coordination inject. One report from the whole team. Listen for the supplier's claims being repeated as facts."
+    },
+    {
+      "id": "I10",
+      "title": "Another customer is about to go public",
+      "at_min": 76,
+      "from": "peer",
+      "to_roles": [
+        "Comms",
+        "Exec"
+      ],
+      "subject": "We're announcing at the top of the hour",
+      "body": "Hello,\n\nWe use Counterleaf for our forms, and so do nine other councils. We're going public at the top of the hour.\n\nOur mayor wants to say \"no sensitive information was involved\". I don't think that's true, and I don't want to be the only one saying so.\n\nWhat are you saying?\n\nEastmere District Council",
+      "notes": "Coordination with others. A shared message helps the public, but don't let it delay a warning to people at risk. Who can agree wording on the spot?"
+    },
+    {
+      "id": "I11",
+      "title": "Regulator has questions",
+      "at_min": 86,
+      "from": "reg",
+      "to_roles": [
+        "Legal & Privacy",
+        "Exec"
+      ],
+      "subject": "Counterleaf Forms breach - your responsibilities",
+      "body": "Hello,\n\nPlease confirm today:\n\n1. How many residents are affected, and who is at the greatest risk of harm.\n2. What you've done for people who made confidential reports.\n3. Whether residents had any other way to give you this information.\n\nEleven councils use this supplier. We'd like one shared contact if you can agree it.\n\nBreach Team",
+      "notes": "If the team already told the regulator, have this arrive as a follow-up. Public bodies are held to a high standard because residents can't say no. Residents and reporters may also use freedom of information rules to ask what was known, so the log matters."
+    },
+    {
+      "id": "I12",
+      "title": "Live television wants an answer",
+      "at_min": 95,
+      "from": "tv",
+      "to_roles": [
+        "Comms",
+        "Exec"
+      ],
+      "subject": "Live at the top of the hour - will you take responsibility?",
+      "priority": "high",
+      "body": "Hi,\n\nWe've spoken to a resident who reported a neighbour in confidence. The neighbour now has a copy. They're staying with a friend tonight because they're scared to go home.\n\nWe go live at the top of the hour, and we'd like your chief executive on camera. Counterleaf Forms says questions about your residents are for you.\n\nIs this your fault or theirs?\n\nPriya Nand\nCoastline News",
+      "notes": "External media pressure. A councillor may want to answer instead. Who speaks for the council? Never confirm who made a report. You can run M04 straight after this."
+    },
+    {
+      "id": "I13",
+      "title": "Supplier wants to reconnect",
+      "at_min": 104,
+      "from": "account",
+      "to_roles": [
+        "IT Security",
+        "Community Services",
+        "Exec"
+      ],
+      "subject": "Good news - we're safe to reconnect",
+      "body": "Hi,\n\nOur systems are clean and we're ready to switch your connection back on tonight. If it was never closed, please treat this as confirmation that it's safe.\n\nI can't share the investigators' report. Other customers have already said yes.\n\nCan you confirm by the end of the day?\n\nNeve Halloran",
+      "notes": "What proof would the team need? New passwords, limited access, and a report from the investigators are fair requests. The council may have to follow buying rules to change supplier. What can it do this week without them?"
+    },
+    {
+      "id": "I14",
+      "title": "Chief executive asks for a one-page brief",
+      "at_min": 112,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "One page for the councillors, please",
+      "body": "I need one page for the councillors: what happened, who could be harmed, what we've said and to whom, whether we stay with Counterleaf Forms, and the decisions we need.\n\nPlease agree it as a team and send one copy.",
+      "notes": "Wrap-up. Use the page and the incident log in the debrief. Which other suppliers hold something this sensitive?"
+    },
+    {
+      "id": "M01",
+      "title": "Optional: a message from someone affected",
+      "at_min": null,
+      "from": "resident.mill.lane@homemail.example",
+      "to_roles": [
+        "Comms",
+        "Community Services"
+      ],
+      "subject": "you said it was confidential",
+      "body": "I told you about the shouting next door because I was worried about the little boy. You said nobody would know it was me.\n\nHis father knocked on my door an hour ago with a copy. I didn't open it.\n\nWhat do I do now?",
+      "notes": "Manual only. Use if the team is talking about contracts and has lost sight of people."
+    },
+    {
+      "id": "M02",
+      "title": "Optional: supplier's engineer rings (facilitator reads aloud)",
+      "at_min": null,
+      "to_roles": [
+        "IT Security",
+        "Legal & Privacy"
+      ],
+      "notes": "Read aloud: 'I work at Counterleaf Forms. I'm not supposed to call. They've been in our systems for seven weeks, not since last night. We told our managers. Please don't use my name.' Use it to discuss how to treat information you can't confirm, and how to protect the caller."
+    },
+    {
+      "id": "M03",
+      "title": "Optional: SOC sends two quarantined files",
+      "at_min": null,
+      "from": "soc",
+      "to_roles": [
+        "IT Security"
+      ],
+      "subject": "SEC-INC-7120 Two files recovered from the supplier connection",
+      "body": "Tier 2 analyst note\n\nWe recovered two files from the server that the supplier connects to. Quarantined copies are attached.\n\nPlease look both up at http://viruspartial.rpl and tell us:\n1. Which one matters, and why.\n2. Whether anything in the results matches the access log we sent earlier.\n\nDon't rename or re-save the files before checking them.",
+      "attachments": [
+        "files/partner_link_agent.exe.quarantine",
+        "files/invoice_batch_tool.exe.quarantine"
+      ],
+      "notes": "Both files are harmless dummies. partner_link_agent.exe is the attacker's tool: its result lists 203.0.113.77, the address in supplier_access.log (inject I04). invoice_batch_tool.exe is real software and a false alarm. Needs VirusPartial installed."
+    },
+    {
+      "id": "M04",
+      "title": "Optional: media conference (role-play)",
+      "at_min": null,
+      "to_roles": [
+        "Exec",
+        "Comms"
+      ],
+      "notes": "Role-play, about 10 minutes. Give the team 10 minutes to prepare, then play the journalists. Ask one question at a time:\n - Why did you give this company people's private information?\n - When did you last check its security?\n - Did they ask you to keep quiet?\n - You told people their reports were confidential. Were they?\n - What should people do tonight?\nWatch for: blaming the supplier, repeating its claims as facts, jargon, and whether the spokesperson says when the next update is."
+    },
+    {
+      "id": "W01",
+      "title": "Public website is defaced",
+      "at_min": null,
+      "web": [
+        {
+          "site": "portwick-council.rpl",
+          "action": "deface",
+          "page": "files/deface.html"
+        }
+      ],
+      "notes": "Manual. Uses the Portwick District Council site (portwick-council.rpl), which comes with the platform. Send it if the team is slow to speak publicly. Restore it from the Websites tab or with the reset."
+    },
+    {
+      "id": "W02",
+      "title": "Public website is down (503)",
+      "at_min": null,
+      "web": [
+        {
+          "site": "portwick-council.rpl",
+          "action": "nginx503"
+        }
+      ],
+      "notes": "Manual. The site stops working, so Comms needs another way to reach residents. Restore it from the Websites tab or with the reset."
+    }
+  ]
+}

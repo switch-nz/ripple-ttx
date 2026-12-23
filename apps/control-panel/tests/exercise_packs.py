@@ -6,7 +6,7 @@
 Needs only Python. Sends every inject in dry-run mode, and checks each pack has what an exercise needs:
 an incident team, situation reports, crisis communication, media pressure, and somewhere for replies to go.
 """
-import contextlib, email, email.policy, hashlib, io, json, pathlib, re, shutil, sys, tempfile
+import contextlib, email, email.policy, hashlib, io, json, pathlib, re, shutil, subprocess, sys, tempfile
 
 HERE = pathlib.Path(__file__).resolve()
 SRC, REPO = HERE.parent.parent / "src", HERE.parents[3]
@@ -47,7 +47,7 @@ try:
     for ex in panel.exercises.values():
         name = ex["id"]
         check(f"{name}: no errors or warnings", not ex["errors"] + ex["warnings"], ex["errors"] + ex["warnings"])
-        check(f"{name}: has a sector, summary, briefing and roles", all(ex[k] for k in ("sector", "summary", "briefing", "roles")))
+        check(f"{name}: has a sector, incident type, summary, briefing and roles", all(ex[k] for k in ("sector", "incident_type", "summary", "briefing", "roles")))
         wanted = {r for i in ex["injects"] for r in i["to_roles"] + i["drop_roles"]} - {"all"}
         check(f"{name}: injects go to roles the pack has", wanted <= set(ex["roles"]), wanted - set(ex["roles"]))
         idle = [r for r in ex["roles"] if not any(r in i["to_roles"] for i in ex["injects"])]
@@ -89,6 +89,9 @@ try:
         mail = [email.message_from_bytes(p.read_bytes(), policy=email.policy.default) for p in outbox.glob("*.eml")]
         text = [m["Subject"] + "\n" + m.get_body().get_content() for m in mail]
         check(f"{name}: no blanks left in the messages", mail and not any(re.search(r"\{\w+\}", t) for t in text))
+        shown = ex["title"] + ex["summary"] + ex["briefing"] + json.dumps(ex["slides"]) + "".join(i["notes"] for i in ex["injects"]) + "".join(
+            p.read_text(encoding="utf-8") for p in (SRC / "exercises" / name / "files").iterdir() if p.suffix != ".quarantine")
+        check(f"{name}: no blanks left in the slides, notes or files", "{{" not in shown)
         reached = {a.addr_spec for m in mail for a in m["To"].addresses}
         check(f"{name}: both teams get their messages", reached == {p["email"] for p in people}, reached)
         routed = dict(line.split() for line in (tmp / "panel/sandbox/etc/postfix/virtual").read_text().splitlines()
@@ -105,9 +108,21 @@ try:
                 evidence = "".join(p.read_text(encoding="utf-8") for p in sample.parent.iterdir() if p.suffix in (".log", ".csv"))
                 check(f"{name}: {sample.name}'s addresses are in the evidence", all(a in evidence for a in seen), seen)
 
-    offered = [s["name"] for s in panel.sectors()]
-    check("each sector is offered once", len(offered) == len({s.lower() for s in offered}), offered)
-    print("Sectors:", ", ".join(offered))
+    sectors, incidents = panel.choices("sector"), panel.choices("incident_type")
+    for offered in (sectors, incidents):
+        check("each choice is offered once", len(offered) == len({s.lower() for s in offered}), offered)
+        print("Choices:", ", ".join(offered))
+    everywhere = ("Insider threat", "Ransomware", "Third-party breach")
+    gaps = [(s, i) for s in sectors for i in everywhere if not panel.matching_exercises(s, i)]
+    check("every sector has the three main incident types", not gaps, gaps)
+    clashes = [(s, i) for s in sectors for i in incidents if len(panel.matching_exercises(s, i)) > 1]
+    check("a sector and an incident type lead to one exercise", not clashes, clashes)
+    ok, msg = quietly(panel.finish_setup, {"platform_name": "RIPPLE", "sector": "Water", "incident_type": "Email fraud"}, "")
+    check("the wizard refuses an incident type the sector doesn't have", not ok and "kind of incident" in msg, msg)
+    ok, msg = quietly(panel.finish_setup, {"platform_name": "RIPPLE", "sector": "Water", "incident_type": "Ransomware"}, "")
+    check("the wizard chooses the exercise that fits both answers", ok and panel.active()["id"] == "ransomware--water", msg)
+    built = subprocess.run([sys.executable, str(SRC.parent / "scenarios/build.py"), "--check"], capture_output=True, text=True)
+    check("the shared storylines and the packs agree", built.returncode == 0, built.stdout + built.stderr)
 finally:
     shutil.rmtree(tmp)
 

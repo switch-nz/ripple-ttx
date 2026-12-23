@@ -1,0 +1,336 @@
+{
+  "title": "Weakest Link - Supplier Breach at Tidewell Homewares",
+  "sector": "Business",
+  "incident_type": "Third-party breach",
+  "duration_min": 120,
+  "summary": "Parcelwren, which delivers your online orders, has been breached. The team has to work out what was taken, whether to disconnect, and who tells customers, while the supplier asks for silence. It's the first day of the biggest sale of the year, and the stolen delivery notes say where people hide their keys.",
+  "roles": [
+    "Exec",
+    "IT Security",
+    "Stores & Online",
+    "Comms",
+    "Legal & People"
+  ],
+  "sites": [
+    "tidewell-homewares.rpl",
+    "parcelwren.rpl"
+  ],
+  "briefing": "Organisation: Tidewell Homewares (fictional). 42 stores, an online shop and 1,140 staff.\n\nThe supplier: Parcelwren (fictional) delivers your online orders. The breach is theirs, but the people harmed are yours.\n\nKey learning objectives:\n 1. Run one incident team with a log and regular situation reports, when most of the facts sit with someone else.\n 2. Decide whether to disconnect a supplier you depend on, and who has the authority.\n 3. Find out quickly what a supplier holds about your customers, and what harm it could do.\n 4. Speak for yourself, early and honestly, without hiding behind the supplier or blaming it.\n 5. Weigh the cost of stopping sales against the cost of losing customers' trust.\n\nPacing: injects 1-4 set the scene and form the incident team, 5-8 show the breach is worse than the supplier said, and 9-14 test whether the team can hold its own line. Skip inject 10 or 13 if time is short.\n\nCare: the story mentions burglary and scams aimed at older people.\n\nMedia: play the journalist yourself when the team replies. M04 is an optional media conference.\n\nReplies: when participants answer any character, including the journalists, it arrives in the facilitator mailbox. Answer as that character with \"+ Ad-hoc email\" on the Run tab. For anything else, they can write to that mailbox directly.\n\nSeveral teams at once: give each person a role as usual. Every team gets the same injects at the same time, and you can tell replies apart by the sender. Website changes and file shares are seen by every team on this server.",
+  "personas": {
+    "soc": {
+      "name": "Managed SOC - Tier 2",
+      "email": "soc@{domain}"
+    },
+    "ceo": {
+      "name": "Office of the Chief Executive",
+      "email": "ceo.office@{domain}"
+    },
+    "ops": {
+      "name": "Rangi Dunmore (Stores and Online Manager)",
+      "email": "rangi.dunmore@{domain}"
+    },
+    "front": {
+      "name": "Bea Castellan (Customer Care Manager)",
+      "email": "bea.castellan@{domain}"
+    },
+    "people": {
+      "name": "Grace Obi (People and Culture)",
+      "email": "grace.obi@{domain}"
+    },
+    "media": {
+      "name": "Jo Matthews (Harbour Herald)",
+      "email": "newsdesk@harbourherald.example"
+    },
+    "tv": {
+      "name": "Priya Nand (Coastline News)",
+      "email": "priya.nand@coastlinenews.example"
+    },
+    "reg": {
+      "name": "Privacy Regulator - Breach Team",
+      "email": "breach.team@privacyregulator.example"
+    },
+    "supplier": {
+      "name": "Parcelwren - Customer Notices",
+      "email": "notices@parcelwren.example"
+    },
+    "account": {
+      "name": "Neve Halloran (Parcelwren)",
+      "email": "neve.halloran@parcelwren.example"
+    },
+    "peer": {
+      "name": "Harlow & Finch Books - Customer Team",
+      "email": "customerteam@harlowfinch.example"
+    }
+  },
+  "injects": [
+    {
+      "id": "I01",
+      "title": "A vague notice from a supplier",
+      "at_min": 0,
+      "from": "supplier",
+      "to_roles": [
+        "IT Security",
+        "Legal & People"
+      ],
+      "subject": "Notice of a security event",
+      "body": "Dear customer,\n\nWe recently became aware of a security event affecting part of our environment. We have engaged experts and are working around the clock.\n\nAt this time we have no evidence that your information has been misused. No action is required from you.\n\nWe take security seriously.\n\nParcelwren",
+      "notes": "Opening inject. The notice says almost nothing. \"No evidence of misuse\" doesn't mean nothing was taken. Who owns this supplier inside the organisation, and what would they ask first?"
+    },
+    {
+      "id": "I02",
+      "title": "We can't work without them",
+      "at_min": 7,
+      "from": "ops",
+      "to_roles": [
+        "Stores & Online",
+        "Exec"
+      ],
+      "subject": "Parcelwren is playing up - what's going on?",
+      "body": "Parcelwren's tracking has been up and down since 4 this morning. I've got 4,200 parcels on the floor and a sale that started at 7.\n\nEvery online order goes straight to them. If we stop, we stop selling online on the biggest day of the year. That's about 310,000 an hour.\n\nIf we don't stop, are we sending more customers' details to whoever has got in?\n\nI need an answer before the 9 o'clock email goes to 600,000 people.\n\nRangi",
+      "notes": "The sale email is a decision point: it can be paused cheaply now, but not called back. Selling online with store pick-up only is a good middle way. Amounts have no currency, so use your own."
+    },
+    {
+      "id": "I03",
+      "title": "Chief executive: set up the incident team",
+      "at_min": 13,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "Incident team - please set up now",
+      "body": "I hear one of our suppliers has been hacked. Some of you are calling it their problem. The customer bought from us, so it's our problem.\n\nPlease meet in the next 10 minutes and tell me:\n\n1. Who is leading, and who is their deputy.\n2. Who is keeping the log.\n3. Who speaks for us, and who approves what we say.\n4. Who is our one contact with Parcelwren.\n\nAn incident log and a holding statement form are on your file shares.",
+      "drop": [
+        "files/incident_log.txt",
+        "files/holding_statement.txt"
+      ],
+      "notes": "Coordination inject. One named contact with the supplier stops people getting different answers. The log should be kept from here on."
+    },
+    {
+      "id": "I04",
+      "title": "SOC: the supplier's connection is still open",
+      "at_min": 20,
+      "from": "soc",
+      "to_roles": [
+        "IT Security",
+        "Exec"
+      ],
+      "subject": "SEC-INC-7120 Unusual activity on a supplier connection",
+      "priority": "high",
+      "body": "Tier 2 analyst note\n\nParcelwren has a standing connection into your systems. At 03:12 its account was used from an address we haven't seen before. It read far more records than it does on a normal night.\n\nThe connection is still open. We can close it now, but online orders couldn't be delivered, on the first day of your biggest sale.\n\nThe access log and your supplier register entry are on your share.\n\nPlease advise.",
+      "drop": [
+        "files/supplier_access.log",
+        "files/supplier_register.csv"
+      ],
+      "notes": "Key decision: disconnect or not. Money is a real cost, so say it aloud. Could the shop keep selling for pick-up in stores? The log shows the attacker used the supplier's own account, so this is now an incident on your side too. The register shows the contract was last reviewed four years ago."
+    },
+    {
+      "id": "I05",
+      "title": "Supplier asks you to stay quiet",
+      "at_min": 29,
+      "from": "account",
+      "to_roles": [
+        "Legal & People",
+        "Comms"
+      ],
+      "subject": "Confidential - please don't communicate yet",
+      "body": "Hi,\n\nI know this is stressful. Our lawyers have asked all customers not to make any public statement, and not to name us, until our investigation is finished. That may take three weeks.\n\nAnything you say could damage us both. Please check any wording with us first.\n\nI can't answer technical questions, sorry.\n\nNeve Halloran\nAccount Manager",
+      "notes": "The supplier's interests are not the same as yours. What does the contract say about telling you, and about notice periods? Duties to customers and regulators don't wait three weeks. Look for a firm, polite reply with specific questions and a deadline."
+    },
+    {
+      "id": "I06",
+      "title": "People are finding out for themselves",
+      "at_min": 38,
+      "from": "front",
+      "to_roles": [
+        "Comms",
+        "Stores & Online"
+      ],
+      "subject": "They already know - what do we tell them?",
+      "body": "Customers are getting texts that name exactly what they ordered and ask for a \"small redelivery fee\". They look real. An older customer lost 2,900.\n\nAnother asked me why a stranger knows that her spare key is under the blue pot. She wrote that in our delivery box.\n\nCan I tell people not to pay? Can I tell them to move their keys?\n\nBea",
+      "notes": "Crisis communication. Useful advice is available now: we never ask for a fee by text, and move your spare key today. It doesn't need a full investigation first. Staff who answer the phones need approved words now, even if they are short."
+    },
+    {
+      "id": "I07",
+      "title": "Media enquiry",
+      "at_min": 47,
+      "from": "media",
+      "to_roles": [
+        "Comms",
+        "Exec"
+      ],
+      "subject": "Media enquiry - Parcelwren and your customers",
+      "body": "Hi,\n\nCriminals have listed Parcelwren on their website and named you as a customer.\n\n1. Do you use Parcelwren, and what does it hold for you?\n2. When did you find out, and who have you told?\n3. Will you refund customers who have lost money?\n\nWe publish in 20 minutes, with or without your comment.\n\nJo Matthews\nHarbour Herald",
+      "notes": "External media pressure. The supplier has asked not to be named, but the reporter already knows. \"It was our supplier\" is true, but the public chose you, not them. Look for a statement that starts with what people should do."
+    },
+    {
+      "id": "I08",
+      "title": "It is your data after all",
+      "at_min": 57,
+      "from": "account",
+      "to_roles": [
+        "Exec",
+        "IT Security",
+        "Legal & People"
+      ],
+      "subject": "Update to our earlier notice",
+      "priority": "high",
+      "body": "Hi,\n\nI'm sorry. Our earlier notice was wrong.\n\nThe files copied from us include yours: 612,000 records. They hold names, addresses, phone numbers, what people bought, and delivery notes such as where a key is hidden or when someone is away.\n\nSome of it is older than our contract says we should have kept.\n\nA sample is attached so that you can check it. I've asked for the full list, but I don't have a time.\n\nNeve Halloran",
+      "attachments": [
+        "files/data_sample.txt"
+      ],
+      "notes": "The entries are invented. The delivery notes are the dangerous part, and most teams won't have thought of them. They tell a burglar when and how. Who would search 612,000 notes for words like \"key\" and \"away\"? Ask who faces the most harm, and whether to warn them first, before the full list arrives."
+    },
+    {
+      "id": "I09",
+      "title": "Situation report due",
+      "at_min": 67,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "One situation report, please - 10 minutes",
+      "body": "Our biggest investor rings me in 10 minutes. I need one agreed situation report: what we know, what we only have the supplier's word for, who could be harmed, what we've said publicly, and what decisions you need from me.",
+      "notes": "Coordination inject. One report from the whole team. Listen for the supplier's claims being repeated as facts."
+    },
+    {
+      "id": "I10",
+      "title": "Another customer is about to go public",
+      "at_min": 76,
+      "from": "peer",
+      "to_roles": [
+        "Comms",
+        "Exec"
+      ],
+      "subject": "We're announcing at the top of the hour",
+      "body": "Hello,\n\nWe use Parcelwren too. At the top of the hour we're emailing every customer to say that delivery details were stolen, and naming Parcelwren.\n\nMost of our customers shop with you as well. They'll ask why they heard it from a bookshop.\n\nWant to say the same thing at the same time?\n\nHarlow & Finch Books",
+      "notes": "Coordination with others. A shared message helps the public, but don't let it delay a warning to people at risk. Who can agree wording on the spot?"
+    },
+    {
+      "id": "I11",
+      "title": "Regulator has questions",
+      "at_min": 86,
+      "from": "reg",
+      "to_roles": [
+        "Legal & People",
+        "Exec"
+      ],
+      "subject": "Parcelwren breach - your responsibilities",
+      "body": "Hello,\n\nWe've had 85 complaints about scam texts that quote orders from your shop. Please confirm today:\n\n1. How many customers are affected, and when you'll tell them.\n2. Why delivery notes were kept after parcels were delivered.\n3. What checks you made before choosing this supplier.\n\nBreach Team",
+      "notes": "If the team already told the regulator, have this arrive as a follow-up. Old delivery notes had no reason to exist. Deleting them would have cost nothing. If the company has shareholders, they may need telling too."
+    },
+    {
+      "id": "I12",
+      "title": "Live television wants an answer",
+      "at_min": 95,
+      "from": "tv",
+      "to_roles": [
+        "Comms",
+        "Exec"
+      ],
+      "subject": "Live at the top of the hour - will you take responsibility?",
+      "priority": "high",
+      "body": "Hi,\n\nWe're with a customer who was burgled last night. The thieves used the spare key. The only place it was written down was your checkout page.\n\nWe go live at the top of the hour, and we'd like your chief executive on camera. Parcelwren says questions about your customers are for you.\n\nIs this your fault or theirs?\n\nPriya Nand\nCoastline News",
+      "notes": "External media pressure. It isn't proven that the breach caused the burglary, but arguing about that on air won't help. What would the team do for this customer today? You can run M04 straight after this."
+    },
+    {
+      "id": "I13",
+      "title": "Supplier wants to reconnect",
+      "at_min": 104,
+      "from": "account",
+      "to_roles": [
+        "IT Security",
+        "Stores & Online",
+        "Exec"
+      ],
+      "subject": "Good news - we're safe to reconnect",
+      "body": "Hi,\n\nOur systems are clean and we're ready to switch your connection back on tonight. If it was never closed, please treat this as confirmation that it's safe.\n\nI can't share the investigators' report. Other customers have already said yes.\n\nCan you confirm by the end of the day?\n\nNeve Halloran",
+      "notes": "What proof would the team need? New passwords, limited access, and a report from the investigators are fair requests. The sale is still running and the pressure to say yes is strong. Who is allowed to say \"not yet\"?"
+    },
+    {
+      "id": "I14",
+      "title": "Chief executive asks for a one-page brief",
+      "at_min": 112,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "One page for the board, please",
+      "body": "I need one page for the board: what happened, who could be harmed, what we've said and to whom, whether we stay with Parcelwren, and the decisions we need.\n\nPlease agree it as a team and send one copy.",
+      "notes": "Wrap-up. Use the page and the incident log in the debrief. Which other suppliers hold something this sensitive?"
+    },
+    {
+      "id": "M01",
+      "title": "Optional: a message from someone affected",
+      "at_min": null,
+      "from": "p.wetherby@homemail.example",
+      "to_roles": [
+        "Comms",
+        "Stores & Online"
+      ],
+      "subject": "I paid the redelivery fee",
+      "body": "I'm 79. I got a text about my new kettle and paid the fee. Then they took 2,900 out of my account.\n\nIt knew what I'd bought. I thought it was you. The bank says it's my fault.\n\nWill you help me?\n\nP. Wetherby",
+      "notes": "Manual only. Use if the team is talking about contracts and has lost sight of people."
+    },
+    {
+      "id": "M02",
+      "title": "Optional: supplier's engineer rings (facilitator reads aloud)",
+      "at_min": null,
+      "to_roles": [
+        "IT Security",
+        "Legal & People"
+      ],
+      "notes": "Read aloud: 'I work at Parcelwren. I'm not supposed to call. They've been in our systems for seven weeks, not since last night. We told our managers. Please don't use my name.' Use it to discuss how to treat information you can't confirm, and how to protect the caller."
+    },
+    {
+      "id": "M03",
+      "title": "Optional: SOC sends two quarantined files",
+      "at_min": null,
+      "from": "soc",
+      "to_roles": [
+        "IT Security"
+      ],
+      "subject": "SEC-INC-7120 Two files recovered from the supplier connection",
+      "body": "Tier 2 analyst note\n\nWe recovered two files from the server that the supplier connects to. Quarantined copies are attached.\n\nPlease look both up at http://viruspartial.rpl and tell us:\n1. Which one matters, and why.\n2. Whether anything in the results matches the access log we sent earlier.\n\nDon't rename or re-save the files before checking them.",
+      "attachments": [
+        "files/partner_link_agent.exe.quarantine",
+        "files/invoice_batch_tool.exe.quarantine"
+      ],
+      "notes": "Both files are harmless dummies. partner_link_agent.exe is the attacker's tool: its result lists 203.0.113.77, the address in supplier_access.log (inject I04). invoice_batch_tool.exe is real software and a false alarm. Needs VirusPartial installed."
+    },
+    {
+      "id": "M04",
+      "title": "Optional: media conference (role-play)",
+      "at_min": null,
+      "to_roles": [
+        "Exec",
+        "Comms"
+      ],
+      "notes": "Role-play, about 10 minutes. Give the team 10 minutes to prepare, then play the journalists. Ask one question at a time:\n - Why did you give this company people's private information?\n - When did you last check its security?\n - Did they ask you to keep quiet?\n - Why did you carry on with your sale?\n - What should people do tonight?\nWatch for: blaming the supplier, repeating its claims as facts, jargon, and whether the spokesperson says when the next update is."
+    },
+    {
+      "id": "W01",
+      "title": "Public website is defaced",
+      "at_min": null,
+      "web": [
+        {
+          "site": "tidewell-homewares.rpl",
+          "action": "deface",
+          "page": "files/deface.html"
+        }
+      ],
+      "notes": "Manual. Uses the Tidewell Homewares site (tidewell-homewares.rpl), which comes with the platform. Send it if the team is slow to speak publicly. Restore it from the Websites tab or with the reset."
+    },
+    {
+      "id": "W02",
+      "title": "Public website is down (503)",
+      "at_min": null,
+      "web": [
+        {
+          "site": "tidewell-homewares.rpl",
+          "action": "nginx503"
+        }
+      ],
+      "notes": "Manual. The site stops working, so Comms needs another way to reach customers. Restore it from the Websites tab or with the reset."
+    }
+  ]
+}

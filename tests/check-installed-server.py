@@ -226,12 +226,14 @@ check("site admin password is this server's own", matches(re.search(r"why\.rpl/ 
 # --- the first-start wizard, last because it changes the password
 check("the wizard waits on a new server", panel("status")["config"]["setup_done"] is False)
 options = panel("setup/options")
-check("the wizard offers every exercise's sector", [s["name"] for s in options["sectors"]] == sorted({p["sector"] for p in PACKS.values()}), options["sectors"])
+check("the wizard offers every exercise's sector", options["sectors"] == sorted({p["sector"] for p in PACKS.values()}), options["sectors"])
+check("the wizard offers every exercise's incident type", options["incident_types"] == sorted({p["incident_type"] for p in PACKS.values()}), options["incident_types"])
 check("the wizard offers time zones and file shares", "Pacific/Auckland" in options["time_zones"] and options["shares"], options["shares"])
 NEW_PW, SHARE_PW = "chosen-in-the-wizard", "Shared-files-1"
-r = panel("setup/finish", {"password": NEW_PW, "platform_name": "Test exercise", "sector": "Water",
+r = panel("setup/finish", {"password": NEW_PW, "platform_name": "Test exercise", "sector": "Water", "incident_type": "Third-party breach",
                            "time_zone": "Pacific/Auckland", "share_password": SHARE_PW})
 check("the wizard finishes", r.get("ok"), r)
+check("the wizard chooses the exercise that fits", panel("status")["exercise"]["id"] == "third-party-breach--water", panel("status")["exercise"]["id"])
 check("the time zone changes", os.readlink("/etc/localtime").endswith("/Pacific/Auckland"), os.readlink("/etc/localtime"))
 
 

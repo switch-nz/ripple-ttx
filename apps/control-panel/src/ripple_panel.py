@@ -55,6 +55,7 @@ DEFAULT_CONFIG = {
     # First-start wizard
     "setup_done": True,                   # the platform's installer writes False on a new server, so the wizard opens
     "sector": "",                         # show this sector's exercises (blank = all of them)
+    "incident_type": "",                  # show exercises about this kind of incident (blank = all of them)
     "setup_command": "",                  # applies the wizard's server settings: gets them as JSON on standard input
     "logins_file": "",                    # "Label: details" lines, shown to signed-in facilitators
     # Mail
@@ -321,6 +322,7 @@ class Panel:
             "path": str(d),
             "title": raw.get("title") or d.name,
             "sector": raw.get("sector", ""),
+            "incident_type": raw.get("incident_type", ""),
             "duration_min": raw.get("duration_min") or 0,
             "summary": raw.get("summary", ""),
             "briefing": raw.get("briefing", ""),
@@ -1503,19 +1505,20 @@ class Panel:
             return ""
         return next((a for a in out.split() if "." in a), "")
 
-    def sector_exercises(self, sector: str) -> list:
-        """Usable packs for a sector. Packs without a sector suit everyone."""
-        want = sector.strip().lower()
+    def matching_exercises(self, sector: str = "", incident: str = "") -> list:
+        """Usable packs for a sector and incident type. A pack without one of them suits every choice."""
+        def suits(value: str, want: str) -> bool:
+            return not want.strip() or value.strip().lower() in ("", want.strip().lower())
         return [e for e in self.exercises.values()
-                if not e["errors"] and (not want or e["sector"].strip().lower() in ("", want))]
+                if not e["errors"] and suits(e["sector"], sector) and suits(e["incident_type"], incident)]
 
-    def sectors(self) -> list:
-        """The sectors that have an exercise, so adding a pack is all it takes to offer a new one."""
+    def choices(self, key: str) -> list:
+        """The sectors or incident types that have an exercise, so adding a pack is all it takes to offer a new one."""
         names = {}
         for e in self.exercises.values():
-            if e["sector"].strip() and not e["errors"]:
-                names.setdefault(e["sector"].strip().lower(), e["sector"].strip())
-        return [{"name": n, "exercises": [e["title"] for e in self.sector_exercises(n)]} for n in sorted(names.values())]
+            if e[key].strip() and not e["errors"]:
+                names.setdefault(e[key].strip().lower(), e[key].strip())
+        return sorted(names.values())
 
     def setup_options(self) -> dict:
         server = bool(self.cfg.get("setup_command"))
@@ -1524,7 +1527,10 @@ class Panel:
             "first_time": not self.cfg.get("setup_done"),
             "platform_name": self.cfg["platform_name"],
             "sector": self.cfg.get("sector", ""),
-            "sectors": self.sectors(),
+            "sectors": self.choices("sector"),
+            "incident_type": self.cfg.get("incident_type", ""),
+            "incident_types": self.choices("incident_type"),
+            "exercises": [{k: e[k] for k in ("id", "title", "sector", "incident_type")} for e in self.matching_exercises()],
             "time_zones": self.time_zones() if server else [],
             "time_zone": self.current_time_zone(),
             "shares": server and (self.dry or any(x["label"] == "File shares" for x in self.logins())),
@@ -1559,14 +1565,16 @@ class Panel:
         first = opts["first_time"]
         password = str(d.get("password", ""))
         name = " ".join(str(d.get("platform_name", "")).split())
-        sector = str(d.get("sector", "")).strip()
+        sector, incident = str(d.get("sector", "")).strip(), str(d.get("incident_type", "")).strip()
         zone, share = str(d.get("time_zone", "")), str(d.get("share_password", ""))
         if first and len(password) < 8:
             return False, "Choose a facilitator password with at least 8 characters."
         if not 1 <= len(name) <= 40:
             return False, "Give the platform a name of up to 40 characters."
-        if sector and sector not in [s["name"] for s in opts["sectors"]]:
+        if sector and sector not in opts["sectors"]:
             return False, "There is no exercise for that sector on this server."
+        if incident and (incident not in opts["incident_types"] or not self.matching_exercises(sector, incident)):
+            return False, "There is no exercise for that kind of incident in that sector on this server."
         if zone and zone not in opts["time_zones"]:
             return False, "Choose a time zone from the list."
         if share and not opts["shares"]:
@@ -1574,7 +1582,7 @@ class Panel:
         if share and (len(share) < 8 or not set(share) <= set(string.ascii_letters + string.digits + string.punctuation)):
             return False, "The file share password needs at least 8 letters, numbers or symbols, with no spaces."
         with self.lock:
-            self.cfg.update(platform_name=name, sector=sector)
+            self.cfg.update(platform_name=name, sector=sector, incident_type=incident)
             self.save_config()
         if first:
             self.set_password(password, session)
@@ -1592,14 +1600,14 @@ class Panel:
             return False, f"Some settings couldn't be applied. Try again. ({msg})"
         # One exercise fits: choose it. Several: leave it to the facilitator. Never disturb a run.
         with self.lock:
-            fits = [e["id"] for e in self.sector_exercises(sector)]
+            fits = [e["id"] for e in self.matching_exercises(sector, incident)]
             idle = self.state["clock"]["status"] not in ("running", "paused")
         if idle and len(fits) == 1 and self.state.get("active_exercise") not in fits:
             self.select_exercise(fits[0])
         with self.lock:
             self.cfg["setup_done"] = True
             self.save_config()
-            self.log("ok", f"Set-up finished (sector: {sector or 'all'})")
+            self.log("ok", f"Set-up finished (sector: {sector or 'all'}, incident: {incident or 'all'})")
             self.save_state()
         return True, "Set-up finished"
 
@@ -1636,7 +1644,7 @@ class Panel:
                 "slides_ready": self.slides_ready(),
                 "auto_slides": self.state.get("auto_slides", True),
                 "exercise": ex_view,
-                "exercises": [{"id": e["id"], "title": e["title"], "sector": e["sector"], "summary": e["summary"],
+                "exercises": [{"id": e["id"], "title": e["title"], "sector": e["sector"], "incident_type": e["incident_type"], "summary": e["summary"],
                                "duration_min": e["duration_min"], "roles": e["roles"], "inject_count": len(e["injects"]),
                                "slide_count": len(e["slides"]["slides"]) if e["slides"] else 0,
                                "errors": e["errors"], "warnings": e["warnings"]} for e in self.exercises.values()],

@@ -31,7 +31,7 @@ so you can release a result partway through an exercise.
 - Use addresses reserved for examples: `203.0.113.x`, `198.51.100.x`, `192.0.2.x` and names ending in `.example`.
 
 ## Included examples
-Two dummy files in each of the control panel's exercises, sent by inject M03. One is the attacker's tool, and its result shares an address
+Two dummy files in most of the control panel's exercises, sent by inject M03. One is the attacker's tool, and its result shares an address
 with that exercise's logs. The other is a false alarm.
 
 ## Tested

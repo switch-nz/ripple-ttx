@@ -1,0 +1,5 @@
+TRAINING EXERCISE - every entry is invented
+
+Sample posted by the criminals: 3 of a claimed {{data_count}} records
+
+{{sample}}

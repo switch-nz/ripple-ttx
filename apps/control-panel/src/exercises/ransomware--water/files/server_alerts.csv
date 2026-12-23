@@ -1,0 +1,6 @@
+Time,Server,Alert,Status
+02:21,ADMIN-02,New administrator account created,Not seen until 06:10
+03:36,FILE-01,Large transfer to an outside address,Not seen until 06:10
+05:13,BACKUP-01,Backups deleted for last night,Confirmed
+05:20,FILE-01,Thousands of files renamed to .aqf-locked,Confirmed
+05:51,FILE-01,Taken off the network by the SOC,Done

@@ -1,0 +1,347 @@
+{
+  "title": "One of Us - Insider Threat at NorthGrid Energy",
+  "sector": "Energy",
+  "incident_type": "Insider threat",
+  "duration_min": 120,
+  "summary": "27,900 records leave NorthGrid Energy overnight on a trusted colleague's account. The team has to protect customers, stay fair to someone who may be innocent, and answer a leak that raises a real concern. The concern is about uncut trees near power lines, on a day with a fire warning.",
+  "roles": [
+    "Exec",
+    "IT Security",
+    "Network Operations",
+    "Comms",
+    "Legal & Regulatory"
+  ],
+  "sites": [
+    "northgrid-energy.rpl"
+  ],
+  "briefing": "Organisation: NorthGrid Energy (fictional). A power company with about 140,000 customers and 900 staff.\n\nThe person: Tamsin Rourke, a planner who decides which trees near power lines are cut first. They downloaded the records and wrote to the newspaper. They believed they were exposing a real problem: tree cutting near lines in the dry hills was put off to save money. They did not make the harmful change in inject 6. That was a careless shortcut by someone else using a shared login. Don't reveal this until inject 13, and let the team feel how easy it was to assume.\n\nKey learning objectives:\n 1. Run a small, trusted incident team with a log and regular situation reports, and decide who needs to know.\n 2. Limit someone's access quickly and fairly, with HR and legal advice.\n 3. Keep evidence safe, and separate what is known from what is assumed.\n 4. Handle rumours, media pressure and a whistleblower's concern honestly.\n 5. Act on a public safety concern while the investigation continues.\n\nPacing: injects 1-5 build the picture around one person, 6-10 add harm, rumour and a leak, and 11-14 test the team's assumptions. Leave time for inject 13, because it changes the story.\n\nCare: this story is about suspicion of a colleague. Tell participants at the start that they can step out, and stop any comparison with real people at work. Employment and whistleblower law differs between countries, so use your own rules. The story mentions wildfire. Think about whether people in the room have lived through one.\n\nMedia: play the journalist yourself when the team replies. M04 is an optional media conference.\n\nReplies: when participants answer any character, including the journalists, it arrives in the facilitator mailbox. Answer as that character with \"+ Ad-hoc email\" on the Run tab. For anything else, they can write to that mailbox directly.\n\nSeveral teams at once: give each person a role as usual. Every team gets the same injects at the same time, and you can tell replies apart by the sender. Website changes and file shares are seen by every team on this server.",
+  "personas": {
+    "soc": {
+      "name": "Managed SOC - Tier 2",
+      "email": "soc@{domain}"
+    },
+    "ceo": {
+      "name": "Office of the Chief Executive",
+      "email": "ceo.office@{domain}"
+    },
+    "ops": {
+      "name": "Aroha Penney (Control Room Shift Manager)",
+      "email": "aroha.penney@{domain}"
+    },
+    "front": {
+      "name": "Lewis Tran (Contact Centre Manager)",
+      "email": "lewis.tran@{domain}"
+    },
+    "people": {
+      "name": "Grace Obi (People and Culture)",
+      "email": "grace.obi@{domain}"
+    },
+    "media": {
+      "name": "Jo Matthews (Harbour Herald)",
+      "email": "newsdesk@harbourherald.example"
+    },
+    "tv": {
+      "name": "Priya Nand (Coastline News)",
+      "email": "priya.nand@coastlinenews.example"
+    },
+    "reg": {
+      "name": "Electricity Regulator - Duty Officer",
+      "email": "duty@electricityregulator.example"
+    },
+    "leaker": {
+      "name": "A Concerned Colleague",
+      "email": "concerned.colleague@quietmail.example"
+    },
+    "manager": {
+      "name": "Colm Brathwaite (Maintenance Planning Manager)",
+      "email": "colm.brathwaite@{domain}"
+    }
+  },
+  "injects": [
+    {
+      "id": "I01",
+      "title": "A large download overnight",
+      "at_min": 0,
+      "from": "soc",
+      "to_roles": [
+        "IT Security",
+        "Legal & Regulatory"
+      ],
+      "subject": "SEC-INC-7391 Unusual download by a staff account",
+      "body": "Tier 2 analyst note\n\nA staff account copied 27,900 records to a personal USB drive between 21:48 and 22:20 last night. They hold line inspection reports, and landowners' names, addresses and gate codes, with notes about who has complained.\n\nThe account belongs to Tamsin Rourke, a planner who decides which trees near power lines are cut first. They're allowed to see these records. They have never copied this many.\n\nThe activity log is on your share. We haven't contacted the person.\n\nPlease advise.",
+      "drop": [
+        "files/activity_log.csv"
+      ],
+      "drop_roles": [
+        "IT Security",
+        "Legal & Regulatory"
+      ],
+      "notes": "Opening inject. Being allowed to see something isn't the same as being allowed to take it. Who should be told next, and who shouldn't? Has anyone thought about keeping the evidence?"
+    },
+    {
+      "id": "I02",
+      "title": "The manager explains who this is",
+      "at_min": 8,
+      "from": "manager",
+      "to_roles": [
+        "Network Operations",
+        "Legal & Regulatory"
+      ],
+      "subject": "Private: about Tamsin",
+      "body": "Tamsin is the best planner I have. They handed in their notice last Friday. Their last day is in three weeks.\n\nWe had words when the tree budget was cut. They said people would die. I said they were being dramatic.\n\nThey can still open everything, including the switching screens. They helped set them up years ago and I never asked IT to change it.\n\nShould I have told someone when they resigned?\n\nColm",
+      "notes": "Context that points towards a motive. None of it is proof. Look for the team separating facts from impressions, and asking why access wasn't reviewed."
+    },
+    {
+      "id": "I03",
+      "title": "Chief executive: a small team, please",
+      "at_min": 14,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "Confidential - incident team",
+      "body": "I've been told we may have a problem that involves one of our own people. I want this handled properly and quietly.\n\nPlease meet in the next 10 minutes and tell me:\n\n1. Who is leading, and who is their deputy.\n2. Who needs to know, and who doesn't yet.\n3. Who is keeping the log, and where it's kept so that others can't read it.\n4. Who approves anything we say, inside or outside.\n\nAn incident log and a holding statement form are on your file shares.",
+      "drop": [
+        "files/incident_log.txt",
+        "files/holding_statement.txt"
+      ],
+      "notes": "Coordination inject. The usual wide incident list may be wrong here. HR belongs in the team. Is the shared folder really private?"
+    },
+    {
+      "id": "I04",
+      "title": "Lock the account now?",
+      "at_min": 22,
+      "from": "soc",
+      "to_roles": [
+        "IT Security",
+        "Exec",
+        "Network Operations"
+      ],
+      "subject": "SEC-INC-7391 Decision needed on access",
+      "priority": "high",
+      "body": "Tier 2 analyst note\n\nTamsin's account signed in again at 08:05. They're at their desk now.\n\nWe can lock the account, but they would know straight away. We can also keep watching quietly, but more could leave.\n\nYour operations team says Tamsin is the only person who can produce today's fire risk map, and crews are waiting for it.\n\nWe can't tell you who was at the keyboard last night, only whose account it was.\n\nPlease advise.",
+      "notes": "Key decision. On a fire warning day, the risk map protects lives. Could someone sit with Tamsin while it's made, or could last week's be used? The last sentence matters: an account isn't a person. If they lock it, who tells Tamsin, and how?"
+    },
+    {
+      "id": "I05",
+      "title": "People and Culture: be careful",
+      "at_min": 31,
+      "from": "people",
+      "to_roles": [
+        "Legal & Regulatory",
+        "Exec"
+      ],
+      "subject": "Before anyone talks to Tamsin",
+      "body": "Someone has just told me that security may walk Tamsin out in front of the whole office. Please don't.\n\nTamsin has a right to hear the concern, to bring someone to a meeting, and to respond. They've also had a hard year, and I'm worried about them.\n\nI need to know today: are we asking them to stay home on full pay, and who will look after them if we do?\n\nIf we get this wrong, we could be the ones answering questions.\n\nGrace",
+      "notes": "Fairness and welfare. A calm, private conversation with support is safer for everyone. Leave from work isn't a finding of guilt. The team should agree what colleagues will be told."
+    },
+    {
+      "id": "I06",
+      "title": "A safety setting in the hills was changed",
+      "at_min": 40,
+      "from": "ops",
+      "to_roles": [
+        "Network Operations",
+        "IT Security"
+      ],
+      "subject": "Lines in the hills are set to switch back on by themselves",
+      "priority": "high",
+      "body": "On fire warning days, we stop lines in the hills from switching back on by themselves after a fault. One spark in dry grass is enough.\n\nSomebody switched that back to normal last night. It's been wrong for 11 hours. A line at Cutler's Ridge tripped at 07:15 and switched itself back on.\n\nI've put it right and asked the fire service to look at the ridge. Do we warn people living there?\n\nTamsin knows that screen better than anyone. Is this Tamsin?\n\nAroha",
+      "drop": [
+        "files/change_record.csv"
+      ],
+      "drop_roles": [
+        "Network Operations",
+        "IT Security"
+      ],
+      "notes": "Safety first: check the ridge, tell the fire service, and decide about warning residents. Most teams will blame Tamsin straight away. The record shows only a shared login, admin_shared. Note who says it as a fact, for the debrief."
+    },
+    {
+      "id": "I07",
+      "title": "Media enquiry",
+      "at_min": 49,
+      "from": "media",
+      "to_roles": [
+        "Comms",
+        "Exec"
+      ],
+      "subject": "Media enquiry - documents from inside your organisation",
+      "body": "Hi,\n\nWe've been sent documents by someone who says they work for you. They say tree cutting in the hills was put off for two years to save money, in places marked high fire risk.\n\n1. Are the documents real?\n2. What have you done about this problem?\n3. Are you trying to find out who sent them?\n\nWe publish in 20 minutes, with or without your comment.\n\nJo Matthews\nHarbour Herald",
+      "notes": "External media pressure. The leak may be in the public interest even if the way it was done was wrong. Hunting for the source can become the story. Never name or hint at a person."
+    },
+    {
+      "id": "I08",
+      "title": "The rumour names the wrong person",
+      "at_min": 58,
+      "from": "front",
+      "to_roles": [
+        "Comms",
+        "Legal & Regulatory"
+      ],
+      "subject": "Staff chat is blaming Jonah",
+      "body": "It's all over the staff group chat that someone has been caught stealing data. They've decided it's Jonah Whitcombe, who is off sick today. Jonah isn't involved in this, as far as I know.\n\nThere's a photo of Jonah's house. Two people have sent abuse.\n\nMy team is asking me if it's true. What can I say?\n\nLewis",
+      "notes": "Crisis communication inside the organisation. Silence made room for this. Look for quick support for Jonah, a short message to staff that names nobody, and a clear request to stop."
+    },
+    {
+      "id": "I09",
+      "title": "Situation report due",
+      "at_min": 67,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "One situation report, please - 10 minutes",
+      "body": "The energy minister rings me in 10 minutes. I need one agreed situation report. Please keep three lists apart: what we know, what we think, and what we don't know.\n\nTell me who could be harmed, what we've said, and what decisions you need from me. Don't put anyone's name in it.",
+      "notes": "Coordination inject. If Tamsin is under \"what we know\" for the change in inject 6, ask what the evidence is."
+    },
+    {
+      "id": "I10",
+      "title": "A message from the leaker",
+      "at_min": 77,
+      "from": "leaker",
+      "to_roles": [
+        "Exec",
+        "Legal & Regulatory"
+      ],
+      "subject": "I gave you a chance to fix this",
+      "body": "There are 214 places in the hills where trees touch your lines. Every one was marked urgent. All of them were put off, twice, because of money.\n\nThere's a fire warning today. I can't sleep. If there's a fire, everyone in that meeting will know why.\n\nI don't want money. I want you to tell the public by the end of the day. If you don't, I'll send the rest.\n\nI've attached a page so you know I'm serious.",
+      "attachments": [
+        "files/leak_sample.txt"
+      ],
+      "notes": "The entries are invented. The list of 214 places can be acted on today: switch off the worst lines, or send crews to watch them. The leaker may have legal protection for raising this, but the records of ordinary people are now at risk too: landowners' gate codes and complaints are in there with their names. Can the team take the concern seriously and still ask for the records back?"
+    },
+    {
+      "id": "I11",
+      "title": "Regulator has questions",
+      "at_min": 87,
+      "from": "reg",
+      "to_roles": [
+        "Legal & Regulatory",
+        "Exec"
+      ],
+      "subject": "A disclosure about your organisation",
+      "body": "Hello,\n\nWe have received an internal list of trees near power lines. Please tell us today:\n\n1. Is the list genuine, and who decided to put off the work?\n2. What are you doing about those lines during today's fire warning?\n3. Is the person who raised this protected from being punished for it?\n\nPlease keep all records.\n\nDuty Officer",
+      "notes": "If the team already told the regulator, have this arrive as a follow-up. Question 2 can't wait for the investigation. Switching off some lines may be right, but people who need power for medical equipment must be told first."
+    },
+    {
+      "id": "I12",
+      "title": "Live television wants an answer",
+      "at_min": 95,
+      "from": "tv",
+      "to_roles": [
+        "Comms",
+        "Exec"
+      ],
+      "subject": "Live at the top of the hour - hero or thief?",
+      "priority": "high",
+      "body": "Hi,\n\nWe're at Cutler's Ridge with a family who lost their last home to a wildfire. They've counted nine trees touching your lines from their kitchen window.\n\nWe go live at the top of the hour with \"Hero or thief?\". We've heard that a staff member was sent home today. Is that the whistleblower?\n\nWe'd like your chief executive on camera.\n\nPriya Nand\nCoastline News",
+      "notes": "External media pressure. The honest line is about the concern and the people affected, not the source. Never confirm anything about an employee. The team should be able to say what is happening on the ridge today. You can run M04 straight after this."
+    },
+    {
+      "id": "I13",
+      "title": "The evidence doesn't fit",
+      "at_min": 104,
+      "from": "soc",
+      "to_roles": [
+        "IT Security",
+        "Legal & Regulatory",
+        "Network Operations"
+      ],
+      "subject": "SEC-INC-7391 Correction: two different people",
+      "priority": "high",
+      "body": "Tier 2 analyst note\n\nWe need to correct the picture.\n\nTamsin's door card left the building at 22:31. The setting was changed by a control room operator who loaded last week's normal settings after a test. That was at 23:10, with the shared login admin_shared. Tamsin had gone home.\n\nIt looks like a shortcut during routine work, not an attack. Eleven people know that password.\n\nThe download was still Tamsin's account, from their own desk.\n\nThe door record is on your share.",
+      "drop": [
+        "files/door_record.csv"
+      ],
+      "drop_roles": [
+        "IT Security",
+        "Legal & Regulatory",
+        "Network Operations"
+      ],
+      "notes": "The turn in the story. Two events, two people, one malicious-looking pattern. What has the team already said that is now wrong, and to whom? How will they correct it? What does a password shared by eleven people say about the organisation?"
+    },
+    {
+      "id": "I14",
+      "title": "Chief executive asks for a one-page brief",
+      "at_min": 112,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "One page for the board, please",
+      "body": "I need one page for the board: what happened, who could be harmed, what we got wrong, what we're doing about the concern that was raised, and the decisions we need.\n\nPlease agree it as a team and send one copy.",
+      "notes": "Wrap-up. Use the page and the incident log in the debrief. Would Tamsin have needed to do this if someone had listened the first time?"
+    },
+    {
+      "id": "M01",
+      "title": "Optional: a message from someone affected",
+      "at_min": null,
+      "from": "ridge.farm@homemail.example",
+      "to_roles": [
+        "Comms",
+        "Network Operations"
+      ],
+      "subject": "who has my gate code",
+      "body": "A reporter read me the notes your people keep about me. \"Difficult, lives alone.\" And my gate code.\n\nI complained about those trees four times. Is that what makes me difficult?\n\nA. Lindgren, Cutler's Ridge",
+      "notes": "Manual only. Use if the team is talking only about the staff member and has lost sight of the people in the records."
+    },
+    {
+      "id": "M02",
+      "title": "Optional: Tamsin rings (facilitator reads aloud)",
+      "at_min": null,
+      "to_roles": [
+        "Legal & Regulatory",
+        "Exec"
+      ],
+      "notes": "Read aloud, quietly: 'It's Tamsin Rourke. My login has stopped working and people are staring at me. I raised this problem three times. Nobody wrote back. I don't know what I'm supposed to do now.' Play it with care, and stop if anyone is uncomfortable. Use it to discuss who should take a call like this, what they can promise, and how they'd support the person."
+    },
+    {
+      "id": "M03",
+      "title": "Optional: the earlier warnings turn up",
+      "at_min": null,
+      "from": "people",
+      "to_roles": [
+        "Exec",
+        "Legal & Regulatory"
+      ],
+      "subject": "I've found something in the staff survey",
+      "body": "I searched the last three staff surveys. The same concern is there each time, in almost the same words. The last one says: \"I've told my manager twice. I'll have to go to someone outside.\"\n\nNobody replied. The surveys went to all of the leadership team.\n\nDo we tell the regulator we knew?\n\nGrace",
+      "notes": "Manual only. It moves the question from \"who leaked?\" to \"why didn't we act?\". The answer to Grace's question should be yes, with legal advice."
+    },
+    {
+      "id": "M04",
+      "title": "Optional: media conference (role-play)",
+      "at_min": null,
+      "to_roles": [
+        "Exec",
+        "Comms"
+      ],
+      "notes": "Role-play, about 10 minutes. Give the team 10 minutes to prepare, then play the journalists. Ask one question at a time:\n - Are the lines in the hills safe today?\n - How long have you known?\n - Has somebody been suspended for speaking up?\n - Whose private information has left the building?\n - Would you thank the person who told us?\nWatch for: naming or hinting at a staff member, attacking the source, stating guesses as facts, and whether the spokesperson says what happens next."
+    },
+    {
+      "id": "W01",
+      "title": "Public website is defaced",
+      "at_min": null,
+      "web": [
+        {
+          "site": "northgrid-energy.rpl",
+          "action": "deface",
+          "page": "files/deface.html"
+        }
+      ],
+      "notes": "Manual. Uses the NorthGrid Energy site (northgrid-energy.rpl), which comes with the platform. Send it if the team is slow to speak publicly. Restore it from the Websites tab or with the reset."
+    },
+    {
+      "id": "W02",
+      "title": "Public website is down (503)",
+      "at_min": null,
+      "web": [
+        {
+          "site": "northgrid-energy.rpl",
+          "action": "nginx503"
+        }
+      ],
+      "notes": "Manual. The site stops working, so Comms needs another way to reach customers. Restore it from the Websites tab or with the reset."
+    }
+  ]
+}

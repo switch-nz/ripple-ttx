@@ -1,0 +1,5 @@
+System,Status,Can you work without it?
+{{status_rows}}
+Staff email,Working for now,Would stop if the network is disconnected
+Phones,Working for now,Would stop if the network is disconnected
+Pay,Locked,Next pay run is in two days
