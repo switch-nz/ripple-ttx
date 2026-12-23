@@ -173,6 +173,11 @@ textarea,input{font-family:inherit}
 #toast.show{transform:translateY(0);opacity:1}
 
 @media(max-width:600px){.slide-panel{display:none}}
+
+/* On a phone the text fills the slide, so the logo goes underneath it */
+#aud-logo{display:none;justify-content:center;padding:0 24px 18px;flex-shrink:0}
+#aud-logo img{max-width:60%;max-height:44px}
+@media(max-width:700px){#audience-root .slide-logo{display:none}#aud-logo:not(:empty){display:flex}}
 </style>
 </head>
 <body>
@@ -315,6 +320,9 @@ function applyServerMessage(msg) {
     case 'active':
       state.activeId = msg.activeId;
       return true;
+    case 'logo':
+      state.logo = p;
+      return true;
     case 'nav': {
       const pres = state.presentations.find(x => x.id === p.id);
       if (!pres) return false;
@@ -404,6 +412,29 @@ function animLabel(a) { return { none:'None', 'fade-in':'Fade In', rise:'Rise', 
 // each body line +90ms after that, capped so long slides don't take forever.
 function delayFor(slot) { return Math.min(slot * 90, 900); }
 
+// ── The facilitator's logo ─────────────────────────────────────────────────────
+// Bottom right, inside the slide's own margin so it never covers text. A logo that
+// would be lost against the slide gets a plain panel behind it.
+function isLightColor(hex) {
+  let h = hex.slice(1);
+  if (h.length < 6) h = [...h].map(c => c + c).join('');
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 150;
+}
+
+function logoImg(bg, onPicture, attrs, padding) {
+  const { image, tone } = state.logo;
+  const light = isLightColor(bg);
+  const panel = tone === 'dark'  && (onPicture || !light) ? '#ffffff'
+              : tone === 'light' && (onPicture || light)  ? '#0f172a' : '';
+  return `<img src="${esc(image)}" alt="Logo" draggable="false" ${attrs};box-sizing:border-box;${panel ? `background:${panel};padding:${padding};border-radius:6px` : ''}">`;
+}
+
+function logoHTML(slide, pos) {
+  return logoImg(slide.bg || '#0f172a', pos === 'right' || pos === 'background',
+    'class="slide-logo" style="position:absolute;bottom:2.5%;right:2%;max-width:26%;max-height:10%;z-index:3', '.8% 1.2%');
+}
+
 // ── Slide renderer (static pass) ───────────────────────────────────────────────
 // Builds the slide's DOM. `buildStep` gates which body lines are visible:
 //   null/undefined => ignore builds, show every line (thumbnails, editor preview)
@@ -438,7 +469,7 @@ function renderSlideInto(el, slide, thumb = false, buildStep = null) {
     </div>`;
   const textColStyle = `display:flex;flex-direction:column;flex:1;min-width:0;min-height:0;${center?'justify-content:center;':''}`;
   const accentBar = `<div style="position:absolute;top:0;left:0;right:0;height:${aH}px;background:${accent};z-index:2"></div>`;
-  const cornerDot = `<div style="position:absolute;bottom:${.8*sc}rem;right:${1.2*sc}rem;width:${.4*sc}rem;height:${.4*sc}rem;border-radius:50%;background:${accent};opacity:.5;z-index:2"></div>`;
+  const cornerDot = state.logo && !thumb ? logoHTML(slide, pos) : `<div style="position:absolute;bottom:${.8*sc}rem;right:${1.2*sc}rem;width:${.4*sc}rem;height:${.4*sc}rem;border-radius:50%;background:${accent};opacity:.5;z-index:2"></div>`;
   const padFull = thumb ? '8% 10%' : layout === 'title' ? '9% 11%' : '7% 9%';
   const imgTag  = (extraStyle, cls) => `<img class="${cls||''}" src="${esc(image)}" onerror="this.style.display='none'" draggable="false" style="width:100%;height:100%;object-fit:cover;display:block;${extraStyle}">`;
 
@@ -525,8 +556,8 @@ function countBuildSteps(slide) {
 // so we know whether to animate, in which direction, and whether a build-step
 // change is a fresh slide entry or just "reveal the next bullet".
 const stageTrack = {
-  presenter: { activeId: null, index: -1, buildStep: 0, slide: null },
-  audience:  { activeId: null, index: -1, buildStep: 0, slide: null },
+  presenter: { activeId: null, index: -1, buildStep: 0, slide: null, logo: undefined },
+  audience:  { activeId: null, index: -1, buildStep: 0, slide: null, logo: undefined },
 };
 
 // Fields that change what a slide looks like (notes don't).
@@ -564,7 +595,7 @@ function updateStage(key, viewport, pres) {
   } else if (indexChanged) {
     const direction = pres.currentIndex > track.index ? 'next' : 'prev';
     transitionSlide(viewport, slide, pres.transition || 'fade', direction, newBuildStep);
-  } else if (!sameSlideContent(track.slide, slide)
+  } else if (track.logo !== state.logo?.image || !sameSlideContent(track.slide, slide)
       && !(track.buildStep !== newBuildStep && onlyBulletsDiffer(track.slide, slide, Math.min(track.buildStep, newBuildStep)))) {
     // Same position but different content — the slide was edited, or deleted and
     // replaced by its neighbour. Rebuild in place, no animation replay. (Checked
@@ -591,6 +622,7 @@ function updateStage(key, viewport, pres) {
   track.index     = pres.currentIndex;
   track.buildStep = newBuildStep;
   track.slide     = slide;
+  track.logo      = state.logo?.image;
 }
 
 function transitionSlide(viewport, slide, transitionType, direction, buildStep) {
@@ -1541,6 +1573,7 @@ function audienceHTML() {
   <div class="audience-stage">
     <div id="aud-frame" class="audience-frame"></div>
   </div>
+  <div id="aud-logo"></div>
   <div class="dot-nav" id="dot-nav"></div>
 </div>`;
 }
@@ -1576,6 +1609,9 @@ function updateAudience() {
     return;
   }
 
+  if (stageTrack.audience.logo !== state.logo?.image) {
+    document.getElementById('aud-logo').innerHTML = state.logo ? logoImg('#020617', false, 'style="display:block', '6px 9px') : '';
+  }
   updateStage('audience', frame, p);
 
   if (countEl) countEl.textContent = `${p.currentIndex + 1} / ${p.slides.length}`;

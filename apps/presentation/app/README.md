@@ -216,6 +216,7 @@ Commands (`{ type:'cmd', op, payload }`):
 | `importPresentation` | `{ presentation }` | sanitize & add an imported deck (doesn't change what the audience sees) |
 | `loadPresentation` | `{ presentation, restart? }` | show a deck under its own `id`, adding it if it isn't here yet; `restart` goes to its first slide |
 | `showSlide` | `{ id, slideId }` | show a slide by its id, if that deck is the one on screen |
+| `setLogo` | `{ image, tone }` | put a logo on every slide of every deck: a PNG data URL, and `dark`, `light` or `solid` to say what it needs behind it. An empty `image` removes it |
 
 Add a `reqId` (number or string) to a command and the server replies to that socket with `{ type:'result', reqId, ok, error?, warnings }`. Warnings report anything the sanitizer dropped, such as an invalid image. REST responses carry the same `ok` / `error` / `warnings` fields.
 

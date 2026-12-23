@@ -59,6 +59,7 @@ jobs:
       - run: python3 apps/viruspartial/tests/end_to_end.py
       - run: python3 apps/control-panel/tests/setup_wizard.py
       - run: python3 apps/control-panel/tests/slides.py
+      - run: python3 apps/control-panel/tests/logo.py
 
   # Installs two components, checks the rest is absent, then adds more
   partial-install:

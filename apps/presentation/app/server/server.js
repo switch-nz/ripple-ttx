@@ -71,6 +71,18 @@ const DATA_IMAGE_RE     = /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/
 const MAX_IMAGE_CHARS   = 4_500_000; // ~3.3MB decoded — client downscales well below this
 const MAX_DECK_IMAGE_CHARS = 30_000_000; // ~22MB decoded across a whole deck
 
+// The facilitator's logo, shown in the corner of every slide of every deck. `tone`
+// says what the logo needs behind it to be readable: a dark one gets a light panel
+// on dark slides, a light one gets a dark panel on light slides.
+const LOGO_RE        = /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/;
+const MAX_LOGO_CHARS = 1_200_000;
+
+function sanitizeLogo(raw) {
+  const image = raw?.image;
+  if (typeof image !== 'string' || image.length > MAX_LOGO_CHARS || !LOGO_RE.test(image)) return null;
+  return { image, tone: ['dark', 'light'].includes(raw.tone) ? raw.tone : 'solid' };
+}
+
 function parsePort(value) {
   if (value === undefined || value === '') return 3000;
   const n = Number(value);
@@ -384,6 +396,7 @@ let library = {
     },
   ],
   activeId: 'p_welcome',
+  logo: null,
   lastUpdated: Date.now(),
 };
 
@@ -414,6 +427,7 @@ function loadLibrary() {
   return {
     presentations,
     activeId: seen.has(raw.activeId) ? raw.activeId : presentations[0].id,
+    logo: sanitizeLogo(raw.logo),
     lastUpdated: Date.now(),
   };
 }
@@ -470,6 +484,7 @@ function findPres(id) {
 //   { kind: 'deck',   id }  a deck was added or its content changed
 //   { kind: 'remove', id }  a deck was deleted
 //   { kind: 'active' }      only the active deck changed
+//   { kind: 'logo' }        the logo on every slide changed
 const nav    = id => ({ kind: 'nav', id });
 const bullet = id => ({ kind: 'nav', id, bullet: true }); // same slide, one bullet more or less
 const deck   = id => ({ kind: 'deck', id });
@@ -734,6 +749,14 @@ const OPS = {
     p.buildStep = countBuildSteps(p.slides[idx]);
     return nav(p.id);
   },
+
+  // One logo for the whole server, not per deck. An empty image takes it away.
+  setLogo(payload) {
+    const logo = sanitizeLogo(payload);
+    if (!logo && payload.image) return false;
+    library.logo = logo;
+    return { kind: 'logo' };
+  },
 };
 
 // Returns { ok, error?, warnings } so the sender can be told what happened.
@@ -787,6 +810,7 @@ function audienceView() {
   return {
     presentations: p ? [audienceDeck(p)] : [],
     activeId: p ? p.id : null,
+    logo: library.logo,
     lastUpdated: library.lastUpdated,
   };
 }
@@ -812,8 +836,9 @@ function broadcastChange(change, prevActiveId) {
   if (change.kind === 'deck')        broadcast(presenters, { type: 'deck', payload: findPres(change.id), activeId });
   else if (change.kind === 'remove') broadcast(presenters, { type: 'remove', payload: { id: change.id }, activeId });
   else if (change.kind === 'active') broadcast(presenters, { type: 'active', activeId });
+  else if (change.kind === 'logo')   broadcast(presenters, { type: 'logo', payload: library.logo });
 
-  if (activeId !== prevActiveId || change.id === activeId) {
+  if (activeId !== prevActiveId || change.id === activeId || change.kind === 'logo') {
     broadcast(audience, { type: 'state', payload: audienceView() });
   }
 }

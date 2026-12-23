@@ -117,6 +117,9 @@ DEFAULT_VHOST_MATCH = r"^[a-z0-9_-]+(\.[a-z0-9_-]+)+$"  # a <name>.<tld>-style f
 PRIVATE_LOGINS = re.compile(r"^(Server sign-in|Control panel)\b|\bdbpass=")
 PW_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
 SESSION_TTL = 12 * 3600
+LOGO_RE = re.compile(r"data:image/png;base64,[A-Za-z0-9+/]+={0,2}")
+MAX_LOGO_CHARS = 1_200_000
+NO_LOGO = {"image": "", "tone": "solid", "on_slides": True}
 
 
 # --------------------------------------------------------------------------- helpers
@@ -207,6 +210,7 @@ class Panel:
         self.services: dict = {}
         self.exercises: dict = {}
         self.state = self._load_state()
+        self.logo = self._load_logo()
         self.load_exercises()
 
     # ---- config / state
@@ -475,7 +479,7 @@ class Panel:
             with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=4):
                 return True, "ok"
         except urllib.error.HTTPError as e:
-            return False, {400: "another presentation is on screen, or that slide was removed",
+            return False, {400: "another presentation is on screen, or that slide was removed" if op == "showSlide" else "the presentation system refused it",
                            401: "the presenter password was refused"}.get(e.code, f"the presentation system answered {e.code}")
         except Exception as e:
             return False, f"the presentation system can't be reached ({type(e).__name__})"
@@ -491,6 +495,8 @@ class Panel:
         """Put the exercise's deck on screen. A deck the presenter has edited is kept."""
         if not self.slides_follow():
             return
+        if self.logo["image"]:
+            self.send_logo()  # puts it back if the presentation system has lost it
         ok, msg = self._slides_send("loadPresentation", {"presentation": self.active()["slides"], "restart": restart})
         self.log("ok" if ok else "error", "Slides: the exercise's slides are on screen" if ok else f"Slides not loaded: {msg}")
         self.save_state()
@@ -511,6 +517,52 @@ class Panel:
             self.log("info", f"Slides {'follow' if on else 'no longer follow'} the injects")
             self.save_state()
         self.load_slides()
+
+    # ---- the facilitator's logo: kept beside the state file, so updates and resets leave it alone
+    def _logo_file(self) -> Path:
+        return self.local_path(self.cfg["state_file"]).with_name("logo.json")
+
+    def _load_logo(self) -> dict:
+        try:
+            return dict(NO_LOGO, **json.loads(self._logo_file().read_text(encoding="utf-8")))
+        except (OSError, ValueError, TypeError):
+            return dict(NO_LOGO)
+
+    def _save_logo(self, logo: dict) -> None:
+        atomic_write(self._logo_file(), json.dumps(logo), 0o600)
+        self.logo = logo
+
+    def set_logo(self, image, tone):
+        """The browser makes every picture a small PNG first. An empty image removes the logo."""
+        image = str(image or "")
+        if image:
+            if len(image) > MAX_LOGO_CHARS:
+                return False, "That picture is too big. Try a smaller one."
+            if not LOGO_RE.fullmatch(image) or not image.split(",", 1)[1].startswith("iVBORw0KGgo"):
+                return False, "That isn't a picture the panel can use. Try a PNG or JPG."
+        with self.lock:
+            self._save_logo({"image": image, "tone": tone if tone in ("dark", "light") else "solid", "on_slides": False})
+        done = "Logo saved" if image else "Logo removed"
+        self.log("info", done)
+        if not self.cfg.get("slides_url"):
+            self.save_state()
+            return True, done
+        ok, msg = self.send_logo()
+        if not ok:
+            self.log("error", f"Logo not changed on the slides: {msg}")
+        self.save_state()
+        return True, done if ok else f"{done}, but the slides haven't changed: {msg}. The panel will keep trying."
+
+    def send_logo(self):
+        """Give the presentation system the current logo. The scheduler tries again if this fails."""
+        if self.dry:
+            return False, "rehearsal mode is on"
+        logo = self.logo
+        ok, msg = self._slides_send("setLogo", {"image": logo["image"], "tone": logo["tone"]})
+        with self.lock:
+            if ok and logo is self.logo and not logo["on_slides"]:
+                self._save_logo(dict(logo, on_slides=True))
+        return ok, msg
 
     # ---- clock
     def elapsed(self) -> float:
@@ -1187,6 +1239,8 @@ class Panel:
                     self.refresh_services()
                 except Exception:
                     pass
+            if tick % 30 == 5 and not self.logo["on_slides"] and self.cfg.get("slides_url"):
+                threading.Thread(target=self.send_logo, daemon=True).start()  # never holds up an inject
             due = []
             with self.lock:
                 if self.state["clock"]["status"] != "running" or not self.state.get("auto_fire"):
@@ -1702,7 +1756,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/session":
             return self.send_json({"authed": bool(self.session()),
                                    "needs_setup": not self.panel.cfg.get("admin_password_hash"),
-                                   "platform_name": self.panel.cfg.get("platform_name")})
+                                   "platform_name": self.panel.cfg.get("platform_name"),
+                                   "logo": {k: self.panel.logo[k] for k in ("image", "tone")}})
         if not self.session():
             return self.send_json({"ok": False, "error": "Not signed in"}, 401)
         if path == "/api/status":
@@ -1811,6 +1866,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/settings":
             ok, changed = P.save_settings(d.get("config", {}))
             return {"ok": ok, "changed": changed, "error": None if ok else changed}
+        if path == "/api/logo":
+            ok, msg = P.set_logo(d.get("image"), d.get("tone"))
+            return {"ok": ok, "message": msg, "error": None if ok else msg, "logo": {k: P.logo[k] for k in ("image", "tone")}}
         if path == "/api/password":
             if not admin_verify(d.get("current", ""), P.cfg.get("admin_password_hash", "")):
                 return {"ok": False, "error": "Current password is wrong"}

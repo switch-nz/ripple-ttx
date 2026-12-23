@@ -16,7 +16,11 @@ service and folder `slidesynq`; renaming them is optional.
 **The control panel changes its slides** with `loadPresentation` and `showSlide` on `/api/state`, using the same password. Participants are
 only ever sent the slide on screen, so an exercise's later slides can't be read early. Keep it that way.
 
+**The logo** in the corner of every slide is one setting for the whole server, set with `setLogo` on `/api/state`. The control panel does
+that. It isn't part of a deck, so exporting or sharing a deck doesn't carry it.
+
 ## What's left
 1. Test with 30-40 participants on a Raspberry Pi 4.
 2. Optionally rename the `slidesynq` service, folder and settings to match the RIPPLE name.
-3. Consider using the exact RIPPLE logo and fonts from `apps/ctf/`, so all the apps match.
+3. Add a logo button here, for servers without the control panel. Today they have to send `setLogo` themselves.
+4. Consider using the exact RIPPLE logo and fonts from `apps/ctf/`, so all the apps match.

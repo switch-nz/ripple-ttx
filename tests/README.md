@@ -11,8 +11,9 @@ GitHub runs these on every pull request and before every release. You can run th
 | `python3 apps/control-panel/tests/exercise_packs.py` | Every exercise from start to finish, in rehearsal. `check-platform.sh` runs it too | Python |
 | `python3 apps/control-panel/tests/setup_wizard.py` | The first-start wizard, on a computer and a phone. Changes nothing | Playwright, Chrome |
 | `python3 apps/control-panel/tests/slides.py` | The control panel changing the presentation's slides | Node.js |
+| `python3 apps/control-panel/tests/logo.py` | Adding a logo, and where it appears | Playwright, Chrome, Node.js |
 | `sudo python3 tests/check-installed-server.py --wipe` | A whole exercise on an installed server, the reset, then the first-start wizard | A new **test** RIPPLE server. It wipes participants and changes the password |
 | `sudo bash tests/check-partial-install.sh --wipe` | Installing only some components, then adding others | A clean **test** Ubuntu 26.04 machine |
 | `sudo bash tests/check-image.sh <image.iso>` | Installing a PC image on a virtual machine with no internet, and its first start. Release runs it | QEMU and `/dev/kvm` |
 
-The first seven don't build or start a RIPPLE server. To check an image by hand, use the validation checklist in `platform-build/docs/BUILD-GUIDE.md`.
+The first eight don't build or start a RIPPLE server. To check an image by hand, use the validation checklist in `platform-build/docs/BUILD-GUIDE.md`.
