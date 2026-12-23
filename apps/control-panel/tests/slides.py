@@ -5,7 +5,7 @@
 
 Needs Node.js. Sends no email: only the slides are real.
 """
-import contextlib, io, json, os, pathlib, shutil, socket, subprocess, sys, tempfile, time, urllib.request
+import base64, contextlib, io, json, os, pathlib, shutil, socket, subprocess, sys, tempfile, time, urllib.request
 
 HERE = pathlib.Path(__file__).resolve()
 SRC, SERVER = HERE.parent.parent / "src", HERE.parents[2] / "presentation/app/server/server.js"
@@ -104,6 +104,30 @@ try:
     check("ending shows the debrief", on_screen() == (deck, "debrief"), on_screen())
     quietly(panel.reset, ["run"])
     check("the reset goes back to the first slide", on_screen() == (deck, "start"), on_screen())
+
+    # --- an exercise made in the builder
+    made = quietly(panel.builder.create, {"title": "Copied", "start": "copy", "from": ex["id"]})["id"]
+    picture = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
+    quietly(panel.builder.add_file, made, "map.png", picture)
+
+    def change(title, **more):
+        now = panel.builder.open(made)
+        now["slides"]["slides"][0].update(title=title, **more)
+        return quietly(panel.builder.save, {"id": made, "revision": now["revision"], "exercise": now["exercise"], "slides": now["slides"], "ready": True})
+
+    change("First")
+    quietly(panel.select_exercise, made)
+    slide = lambda: ask(key=None)["presentations"][0]["slides"][0]
+    check("an exercise from the builder shows its slides", slide()["title"] == "First", slide()["title"])
+    change("Second", image_file="files/map.png")
+    check("changed slides replace the ones on screen, with the picture", slide()["title"] == "Second" and str(slide()["image"]).startswith("data:image/png"), slide())
+    server.terminate()
+    server.wait()
+    change("Third")
+    server = start_server()
+    quietly(panel.select_exercise, made)
+    check("slides changed while it was stopped are replaced too", slide()["title"] == "Third", slide()["title"])
+    quietly(panel.select_exercise, ex["id"])
 
     (tmp / "key.env").write_text("SLIDESYNQ_KEY=wrong\n")
     ok, detail = fire(ids[0])
