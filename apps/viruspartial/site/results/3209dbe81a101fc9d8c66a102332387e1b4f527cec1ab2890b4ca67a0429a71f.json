@@ -1,0 +1,174 @@
+{
+  "sha256": "3209dbe81a101fc9d8c66a102332387e1b4f527cec1ab2890b4ca67a0429a71f",
+  "sha1": "a734eab8a47fd04fb1064ae734baae99b722f081",
+  "md5": "46b2f3efaa1615a14ef6882e940e45d4",
+  "size": 26700,
+  "engines": [
+    {
+      "name": "Aegisline",
+      "verdict": "malicious",
+      "label": "RemoteAccess.Generic"
+    },
+    {
+      "name": "Baltrum",
+      "verdict": "suspicious",
+      "label": "Unusual file"
+    },
+    {
+      "name": "Brackenfold",
+      "verdict": "clean"
+    },
+    {
+      "name": "Cinderwall",
+      "verdict": "suspicious",
+      "label": "Unusual file"
+    },
+    {
+      "name": "Corvane",
+      "verdict": "malicious",
+      "label": "Ransom.Generic"
+    },
+    {
+      "name": "Dunlinscan",
+      "verdict": "malicious",
+      "label": "Ransom.Generic"
+    },
+    {
+      "name": "Ebbtide AV",
+      "verdict": "clean"
+    },
+    {
+      "name": "Fernlock",
+      "verdict": "malicious",
+      "label": "Trojan.Loader.PaperLock.c"
+    },
+    {
+      "name": "Gannetry",
+      "verdict": "malicious",
+      "label": "RemoteAccess.Generic"
+    },
+    {
+      "name": "Halyard Scan",
+      "verdict": "suspicious",
+      "label": "Unusual file"
+    },
+    {
+      "name": "Ironmoss",
+      "verdict": "malicious",
+      "label": "Trojan.Loader.PaperLock.c"
+    },
+    {
+      "name": "Kestavar",
+      "verdict": "malicious",
+      "label": "Ransom.Generic"
+    },
+    {
+      "name": "Lanternfin",
+      "verdict": "malicious",
+      "label": "Trojan.Loader.PaperLock.c"
+    },
+    {
+      "name": "Marrowgate",
+      "verdict": "malicious",
+      "label": "RemoteAccess.Generic"
+    },
+    {
+      "name": "Nightjarre",
+      "verdict": "malicious",
+      "label": "Ransom.Generic"
+    },
+    {
+      "name": "Ostlery",
+      "verdict": "malicious",
+      "label": "Trojan.Loader.PaperLock.c"
+    },
+    {
+      "name": "Peatguard",
+      "verdict": "clean"
+    },
+    {
+      "name": "Quillonex",
+      "verdict": "malicious",
+      "label": "Ransom.Generic"
+    },
+    {
+      "name": "Rookwatch",
+      "verdict": "malicious",
+      "label": "RemoteAccess.Generic"
+    },
+    {
+      "name": "Saltmarsh AV",
+      "verdict": "clean"
+    },
+    {
+      "name": "Stoatline",
+      "verdict": "malicious",
+      "label": "Trojan.Loader.PaperLock.c"
+    },
+    {
+      "name": "Tarnfield",
+      "verdict": "malicious",
+      "label": "RemoteAccess.Generic"
+    },
+    {
+      "name": "Thrumcap",
+      "verdict": "clean"
+    },
+    {
+      "name": "Umberlock",
+      "verdict": "malicious",
+      "label": "Trojan.Loader.PaperLock.c"
+    },
+    {
+      "name": "Vetchley",
+      "verdict": "clean"
+    },
+    {
+      "name": "Wharfinger",
+      "verdict": "malicious",
+      "label": "RemoteAccess.Generic"
+    },
+    {
+      "name": "Yarrowseal",
+      "verdict": "malicious",
+      "label": "Ransom.Generic"
+    },
+    {
+      "name": "Zephyrine",
+      "verdict": "malicious",
+      "label": "Trojan.Loader.PaperLock.c"
+    }
+  ],
+  "name": "lumenscan_update_helper.exe",
+  "type": "Windows program (64-bit)",
+  "summary": "Opens the way for ransomware. It is disguised as an update for scanner software.",
+  "firstSeen": "2026-10-09 01:22 UTC",
+  "lastChecked": "2026-10-20 16:40 UTC",
+  "behaviour": [
+    "Pretends to be a scanner software update.",
+    "Looks for shared folders and backup servers.",
+    "Creates a new administrator account.",
+    "Downloads a second program that locks files."
+  ],
+  "network": [
+    {
+      "value": "192.0.2.146",
+      "note": "Downloads instructions over port 443"
+    },
+    {
+      "value": "update.lumenscan-help.example",
+      "note": "Downloads a second program"
+    }
+  ],
+  "notes": [
+    {
+      "author": "ward_sec",
+      "date": "2026-10-15",
+      "text": "A clinic near us had this. It came in through the supplier's support account, which had no second sign-in step."
+    }
+  ],
+  "details": {
+    "Signed by": "Not signed",
+    "Built": "2026-10-08"
+  }
+}

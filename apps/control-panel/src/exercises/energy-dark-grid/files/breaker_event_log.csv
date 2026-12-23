@@ -1,0 +1,7 @@
+time,substation,breaker,event,workstation,login
+05:42:10,Eastmoor,EM-CB-04,OPEN COMMAND,CTRL-WS-04,j.pell
+05:42:16,Eastmoor,EM-CB-05,OPEN COMMAND,CTRL-WS-04,j.pell
+05:42:31,Eastmoor,EM-CB-07,OPEN COMMAND,CTRL-WS-04,j.pell
+05:43:02,Quarry Road,QR-CB-02,OPEN COMMAND,CTRL-WS-04,j.pell
+05:43:09,Quarry Road,QR-CB-03,OPEN COMMAND,CTRL-WS-04,j.pell
+05:43:40,ALL,-,OPERATOR DISPLAYS NOT RESPONDING,CTRL-WS-01 to 04,-

@@ -2,7 +2,7 @@
 
 Runs an exercise: clock, scheduled and manual injects, participant accounts, website defacement and outage, soft reset.
 One Python file and one HTML file, no dependencies. Code is in `src/`; `src/README.md` is the full manual.
-Includes one exercise pack, `water-ot-dosing`.
+Includes five exercise packs: water, energy, healthcare, business and public sector. `exercises/README.md` lists them.
 
 **Run safely:** `python3 ripple_panel.py --dry-run`, then http://localhost:8088. Dry-run changes nothing on the system.
 
@@ -13,6 +13,8 @@ Includes one exercise pack, `water-ot-dosing`.
   so the installer generates one, and nobody can claim an unset panel. It's in `/root/ripple/credentials.txt`.
 - **Settings, exercise packs and scenario pages** are in `/var/lib/ripple/control-panel`, so an update keeps them.
 - **Mail accounts:** it writes `/etc/ripple/participants.list` and runs `ripple-mail-sync`, which joins that with the platform's own list.
+- **Facilitator's mailbox:** participants can write to `facilitator@ripple.rpl`, and replies to any character in the exercise go there,
+  including outside ones such as journalists. The address is on participants' slips.
 - **Files:** each role's files go in `\\ripple.rpl\injects\<role>`. The reset empties `injects` and `team`.
 - **Protected:** injects can't take down ctf.rpl, mail.rpl or the panel's own address.
 - **First-start wizard:** a new server's config has `setup_done: false`, so the first sign-in asks for a password, sector, name, time zone and
@@ -22,11 +24,12 @@ Includes one exercise pack, `water-ot-dosing`.
 - **Logins:** facilitators can see `credentials.txt` (`logins_file`) after signing in, without the server's own account or database passwords.
 - **Links must be relative** (`api/...`, not `/api/...`), or they break under `/control/`.
 
-**Test:** `python3 tests/setup_wizard.py` tries the wizard in a browser and changes nothing. `tests/check-installed-server.py` at the top of
+**Test:** `python3 tests/exercise_packs.py` rehearses every pack. `python3 tests/setup_wizard.py` tries the wizard in a browser and changes nothing. `tests/check-installed-server.py` at the top of
 the repository, on a test server only, runs a whole exercise, resets it and finishes the wizard.
 
 ## What's left
 1. Decide about shared files: every participant can open every role's folder in `injects`. Separate shares would keep roles apart.
 2. Let the reset empty the platform's own mailboxes too, and undo WordPress posts made during a run.
-3. Add exercise packs for electricity, ports and airports. Later: the working platform comes first.
+3. Add exercise packs for ports and airports, whose websites are already in `sites.list`.
 4. Let the wizard set a fixed network address. `ripple-net` can, but a wrong one would cut the facilitator off, so it needs to undo itself.
+5. Support several teams on one server. They share the clock, websites, file shares and facilitator's mailbox today.

@@ -22,9 +22,12 @@ def check(name, good, detail=""):
 
 
 def start(port, packs=(), **settings):
-    """A new server's panel, with extra exercise packs of (folder, sector)."""
+    """A new server's panel, with the water exercise and extra packs of (folder, sector)."""
     app = TMP / str(port)
     shutil.copytree(SRC, app, ignore=shutil.ignore_patterns("config.json", "state.json", "sandbox", "outbox", "__pycache__"))
+    for pack in (app / "exercises").iterdir():
+        if pack.name != "water-ot-dosing":
+            shutil.rmtree(pack)
     for folder, sector in packs:
         (app / "exercises" / folder).mkdir()
         (app / "exercises" / folder / "exercise.json").write_text(json.dumps(

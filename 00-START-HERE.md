@@ -62,13 +62,14 @@ start to finish and reset it, and GitHub builds all of that without help.
 6. **Setup wizard:** built into the control panel. Try it from a real image, on a screen and a phone.
 7. **Public release:** work through "Before a public release" below.
 
-**Later:** the OT simulator, exercise packs for other sectors, and themes and content for the WordPress sites.
+**Later:** the OT simulator, exercise packs for more sectors (ports and airports next), and themes and content for the WordPress sites.
 
 ## Where this is heading
 
 People can build their own server and add the components they want, and each release also ships a
 ready-to-run ISO or VM image. On first start, a setup wizard asks a few questions, such as the organisation's sector, and shows
-the exercises that match. It offers only sectors that have an exercise, so far water. The installer can build ISO, Raspberry Pi and VirtualBox images.
+the exercises that match. It offers only sectors that have an exercise: water, energy, healthcare, business and public
+sector. The installer can build ISO, Raspberry Pi and VirtualBox images.
 
 ## Known gaps
 

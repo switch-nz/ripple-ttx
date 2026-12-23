@@ -1,0 +1,7 @@
+time,server,alert,detail
+03:12:44,FILE-02,New administrator account,svc_lumenscan added to server administrators
+04:36:02,BACKUP-01,Backup job deleted,Last good backup finished yesterday 02:00
+05:51:19,FILE-02,Mass file changes,41200 files renamed to .mbk-locked
+05:53:40,PATIENT-DB-01,Database stopped,Files in use were locked
+05:58:07,LAB-01,Service stopped,Lab results no longer reach the wards
+06:04:30,FILE-02,Isolated,Taken off the network by the SOC

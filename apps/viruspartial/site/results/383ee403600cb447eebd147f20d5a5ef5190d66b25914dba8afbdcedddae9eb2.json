@@ -1,0 +1,172 @@
+{
+  "sha256": "383ee403600cb447eebd147f20d5a5ef5190d66b25914dba8afbdcedddae9eb2",
+  "sha1": "5bfdd2ae694c3bc6d71f78b919e87688edd822b6",
+  "md5": "316ecffbca5ac0cb8b31826bb12785b4",
+  "size": 22700,
+  "engines": [
+    {
+      "name": "Aegisline",
+      "verdict": "malicious",
+      "label": "PasswordStealer.Generic"
+    },
+    {
+      "name": "Baltrum",
+      "verdict": "malicious",
+      "label": "PasswordStealer.Generic"
+    },
+    {
+      "name": "Brackenfold",
+      "verdict": "clean"
+    },
+    {
+      "name": "Cinderwall",
+      "verdict": "malicious",
+      "label": "PasswordStealer.Generic"
+    },
+    {
+      "name": "Corvane",
+      "verdict": "malicious",
+      "label": "Trojan.Stealer.BellRinger.a"
+    },
+    {
+      "name": "Dunlinscan",
+      "verdict": "malicious",
+      "label": "PasswordStealer.Generic"
+    },
+    {
+      "name": "Ebbtide AV",
+      "verdict": "malicious",
+      "label": "Trojan.Stealer.BellRinger.a"
+    },
+    {
+      "name": "Fernlock",
+      "verdict": "clean"
+    },
+    {
+      "name": "Gannetry",
+      "verdict": "malicious",
+      "label": "Trojan.Stealer.BellRinger.a"
+    },
+    {
+      "name": "Halyard Scan",
+      "verdict": "clean"
+    },
+    {
+      "name": "Ironmoss",
+      "verdict": "suspicious",
+      "label": "Unusual file"
+    },
+    {
+      "name": "Kestavar",
+      "verdict": "malicious",
+      "label": "Trojan.Stealer.BellRinger.a"
+    },
+    {
+      "name": "Lanternfin",
+      "verdict": "malicious",
+      "label": "PasswordStealer.Generic"
+    },
+    {
+      "name": "Marrowgate",
+      "verdict": "clean"
+    },
+    {
+      "name": "Nightjarre",
+      "verdict": "clean"
+    },
+    {
+      "name": "Ostlery",
+      "verdict": "malicious",
+      "label": "Trojan.Stealer.BellRinger.a"
+    },
+    {
+      "name": "Peatguard",
+      "verdict": "malicious",
+      "label": "PasswordStealer.Generic"
+    },
+    {
+      "name": "Quillonex",
+      "verdict": "malicious",
+      "label": "Trojan.Stealer.BellRinger.a"
+    },
+    {
+      "name": "Rookwatch",
+      "verdict": "malicious",
+      "label": "Trojan.Stealer.BellRinger.a"
+    },
+    {
+      "name": "Saltmarsh AV",
+      "verdict": "malicious",
+      "label": "Trojan.Stealer.BellRinger.a"
+    },
+    {
+      "name": "Stoatline",
+      "verdict": "malicious",
+      "label": "PasswordStealer.Generic"
+    },
+    {
+      "name": "Tarnfield",
+      "verdict": "malicious",
+      "label": "PasswordStealer.Generic"
+    },
+    {
+      "name": "Thrumcap",
+      "verdict": "suspicious",
+      "label": "Unusual file"
+    },
+    {
+      "name": "Umberlock",
+      "verdict": "suspicious",
+      "label": "Unusual file"
+    },
+    {
+      "name": "Vetchley",
+      "verdict": "malicious",
+      "label": "Trojan.Stealer.BellRinger.a"
+    },
+    {
+      "name": "Wharfinger",
+      "verdict": "clean"
+    },
+    {
+      "name": "Yarrowseal",
+      "verdict": "malicious",
+      "label": "PasswordStealer.Generic"
+    },
+    {
+      "name": "Zephyrine",
+      "verdict": "clean"
+    }
+  ],
+  "name": "alert_test_tool.exe",
+  "type": "Windows program (64-bit)",
+  "summary": "Password stealer disguised as a test tool for emergency alerts.",
+  "firstSeen": "2026-10-06 03:37 UTC",
+  "lastChecked": "2026-10-20 20:15 UTC",
+  "behaviour": [
+    "Shows a window that says \"Alert test complete\".",
+    "Copies saved passwords from web browsers.",
+    "Looks for the address of alert and phone systems."
+  ],
+  "network": [
+    {
+      "value": "198.51.100.203",
+      "note": "Sends stolen passwords over port 443"
+    },
+    {
+      "value": "portwick-alerts.example",
+      "note": "Also named in the false alert"
+    }
+  ],
+  "notes": [
+    {
+      "author": "civic_soc",
+      "date": "2026-10-13",
+      "text": "Sent to several councils as a \"mandatory alert test\". Once they have the password they flood the person with phone prompts."
+    }
+  ],
+  "details": {
+    "Signed by": "Not signed",
+    "Built": "2026-10-04"
+  }
+}

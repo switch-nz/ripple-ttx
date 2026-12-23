@@ -1,0 +1,172 @@
+{
+  "sha256": "e3e3358c3c1c9d92d5edb0d4cac7b18a5b56613be0a7f54881ee8537da8cbda3",
+  "sha1": "bf8ef3c86634c993fd536a9c6c474c6ce26754d1",
+  "md5": "8364f9886efb22e390ee339ca038906c",
+  "size": 23800,
+  "engines": [
+    {
+      "name": "Aegisline",
+      "verdict": "malicious",
+      "label": "PasswordStealer.Generic"
+    },
+    {
+      "name": "Baltrum",
+      "verdict": "clean"
+    },
+    {
+      "name": "Brackenfold",
+      "verdict": "clean"
+    },
+    {
+      "name": "Cinderwall",
+      "verdict": "clean"
+    },
+    {
+      "name": "Corvane",
+      "verdict": "clean"
+    },
+    {
+      "name": "Dunlinscan",
+      "verdict": "clean"
+    },
+    {
+      "name": "Ebbtide AV",
+      "verdict": "malicious",
+      "label": "PasswordStealer.Generic"
+    },
+    {
+      "name": "Fernlock",
+      "verdict": "suspicious",
+      "label": "Unusual file"
+    },
+    {
+      "name": "Gannetry",
+      "verdict": "malicious",
+      "label": "Trojan.Stealer.InkLedger.a"
+    },
+    {
+      "name": "Halyard Scan",
+      "verdict": "malicious",
+      "label": "Trojan.Stealer.InkLedger.a"
+    },
+    {
+      "name": "Ironmoss",
+      "verdict": "malicious",
+      "label": "PasswordStealer.Generic"
+    },
+    {
+      "name": "Kestavar",
+      "verdict": "malicious",
+      "label": "Trojan.Stealer.InkLedger.a"
+    },
+    {
+      "name": "Lanternfin",
+      "verdict": "malicious",
+      "label": "PasswordStealer.Generic"
+    },
+    {
+      "name": "Marrowgate",
+      "verdict": "malicious",
+      "label": "Trojan.Stealer.InkLedger.a"
+    },
+    {
+      "name": "Nightjarre",
+      "verdict": "malicious",
+      "label": "Trojan.Stealer.InkLedger.a"
+    },
+    {
+      "name": "Ostlery",
+      "verdict": "malicious",
+      "label": "PasswordStealer.Generic"
+    },
+    {
+      "name": "Peatguard",
+      "verdict": "malicious",
+      "label": "PasswordStealer.Generic"
+    },
+    {
+      "name": "Quillonex",
+      "verdict": "malicious",
+      "label": "PasswordStealer.Generic"
+    },
+    {
+      "name": "Rookwatch",
+      "verdict": "malicious",
+      "label": "Trojan.Stealer.InkLedger.a"
+    },
+    {
+      "name": "Saltmarsh AV",
+      "verdict": "malicious",
+      "label": "Trojan.Stealer.InkLedger.a"
+    },
+    {
+      "name": "Stoatline",
+      "verdict": "malicious",
+      "label": "PasswordStealer.Generic"
+    },
+    {
+      "name": "Tarnfield",
+      "verdict": "clean"
+    },
+    {
+      "name": "Thrumcap",
+      "verdict": "clean"
+    },
+    {
+      "name": "Umberlock",
+      "verdict": "malicious",
+      "label": "Trojan.Stealer.InkLedger.a"
+    },
+    {
+      "name": "Vetchley",
+      "verdict": "malicious",
+      "label": "Trojan.Stealer.InkLedger.a"
+    },
+    {
+      "name": "Wharfinger",
+      "verdict": "malicious",
+      "label": "Trojan.Stealer.InkLedger.a"
+    },
+    {
+      "name": "Yarrowseal",
+      "verdict": "malicious",
+      "label": "PasswordStealer.Generic"
+    },
+    {
+      "name": "Zephyrine",
+      "verdict": "malicious",
+      "label": "PasswordStealer.Generic"
+    }
+  ],
+  "name": "brackley_invoice_viewer.exe",
+  "type": "Windows program (64-bit)",
+  "summary": "Password stealer disguised as an invoice viewer.",
+  "firstSeen": "2026-09-26 06:48 UTC",
+  "lastChecked": "2026-10-20 09:12 UTC",
+  "behaviour": [
+    "Shows a real-looking invoice.",
+    "Copies saved passwords from web browsers.",
+    "Deletes itself after one day."
+  ],
+  "network": [
+    {
+      "value": "203.0.113.158",
+      "note": "Sends stolen passwords over port 443"
+    },
+    {
+      "value": "files.brackley-freight-billing.example",
+      "note": "Where the file was downloaded from"
+    }
+  ],
+  "notes": [
+    {
+      "author": "payables_watch",
+      "date": "2026-10-06",
+      "text": "Same trick at two wholesalers. They wait a week or two, then change the bank details in a real email conversation."
+    }
+  ],
+  "details": {
+    "Signed by": "Not signed",
+    "Built": "2026-09-24"
+  }
+}

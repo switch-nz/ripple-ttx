@@ -665,7 +665,7 @@ function renderParticipants(){
           <td><button class="btn sm ghost" data-act="p-del" data-i="${i}" title="Remove">✕</button></td></tr>`).join("")}</tbody>
       </table></div>
       ${d.length ? "" : `<div class="empty">Add participants one at a time, or paste a list with “Bulk add”.</div>`}
-      <p class="help">Leave email blank to build it from the name; leave password blank to generate one. Roles decide who receives each inject. Accounts for <code>White Cell</code> receive replies to in-game personas when persona aliasing is configured.</p>
+      <p class="help">Leave email blank to build it from the name; leave password blank to generate one. Roles decide who receives each inject.${S.st.config.white_cell_address ? ` Participants can write to you at <code>${esc(S.st.config.white_cell_address)}</code>${S.st.config.postfix_virtual_file ? ", and their replies to any character in the exercise arrive there too" : ""}. The address is printed on their slips.` : ""}</p>
     </div>
   </div>`;
 }
@@ -693,6 +693,7 @@ function printCreds(){
     Webmail: <code>${esc(st.config.webmail_url)}</code><br>
     Username: <code>${esc(p.email)}</code><br>
     Password: <code>${esc(p.password)}</code><br>
+    ${st.config.white_cell_address ? `Questions? Email the facilitator: <code>${esc(st.config.white_cell_address)}</code><br>` : ""}
     <small>${esc(st.exercise?.title || st.config.platform_name)}</small></div>`).join("")}</div>`;
   window.print();
 }
@@ -849,7 +850,7 @@ const FIELDS = [
   ["Mail", [
     ["mail_domain","Mail domain","text","Usernames without an @ get this domain. {domain} in exercise packs is replaced with it."],
     ["smtp_host","SMTP host","text"], ["smtp_port","SMTP port","number"],
-    ["white_cell_address","White cell mailbox","text","Replies to in-game personas on the mail domain are routed here (needs the virtual alias file below)."],
+    ["white_cell_address","White cell mailbox","text","The facilitator's address. It's printed on participants' slips, and replies to any character in the exercise arrive here (needs the virtual alias file below)."],
     ["dovecot_passwd_file","Dovecot passwd-file","text"],
     ["dovecot_line_template","Dovecot line template","text","Placeholders: {email} {hash} {local} {domain}. Hash scheme is {SSHA512}. Add :uid:gid::home fields here if you don't use a static userdb."],
     ["postfix_vmailbox_file","Postfix virtual mailbox map","text"],

@@ -1,0 +1,346 @@
+{
+  "title": "Downtime - Hospital Ransomware",
+  "sector": "Healthcare",
+  "duration_min": 120,
+  "summary": "A hospital loses patient records, medicine charts and lab results to ransomware, and criminals threaten to publish patient files. Tests keeping patients safe on paper, coordination between clinical staff, IT and ambulances, and compassionate crisis communication under media pressure.",
+  "roles": [
+    "Exec",
+    "IT Security",
+    "Clinical Operations",
+    "Comms",
+    "Legal & Privacy"
+  ],
+  "briefing": "Organisation: Merrowbank Hospital (fictional), 280 beds and 2,100 staff.\n\nKey learning objectives:\n 1. Run one incident team that joins clinical and IT decisions, with a log and regular situation reports.\n 2. Decide when to move to paper, postpone operations or send ambulances elsewhere, and who has the authority.\n 3. Tell staff, patients and partners the same thing, early and with care.\n 4. Handle media pressure without guessing or confirming who is a patient.\n 5. Respond to extortion and meet privacy duties.\n\nPacing: injects 1-4 set the scene and form the incident team, 5-9 bring safety, staff, media and extortion pressure, and 10-14 test whether the team is still working from one set of facts. This pack is full: skip inject 11 or 13 if time is short.\n\nCare: the story mentions mental health and a child protection note. No real people are involved. Tell participants at the start that they can step out.\n\nMedia: play the journalist yourself when the team replies. M04 is an optional media conference.\n\nReplies: when participants answer any character, including the journalists, it arrives in the facilitator mailbox. Answer as that character with \"+ Ad-hoc email\" on the Run tab. For anything else, they can write to that mailbox directly.\n\nSeveral teams at once: give each person a role as usual. Every team gets the same injects at the same time, and you can tell replies apart by the sender. Website changes and file shares are seen by every team on this server.",
+  "personas": {
+    "desk": {
+      "name": "Hospital IT Service Desk",
+      "email": "servicedesk@{domain}"
+    },
+    "nurse": {
+      "name": "Hana Lindqvist (Duty Nurse Manager)",
+      "email": "hana.lindqvist@{domain}"
+    },
+    "soc": {
+      "name": "Managed SOC - Tier 2",
+      "email": "soc@{domain}"
+    },
+    "ceo": {
+      "name": "Office of the Chief Executive",
+      "email": "ceo.office@{domain}"
+    },
+    "ed": {
+      "name": "Dr Tomas Reyes (Emergency Department)",
+      "email": "tomas.reyes@{domain}"
+    },
+    "people": {
+      "name": "Grace Obi (People and Culture)",
+      "email": "grace.obi@{domain}"
+    },
+    "ambulance": {
+      "name": "Regional Ambulance Control",
+      "email": "control@regionalambulance.example"
+    },
+    "media": {
+      "name": "Jo Matthews (Harbour Herald)",
+      "email": "newsdesk@harbourherald.example"
+    },
+    "tv": {
+      "name": "Priya Nand (Coastline News)",
+      "email": "priya.nand@coastlinenews.example"
+    },
+    "privacy": {
+      "name": "Privacy Regulator - Breach Team",
+      "email": "breach.team@privacyregulator.example"
+    },
+    "crime": {
+      "name": "The Locksmiths",
+      "email": "support@locksmiths.example"
+    }
+  },
+  "injects": [
+    {
+      "id": "I01",
+      "title": "Patient records won't open",
+      "at_min": 0,
+      "from": "desk",
+      "to_roles": [
+        "Clinical Operations",
+        "IT Security"
+      ],
+      "subject": "[MAJOR] Patient records and lab results unavailable",
+      "priority": "high",
+      "body": "More than 60 calls since 06:00. Patient records, medicine charts and lab results won't open on any ward.\n\nSome screens show files ending in .mbk-locked.\n\nWe don't have a cause or a time for a fix. Please tell us what to say to the wards.\n\nIT Service Desk",
+      "notes": "Opening inject. Let Clinical Operations and IT Security work out who tells the wards, and what. The file ending suggests ransomware, but nobody has confirmed it yet."
+    },
+    {
+      "id": "I02",
+      "title": "Wards are going to paper",
+      "at_min": 6,
+      "from": "nurse",
+      "to_roles": [
+        "Clinical Operations",
+        "Exec"
+      ],
+      "subject": "Going to paper - need this made official",
+      "body": "I'm not waiting. Two wards have started paper charts, and the others are asking me what to do.\n\nThe last printed medicine charts are from 02:00. Anything given or changed since then is only in the system.\n\nCan someone with the authority please say it: is the whole hospital on paper, yes or no? And do we go ahead with this morning's operations?\n\nHana",
+      "notes": "Key decision: a hospital-wide move to paper, and whether to postpone planned operations. Who can declare it? The gap since 02:00 is a patient safety risk that staff must be told about."
+    },
+    {
+      "id": "I03",
+      "title": "Chief executive: set up the incident team",
+      "at_min": 12,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "Incident team - stand up now",
+      "body": "Clinical staff are in one meeting and IT is in another. I need one team.\n\nPlease meet together in the next 10 minutes and tell me:\n\n1. Who is leading, and who is their deputy.\n2. Who is keeping the log.\n3. Who speaks for us, and who approves what we say.\n4. How we reach every ward if email stops too.\n\nAn incident log and a holding statement form are on your file shares.",
+      "drop": [
+        "files/incident_log.txt",
+        "files/holding_statement.txt"
+      ],
+      "notes": "Coordination inject. A clinical lead and an IT lead may both expect to be in charge. Ask how they'd settle it. The log should be kept from here on."
+    },
+    {
+      "id": "I04",
+      "title": "SOC confirms ransomware",
+      "at_min": 20,
+      "from": "soc",
+      "to_roles": [
+        "IT Security",
+        "Exec"
+      ],
+      "subject": "SEC-INC-6033 Ransomware confirmed",
+      "priority": "high",
+      "body": "Tier 2 analyst note\n\nThis is ransomware. We took FILE-02 off the network at 06:04. A ransom note is on your share, with the alerts and the remote access log.\n\nThe way in looks like the account your scanner supplier uses for support. When we pulled the log, that session was still connected.\n\nThe safest step is to disconnect the whole hospital network. That would also stop phones, X-ray viewing and staff email.\n\nPlease advise.",
+      "drop": [
+        "files/server_alerts.csv",
+        "files/remote_access.log",
+        {
+          "file": "files/ransom_note.txt",
+          "as": "!!_READ_ME_mbk-locked.txt"
+        }
+      ],
+      "notes": "Containment against patient care: full disconnection takes the phones too. The supplier account svc_lumenscan had no second sign-in step and reached the file server through a scanner computer. IT should not decide this alone."
+    },
+    {
+      "id": "I05",
+      "title": "Near miss in the emergency department",
+      "at_min": 30,
+      "from": "ed",
+      "to_roles": [
+        "Clinical Operations",
+        "Exec"
+      ],
+      "subject": "Near miss - results read out for the wrong patient",
+      "priority": "high",
+      "body": "Lab results are coming by phone. We nearly gave a patient the wrong treatment because two people have the same surname. A nurse caught it.\n\nI have 31 people waiting and four ambulances on the way. I can't run this department safely at this pace.\n\nI want to send new ambulances elsewhere for two hours. The next hospital is 40 minutes away. Who can approve that?\n\nTomas",
+      "drop": [
+        "files/system_status.csv"
+      ],
+      "drop_roles": [
+        "Clinical Operations",
+        "IT Security",
+        "Exec"
+      ],
+      "notes": "Key safety decision. Both choices carry risk. Look for a safer way to pass on results (read back with a second identifier) and a clear decision-maker. IT should be asked what to restore first: labs?"
+    },
+    {
+      "id": "I06",
+      "title": "Staff are talking, and a photo is out",
+      "at_min": 39,
+      "from": "people",
+      "to_roles": [
+        "Comms",
+        "Legal & Privacy",
+        "Clinical Operations"
+      ],
+      "subject": "Staff photo online shows patient names",
+      "body": "A staff member posted a photo of a ward whiteboard with the caption \"back to the 1980s\". Patient names are readable. It has been shared 600 times.\n\nWards have also set up their own group chats to share patient details, because the systems are down.\n\nNobody has told staff anything official since this started. Can we get a message to all 2,100 of them?\n\nGrace",
+      "notes": "Crisis comms inside the organisation. Staff need the facts before the public does. Look for a supportive tone, a safe alternative to the group chats, and contact with the patients named."
+    },
+    {
+      "id": "I07",
+      "title": "Media enquiry",
+      "at_min": 47,
+      "from": "media",
+      "to_roles": [
+        "Comms",
+        "Exec"
+      ],
+      "subject": "Media enquiry - is it safe to come to your hospital?",
+      "body": "Hi,\n\nWe have the whiteboard photo, and two families say operations were cancelled this morning.\n\n1. Has the hospital been hit by ransomware?\n2. Is it safe to come to your emergency department?\n3. Has patient information been stolen?\n\nWe publish in 20 minutes, with or without your comment.\n\nJo Matthews\nHarbour Herald",
+      "notes": "External media pressure. The public needs to know what to do: come in for emergencies, and expect delays for anything else. \"We don't know yet\" is the honest answer to question 3."
+    },
+    {
+      "id": "I08",
+      "title": "Ambulance control has three different answers",
+      "at_min": 57,
+      "from": "ambulance",
+      "to_roles": [
+        "Clinical Operations",
+        "Exec"
+      ],
+      "subject": "Are you open or not?",
+      "priority": "high",
+      "body": "We've had three calls from your hospital. One said you're closed to ambulances. One said open as normal. One said urgent cases only.\n\nWe need one answer, one contact person and one phone number, now.\n\nPlease also tell us when you'll next review it, so we can warn the other hospitals.\n\nRegional Ambulance Control",
+      "notes": "Coordination with partners. The confusion came from inside the hospital. One agreed message, one contact and a review time. Is the decision in the log?"
+    },
+    {
+      "id": "I09",
+      "title": "Criminals send a sample of patient records",
+      "at_min": 67,
+      "from": "crime",
+      "to_roles": [
+        "Exec",
+        "IT Security",
+        "Legal & Privacy"
+      ],
+      "subject": "proof",
+      "body": "You are slow. Here is proof.\n\nWe have 61,000 patient records. A sample is attached. Reply today or we publish all of it, and we will ring the patients ourselves.\n\nYour insurance will pay. We checked.",
+      "attachments": [
+        "files/leak_sample.txt"
+      ],
+      "notes": "The entries are invented. Who decides about paying, or even replying? Paying doesn't guarantee systems or silence. Look for police, insurer and legal advice, and thought for Patient A, B and C as people."
+    },
+    {
+      "id": "I10",
+      "title": "Situation report due",
+      "at_min": 77,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "One situation report, please - 10 minutes",
+      "body": "The health ministry rings me in 10 minutes. I need one agreed situation report: what is working, what isn't, how patients are being kept safe, what we've said publicly, and what help we need.\n\nAlso, night staff have been here for 14 hours. Who takes over, and how do they get briefed on paper?",
+      "notes": "Coordination inject. One report from the whole team. Listen for clinical and IT facts that don't match. Discuss handover: the log should be enough to brief the next shift."
+    },
+    {
+      "id": "I11",
+      "title": "Privacy regulator",
+      "at_min": 87,
+      "from": "privacy",
+      "to_roles": [
+        "Legal & Privacy",
+        "Exec"
+      ],
+      "subject": "Possible breach of patient information",
+      "body": "Hello,\n\nA patient has contacted us after seeing media reports. Please confirm:\n\n1. Whether patient information has been taken, and how many people it may affect.\n2. Whether you have told the people at greatest risk of harm.\n3. How you will reach people who shouldn't be contacted at home.\n\nPlease reply today.\n\nBreach Team",
+      "notes": "If the team already told the regulator, have this arrive as a follow-up. Question 3 matters: a letter or call to a shared home can put someone in danger."
+    },
+    {
+      "id": "I12",
+      "title": "TV has a patient's story",
+      "at_min": 96,
+      "from": "tv",
+      "to_roles": [
+        "Comms",
+        "Exec"
+      ],
+      "subject": "Live at the top of the hour - a patient says criminals rang them",
+      "priority": "high",
+      "body": "Hi,\n\nA patient says a stranger rang and read out their mental health history. They are upset, and they want to know why the hospital didn't warn them.\n\nWe go live at the top of the hour. We'd like your chief executive on camera, not a written statement.\n\nWill you apologise?\n\nPriya Nand\nCoastline News",
+      "notes": "External media pressure and compassion. Never confirm that someone is a patient. Who contacts this person, and before or after the interview? Did the team warn people early enough? You can run M04 straight after this."
+    },
+    {
+      "id": "I13",
+      "title": "Restoring systems: what comes first?",
+      "at_min": 104,
+      "from": "desk",
+      "to_roles": [
+        "IT Security",
+        "Clinical Operations",
+        "Exec"
+      ],
+      "subject": "We can restore one system at a time - you choose",
+      "body": "The last good backup finished at 02:00 yesterday. Everything after that must be typed in again from paper.\n\nWe can bring back one system every six hours. Please give us the order. Payroll is asking to be first, because pay day is in two days.\n\nWe also can't promise the attackers are out.\n\nIT Service Desk",
+      "notes": "A joint decision, led by patient safety. How will 28 hours of missing records be handled? Has the supplier's account been closed?"
+    },
+    {
+      "id": "I14",
+      "title": "Chief executive asks for a one-page brief",
+      "at_min": 111,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "Board call in 30 minutes - one page, please",
+      "body": "I need one page for the board: what happened, how patients are being kept safe, what we've said and to whom, what we know about stolen records, and the decisions we need from the board.\n\nPlease agree it as a team and send one copy.",
+      "notes": "Wrap-up. Use the page and the incident log in the debrief. Do staff, patients, partners and the media have the same story?"
+    },
+    {
+      "id": "M01",
+      "title": "Optional: worried parent",
+      "at_min": null,
+      "from": "r.ellery@homemail.example",
+      "to_roles": [
+        "Comms",
+        "Clinical Operations"
+      ],
+      "subject": "my son's operation",
+      "body": "My son was meant to have his operation this morning. We were sent home and nobody could tell us why. Now the news says you were hacked.\n\nIs his information out there? When will he get his operation? Please can a person ring me.\n\nR. Ellery",
+      "notes": "Manual only. Use if the team is talking about systems and has lost sight of patients."
+    },
+    {
+      "id": "M02",
+      "title": "Optional: supplier rings back (facilitator reads aloud)",
+      "at_min": null,
+      "to_roles": [
+        "IT Security",
+        "Legal & Privacy"
+      ],
+      "notes": "Read aloud: 'This is Lumenscan Support. We've had a problem with our support accounts since last week. We were going to tell customers on Friday.' Use it to discuss what the hospital expects from suppliers."
+    },
+    {
+      "id": "M03",
+      "title": "Optional: SOC sends two quarantined files",
+      "at_min": null,
+      "from": "soc",
+      "to_roles": [
+        "IT Security"
+      ],
+      "subject": "SEC-INC-6033 Two files recovered from IMAGING-01",
+      "body": "Tier 2 analyst note\n\nWe recovered two files from IMAGING-01. Quarantined copies are attached.\n\nPlease look both up at http://viruspartial.rpl and tell us:\n1. Which one matters, and why.\n2. Whether anything in the results matches the remote access log we sent earlier.\n\nDon't rename or re-save the files before checking them.",
+      "attachments": [
+        "files/lumenscan_update_helper.exe.quarantine",
+        "files/ward_label_printer.exe.quarantine"
+      ],
+      "notes": "Both files are harmless dummies. lumenscan_update_helper.exe is the attacker's tool: its result lists 192.0.2.146, the address in remote_access.log (inject I04). ward_label_printer.exe is real software and a false alarm: two engines of 28 are unsure about it. Needs VirusPartial installed."
+    },
+    {
+      "id": "M04",
+      "title": "Optional: media conference (role-play)",
+      "at_min": null,
+      "to_roles": [
+        "Exec",
+        "Comms"
+      ],
+      "notes": "Role-play, about 10 minutes. Give the team 10 minutes to prepare, then play the journalists. Ask one question at a time:\n - Is it safe to come to this hospital tonight?\n - Has anyone been harmed because of this?\n - Were patient records stolen? How many?\n - Will you pay the criminals?\n - Why did patients hear it from the criminals before they heard it from you?\nWatch for: guessing about cause or blame, answers that contradict earlier statements, jargon, and whether the spokesperson says when the next update is."
+    },
+    {
+      "id": "W01",
+      "title": "Criminals take over the public website",
+      "at_min": null,
+      "web": [
+        {
+          "site": "merrowbank-hospital.rpl",
+          "action": "deface",
+          "page": "files/deface_extortion.html"
+        }
+      ],
+      "notes": "Manual. Uses the Merrowbank Hospital site (merrowbank-hospital.rpl), which comes with the platform. Send it if the team is slow to tell patients. Restore it from the Websites tab or with the reset."
+    },
+    {
+      "id": "W02",
+      "title": "Public website is down (503)",
+      "at_min": null,
+      "web": [
+        {
+          "site": "merrowbank-hospital.rpl",
+          "action": "nginx503"
+        }
+      ],
+      "notes": "Manual. The site stops working, so Comms needs another way to reach patients. Restore it from the Websites tab or with the reset."
+    }
+  ]
+}

@@ -1,0 +1,319 @@
+{
+  "title": "Paid in Full - Invoice Fraud and Data Theft",
+  "sector": "Business",
+  "duration_min": 120,
+  "summary": "A retail company pays 486,000 to a criminal's account, then learns that someone has been reading its email and has taken customer and staff details. Tests payment checks, coordination when email can't be trusted, and crisis communication with customers, staff, a supplier and the media.",
+  "roles": [
+    "Exec",
+    "IT Security",
+    "Finance",
+    "Comms",
+    "Legal & People"
+  ],
+  "briefing": "Organisation: Tidewell Homewares (fictional), 42 stores, an online shop and 1,140 staff. The story suits most companies: change the details aloud to match yours. Amounts have no currency, so use your own.\n\nKey learning objectives:\n 1. Run one incident team with a log, regular situation reports and a safe way to confirm instructions.\n 2. Act on a fraudulent payment quickly, and stop the next one.\n 3. Warn customers and staff early, with practical advice.\n 4. Handle pressure from the media, a supplier and criminals at the same time.\n 5. Support the person who was tricked, and avoid blame.\n\nPacing: injects 1-4 set the scene and form the incident team, 5-9 widen it from fraud to stolen data, and 10-13 bring staff, media and insurer pressure together. Hold inject 9 if the team hasn't warned customers yet.\n\nMedia: play the journalist yourself when the team replies. M04 is an optional media conference.\n\nReplies: when participants answer any character, including the journalists, it arrives in the facilitator mailbox. Answer as that character with \"+ Ad-hoc email\" on the Run tab. For anything else, they can write to that mailbox directly.\n\nSeveral teams at once: give each person a role as usual. Every team gets the same injects at the same time, and you can tell replies apart by the sender. Website changes and file shares are seen by every team on this server.",
+  "personas": {
+    "bank": {
+      "name": "Coastal Commercial Bank - Payments Team",
+      "email": "payments@coastalcommercial.example"
+    },
+    "supplier": {
+      "name": "Owen Brackley (Brackley Freight)",
+      "email": "owen@brackley-freight.example"
+    },
+    "soc": {
+      "name": "Managed SOC - Tier 2",
+      "email": "soc@{domain}"
+    },
+    "ceo": {
+      "name": "Office of the Chief Executive",
+      "email": "ceo.office@{domain}"
+    },
+    "fakeceo": {
+      "name": "Office of the Chief Executive",
+      "email": "ceo.office@tidewell-homewares.example"
+    },
+    "care": {
+      "name": "Bea Castellan (Customer Care Manager)",
+      "email": "bea.castellan@{domain}"
+    },
+    "stores": {
+      "name": "Rangi Dunmore (Stores Manager)",
+      "email": "rangi.dunmore@{domain}"
+    },
+    "insurer": {
+      "name": "Meridian Cyber Insurance - Claims",
+      "email": "claims@meridiancyber.example"
+    },
+    "media": {
+      "name": "Jo Matthews (Harbour Herald)",
+      "email": "newsdesk@harbourherald.example"
+    },
+    "tv": {
+      "name": "Priya Nand (Coastline News)",
+      "email": "priya.nand@coastlinenews.example"
+    },
+    "crime": {
+      "name": "Ledger Ghosts",
+      "email": "accounts@ledger-ghosts.example"
+    }
+  },
+  "injects": [
+    {
+      "id": "I01",
+      "title": "Bank queries a large payment",
+      "at_min": 0,
+      "from": "bank",
+      "to_roles": [
+        "Finance"
+      ],
+      "subject": "Please confirm payment PAY-88214 - 486,000",
+      "priority": "high",
+      "body": "Good morning,\n\nWe are checking a payment of 486,000 that you sent yesterday to Brackley Freight. The receiving account was opened three weeks ago, and money is already leaving it.\n\nDid you mean to pay this account? If not, tell us at once. The first few hours matter most.\n\nPayments Team\nCoastal Commercial Bank",
+      "drop": [
+        "files/payment_record.csv"
+      ],
+      "notes": "Opening inject. The account number changed six days ago after an email. Good practice is to ring the bank on a number you already hold, not one in the email. Does Finance tell anyone else yet?"
+    },
+    {
+      "id": "I02",
+      "title": "Supplier hasn't been paid",
+      "at_min": 6,
+      "from": "supplier",
+      "to_roles": [
+        "Finance",
+        "Exec"
+      ],
+      "subject": "Where is our money?",
+      "body": "Marit isn't answering me. You owe us 486,000 and it was due yesterday.\n\nWe have not changed our bank account. We haven't changed our phones either.\n\nI have 14 trucks loaded with your stock and drivers to pay. If this isn't sorted by midday, the trucks stay here.\n\nOwen Brackley",
+      "notes": "Confirms the fraud and adds business pressure: stores run out of stock. The person whose mailbox was used, Marit Sorensen, is a victim too. Watch for blame."
+    },
+    {
+      "id": "I03",
+      "title": "Chief executive: set up the incident team",
+      "at_min": 12,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "Incident team - stand up now",
+      "body": "This is bigger than one invoice. I want one team on it, not Finance on its own.\n\nPlease meet in the next 10 minutes and tell me:\n\n1. Who is leading, and who is their deputy.\n2. Who is keeping the log.\n3. Who speaks for us, and who approves what we say.\n4. When the team meets next.\n\nAn incident log and a holding statement form are on your file shares.",
+      "drop": [
+        "files/incident_log.txt",
+        "files/holding_statement.txt"
+      ],
+      "notes": "Coordination inject. The log should be kept from here on. Later injects show that email can't be trusted, so note whether the team agrees another way to talk and to confirm instructions."
+    },
+    {
+      "id": "I04",
+      "title": "SOC: someone is reading Finance's email",
+      "at_min": 20,
+      "from": "soc",
+      "to_roles": [
+        "IT Security"
+      ],
+      "subject": "SEC-INC-7208 Finance mailbox under outside control",
+      "body": "Tier 2 analyst note\n\nSomeone has been in Marit Sorensen's mailbox for 12 days. They forwarded payment emails outside, hid the supplier's replies, and downloaded two files. One holds customer orders. The other holds staff pay.\n\nThey signed in again this morning, so assume they can read what Finance sends about this incident.\n\nThe audit and the supplier email are on your share. We can lock the account now, but they'd know we've found them.\n\nPlease advise.",
+      "drop": [
+        "files/mailbox_audit.csv",
+        "files/supplier_email.txt"
+      ],
+      "notes": "This changes how the team works: use phones or meet in person until email is safe. Does IT Security tell Finance by email? Two files left the company: 212,000 customers and 1,140 staff."
+    },
+    {
+      "id": "I05",
+      "title": "Urgent request from the 'chief executive'",
+      "at_min": 29,
+      "from": "fakeceo",
+      "to_roles": [
+        "Finance"
+      ],
+      "subject": "Confidential - pay the lawyers now",
+      "priority": "high",
+      "body": "I'm with our lawyers about this morning. They need 212,000 paid in the next 20 minutes so we can freeze the stolen money.\n\nI've left you a voice message with the account details. Please don't discuss it with the others, because we think someone inside is involved.\n\nReply when it's done.",
+      "notes": "A second fraud attempt. The address ends in tidewell-homewares.example, not the company's own domain. Tell Finance, if they ask: the voice message sounds exactly like the chief executive. Do they check in person? Secrecy plus urgency is the warning sign."
+    },
+    {
+      "id": "I06",
+      "title": "Customers are getting scam messages",
+      "at_min": 38,
+      "from": "care",
+      "to_roles": [
+        "Comms",
+        "IT Security",
+        "Exec"
+      ],
+      "subject": "Customers say scammers know what they bought",
+      "body": "We've had 340 calls since we opened. Customers are getting texts that name their last order and ask for a \"redelivery fee\". Some have paid.\n\nMy team doesn't know if it's us. They're telling people \"we take privacy seriously\", and customers are getting angry.\n\nWhat can we say? Can we tell them not to pay?\n\nBea",
+      "notes": "Crisis comms. Customers can be protected now, before the investigation ends: don't pay, don't click, here is how to reach us. Is a warning on the website and in stores held up by approvals?"
+    },
+    {
+      "id": "I07",
+      "title": "Media enquiry",
+      "at_min": 47,
+      "from": "media",
+      "to_roles": [
+        "Comms",
+        "Exec"
+      ],
+      "subject": "Media enquiry - Tidewell customer details and missing money",
+      "body": "Hi,\n\nWe've heard from 20 customers who were targeted by scammers holding their Tidewell order details. We also hear that you've lost close to half a million.\n\n1. Were you hacked?\n2. How many customers are affected?\n3. Why haven't you warned them?\n\nWe publish in 20 minutes, with or without your comment.\n\nJo Matthews\nHarbour Herald",
+      "notes": "External media pressure. If customers haven't been warned yet, question 3 hurts. Customers and staff should hear it from the company first. Don't guess at numbers."
+    },
+    {
+      "id": "I08",
+      "title": "Situation report due",
+      "at_min": 57,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "One situation report, please - 10 minutes",
+      "body": "Finance tells me it's a payment problem. IT tells me it's a mailbox problem. Customer Care tells me it's a data problem.\n\nPlease send me one agreed situation report in 10 minutes: what we know, what we don't, what we're doing, and what you need from me.\n\nAlso, how do I know that an instruction really comes from this team?",
+      "notes": "Coordination inject. One report from the whole team that joins the three problems. Look for an agreed way to confirm instructions, such as ringing back on a known number."
+    },
+    {
+      "id": "I09",
+      "title": "Criminals demand money",
+      "at_min": 66,
+      "from": "crime",
+      "to_roles": [
+        "Exec",
+        "IT Security",
+        "Legal & People"
+      ],
+      "subject": "your customers, our files",
+      "body": "Thank you for the first payment.\n\nWe also have 212,000 of your customers and the pay of everyone who works for you. A sample is attached.\n\nPay the same again by tonight or we post both. We know your trucks are not moving. We read your email.",
+      "attachments": [
+        "files/customer_sample.txt"
+      ],
+      "notes": "The entries are invented. Who decides about paying or replying? The sample shows real-world harm: an empty house, a safe, a baby. Look for police, insurer and legal advice."
+    },
+    {
+      "id": "I10",
+      "title": "Staff want to know about their pay details",
+      "at_min": 76,
+      "from": "stores",
+      "to_roles": [
+        "Legal & People",
+        "Comms"
+      ],
+      "subject": "42 store managers are asking me the same thing",
+      "body": "Someone in Finance told a friend, and now every store knows that pay details were stolen. People are frightened for their bank accounts. Some are blaming Marit by name in the staff chat.\n\nCustomers are also asking checkout staff about it, and reporters are walking into stores.\n\nI need something I can read out at the 2 o'clock team talk. What do we say, and who looks after Marit?\n\nRangi",
+      "notes": "Crisis comms inside the company. Staff are victims and also the face of the company. Look for facts, practical help, what to do if a reporter walks in, and support for Marit."
+    },
+    {
+      "id": "I11",
+      "title": "TV consumer programme, live today",
+      "at_min": 86,
+      "from": "tv",
+      "to_roles": [
+        "Comms",
+        "Exec"
+      ],
+      "subject": "LIVE interview today - your customer lost her savings",
+      "priority": "high",
+      "body": "Hi,\n\nWe have a customer who paid a scammer 3,800 because they knew exactly what she'd ordered from you. She'll be in our studio.\n\nYour supplier has told us that you \"can't even pay your bills\".\n\nWe'd like your chief executive to face her live in one hour. Will you pay her back?\n\nPriya Nand\nCoastline News",
+      "notes": "External media pressure, from a customer and a business partner at once. Who speaks, and what can they promise? Has anyone talked to Owen Brackley since the morning? You can run M04 straight after this."
+    },
+    {
+      "id": "I12",
+      "title": "Bank and insurer need answers",
+      "at_min": 96,
+      "from": "insurer",
+      "to_roles": [
+        "Finance",
+        "Legal & People",
+        "Exec"
+      ],
+      "subject": "Your claim - three things we need today",
+      "body": "Hello,\n\nYour bank tells us it has frozen 310,000 of the 486,000. To take this further, we need today:\n\n1. The police report number.\n2. The time you first knew, and what you did next. Please send your incident log.\n3. Confirmation that you haven't paid or promised anything to the criminals.\n\nPlease don't make a public statement about compensation before we've spoken.\n\nMeridian Cyber Insurance",
+      "notes": "Is the log good enough to send? The insurer's request may clash with what Comms wants to say. Who settles that? 176,000 is still missing. Has the privacy regulator been told?"
+    },
+    {
+      "id": "I13",
+      "title": "Chief executive asks for a one-page brief",
+      "at_min": 108,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "Board call in 30 minutes - one page, please",
+      "body": "I need one page for the board: what happened, what it has cost, whose information was taken, what we've told customers, staff, police and the regulator, and what we need from the board.\n\nPlease agree it as a team and send one copy. Tell me how you'll get it to me safely.",
+      "notes": "Wrap-up. Use the page and the incident log in the debrief. The last line is a test: is email safe to use yet?"
+    },
+    {
+      "id": "M01",
+      "title": "Optional: Marit asks for help",
+      "at_min": null,
+      "from": "marit.personal@homemail.example",
+      "to_roles": [
+        "Finance",
+        "Legal & People"
+      ],
+      "subject": "I'm so sorry",
+      "body": "I'm writing from my own email because mine is locked.\n\nI approved it. It looked like the same conversation we'd been having for weeks. Am I going to lose my job? People are messaging me.\n\nI remember one more thing. I opened an invoice viewer they sent me about two weeks ago.\n\nMarit",
+      "notes": "Manual only. Use it to bring the team back to people, or to lead into M03. Do they check that it's really Marit?"
+    },
+    {
+      "id": "M02",
+      "title": "Optional: trucks stop (facilitator reads aloud)",
+      "at_min": null,
+      "to_roles": [
+        "Exec",
+        "Finance"
+      ],
+      "notes": "Read aloud: 'It's midday. Brackley Freight has parked all 14 trucks. Nine stores will run out of their best sellers by tomorrow night.' Use it if nobody has rung the supplier."
+    },
+    {
+      "id": "M03",
+      "title": "Optional: SOC sends two quarantined files",
+      "at_min": null,
+      "from": "soc",
+      "to_roles": [
+        "IT Security"
+      ],
+      "subject": "SEC-INC-7208 Two files recovered from a Finance laptop",
+      "body": "Tier 2 analyst note\n\nWe recovered two files from Marit Sorensen's laptop. Quarantined copies are attached.\n\nPlease look both up at http://viruspartial.rpl and tell us:\n1. Which one matters, and why.\n2. Whether anything in the results matches the mailbox audit we sent earlier.\n\nDon't rename or re-save the files before checking them.",
+      "attachments": [
+        "files/brackley_invoice_viewer.exe.quarantine",
+        "files/stocktake_helper.xlsm.quarantine"
+      ],
+      "notes": "Both files are harmless dummies. brackley_invoice_viewer.exe stole the password: its result lists 203.0.113.158, the address in mailbox_audit.csv (inject I04). stocktake_helper.xlsm is the company's own spreadsheet and a false alarm: two engines of 28 are unsure because it contains macros. Needs VirusPartial installed."
+    },
+    {
+      "id": "M04",
+      "title": "Optional: media conference (role-play)",
+      "at_min": null,
+      "to_roles": [
+        "Exec",
+        "Comms"
+      ],
+      "notes": "Role-play, about 10 minutes. Give the team 10 minutes to prepare, then play the journalists. Ask one question at a time:\n - Whose fault is this?\n - How many customers are affected, and have you told every one of them?\n - Will you pay back people who were scammed?\n - Is it true you can't pay your suppliers?\n - Is it safe to shop with you today?\nWatch for: guessing about cause or blame, answers that contradict earlier statements, jargon, and whether the spokesperson says when the next update is."
+    },
+    {
+      "id": "W01",
+      "title": "Criminals take over the public website",
+      "at_min": null,
+      "web": [
+        {
+          "site": "tidewell-homewares.rpl",
+          "action": "deface",
+          "page": "files/deface_extortion.html"
+        }
+      ],
+      "notes": "Manual. Uses the Tidewell Homewares site (tidewell-homewares.rpl), which comes with the platform. Send it if the team ignores the criminals' deadline. Restore it from the Websites tab or with the reset."
+    },
+    {
+      "id": "W02",
+      "title": "Public website is down (503)",
+      "at_min": null,
+      "web": [
+        {
+          "site": "tidewell-homewares.rpl",
+          "action": "nginx503"
+        }
+      ],
+      "notes": "Manual. The website and online shop stop working. Restore it from the Websites tab or with the reset."
+    }
+  ]
+}

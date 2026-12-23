@@ -1,0 +1,142 @@
+{
+  "sha256": "b5d95c9ca38ca664607d19f6ed1c6bcf226e1e164bcd30c398cae10eae258d52",
+  "sha1": "7e57df85ff1259da9d4f4f4c12265f28355edf71",
+  "md5": "9997e8a0d1d6cdcb17e4f9e0f3d51928",
+  "size": 31200,
+  "engines": [
+    {
+      "name": "Aegisline",
+      "verdict": "clean"
+    },
+    {
+      "name": "Baltrum",
+      "verdict": "clean"
+    },
+    {
+      "name": "Brackenfold",
+      "verdict": "clean"
+    },
+    {
+      "name": "Cinderwall",
+      "verdict": "clean"
+    },
+    {
+      "name": "Corvane",
+      "verdict": "clean"
+    },
+    {
+      "name": "Dunlinscan",
+      "verdict": "clean"
+    },
+    {
+      "name": "Ebbtide AV",
+      "verdict": "suspicious",
+      "label": "Rarely seen file"
+    },
+    {
+      "name": "Fernlock",
+      "verdict": "clean"
+    },
+    {
+      "name": "Gannetry",
+      "verdict": "clean"
+    },
+    {
+      "name": "Halyard Scan",
+      "verdict": "clean"
+    },
+    {
+      "name": "Ironmoss",
+      "verdict": "clean"
+    },
+    {
+      "name": "Kestavar",
+      "verdict": "clean"
+    },
+    {
+      "name": "Lanternfin",
+      "verdict": "clean"
+    },
+    {
+      "name": "Marrowgate",
+      "verdict": "clean"
+    },
+    {
+      "name": "Nightjarre",
+      "verdict": "clean"
+    },
+    {
+      "name": "Ostlery",
+      "verdict": "clean"
+    },
+    {
+      "name": "Peatguard",
+      "verdict": "clean"
+    },
+    {
+      "name": "Quillonex",
+      "verdict": "clean"
+    },
+    {
+      "name": "Rookwatch",
+      "verdict": "clean"
+    },
+    {
+      "name": "Saltmarsh AV",
+      "verdict": "clean"
+    },
+    {
+      "name": "Stoatline",
+      "verdict": "clean"
+    },
+    {
+      "name": "Tarnfield",
+      "verdict": "clean"
+    },
+    {
+      "name": "Thrumcap",
+      "verdict": "clean"
+    },
+    {
+      "name": "Umberlock",
+      "verdict": "clean"
+    },
+    {
+      "name": "Vetchley",
+      "verdict": "clean"
+    },
+    {
+      "name": "Wharfinger",
+      "verdict": "clean"
+    },
+    {
+      "name": "Yarrowseal",
+      "verdict": "clean"
+    },
+    {
+      "name": "Zephyrine",
+      "verdict": "clean"
+    }
+  ],
+  "name": "outage_map_viewer.msi",
+  "type": "Windows installer",
+  "summary": "Installer for a map viewer used by power companies. One engine flags it because few people use it.",
+  "firstSeen": "2024-11-06 09:30 UTC",
+  "lastChecked": "2026-10-18 02:44 UTC",
+  "behaviour": [
+    "Installs a map viewer.",
+    "Downloads map pictures from the vendor when opened."
+  ],
+  "network": [],
+  "notes": [
+    {
+      "author": "lines_co_it",
+      "date": "2026-07-19",
+      "text": "Same file as on the vendor's site. We've used it for two years."
+    }
+  ],
+  "details": {
+    "Signed by": "Contour Mapping Ltd (valid)",
+    "Version": "3.8.0"
+  }
+}
