@@ -24,6 +24,13 @@ a{color:var(--accent)}
 /* top bar */
 header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:11px 18px;background:#ffffffe8;border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.04em;font-size:16px;color:var(--text)}
+.own-logo{display:block;max-width:100%;box-sizing:border-box;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.own-logo.panel-light{background:#fff;padding:5px 8px;border-radius:6px} .own-logo.panel-dark{background:#0f172a;padding:5px 8px;border-radius:6px}
+#hdrLogo .own-logo{max-height:32px;max-width:130px}
+#loginLogo .own-logo{max-height:90px;max-width:240px;margin:0 auto 18px}
+.logo-try{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.logo-try>div{height:96px;border-radius:12px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;padding:14px}
+.logo-try .own-logo{max-height:64px}
 .hdr-ex{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
 .hdr-clock{font:700 18px var(--mono);padding:4px 12px;border-radius:99px;background:var(--accent-soft);color:var(--accent-deep)}
 .hdr-clock.running{background:var(--accent);color:#fff} .hdr-clock.paused{background:var(--amber-bg);color:var(--amber)}
@@ -74,7 +81,7 @@ label.f>span{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
 /* run tab */
 .run-top{display:grid;grid-template-columns:1.35fr 1fr;gap:16px}
 @media(max-width:860px){.run-top{grid-template-columns:1fr}}
-@media(max-width:600px){.hdr-ex{display:none}header{gap:8px;padding:10px 12px}.bigclock{font-size:clamp(34px,11vw,64px)}nav{top:57px}}
+@media(max-width:600px){.hdr-ex{display:none}#hdrLogo{display:none}header{gap:8px;padding:10px 12px}.bigclock{font-size:clamp(34px,11vw,64px)}nav{top:57px}}
 .clock-card{display:flex;flex-direction:column;gap:14px}
 .bigclock{font:700 clamp(34px,11vw,64px)/1 var(--mono);letter-spacing:.02em;color:var(--text)}
 .bigclock.running{color:var(--accent)} .bigclock.paused{color:var(--amber)} .bigclock.ended{color:var(--muted)}
@@ -175,7 +182,9 @@ details.collapse.setup>summary .sum-title{font-weight:600;color:var(--muted)}
 .modal h3{margin:0 0 14px}
 .rolepick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .rolepick label{border:1px solid var(--line);border-radius:99px;padding:5px 13px;cursor:pointer;font-size:13px}
-.rolepick input{display:none}
+.rolepick label{position:relative}
+.rolepick input{position:absolute;opacity:0;width:1px;height:1px}
+.rolepick label:focus-within{outline:2px solid var(--accent)}
 .rolepick label:has(input:checked){border-color:var(--accent);background:var(--accent-soft);color:var(--accent-deep);font-weight:600}
 #toasts{position:fixed;right:16px;bottom:16px;z-index:60;display:grid;gap:8px;max-width:420px}
 .toast{background:#fff;border:1px solid var(--line);border-left:4px solid var(--accent);padding:11px 15px;border-radius:12px;font-size:14px;box-shadow:0 8px 28px rgba(43,87,189,.18)}
@@ -192,12 +201,32 @@ details.collapse.setup>summary .sum-title{font-weight:600;color:var(--muted)}
 .login{max-width:380px;margin:11vh auto;padding:30px;border-radius:20px}
 .login .brand{font-size:22px;margin-bottom:6px;justify-content:center;flex-direction:column;gap:12px}
 
+/* exercise builder */
+.b-head{position:sticky;top:96px;z-index:15;background:var(--bg);padding:8px 0;margin-top:-8px}
+.b-head h1{font-size:20px;margin:0;overflow-wrap:anywhere}
+.b-steps{display:flex;gap:6px;flex-wrap:wrap}
+.b-steps button{background:#fff;border:1px solid var(--line);color:var(--muted);border-radius:99px;padding:7px 15px;cursor:pointer;font-weight:600}
+.b-steps button.on{color:#fff;border-color:var(--accent);background:var(--accent)}
+.b-steps .count{font-size:11px;background:var(--amber);color:#fff;border-radius:99px;padding:1px 7px;margin-left:5px}
+.b-two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.b-people{display:grid;grid-template-columns:1fr 1fr auto auto;gap:8px;align-items:center;margin-bottom:8px}
+@media(max-width:700px){.b-two,.b-people{grid-template-columns:1fr}.b-head{position:static}}
+.b-part{border:1px solid var(--line);border-radius:12px;padding:13px 14px;display:grid;gap:4px}
+.b-part>.switch{font-weight:700}
+.b-part textarea,textarea.b-prose{font-family:var(--sans);font-size:14px}
+.b-part textarea.tall{min-height:190px}
+.b-drop{border:2px dashed var(--sky);border-radius:14px;padding:26px;text-align:center;background:var(--panel2)}
+.b-drop.over{background:var(--accent-soft);border-color:var(--accent)}
+.b-list{margin:0;padding:0;list-style:none} .b-list li{display:flex;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--panel2)}
+.b-thumb{width:54px;height:40px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+.b-slide{border-radius:12px;padding:16px 18px;background:#0f172a;color:#fff;min-height:96px} .b-slide b{font-size:17px} .b-slide div{white-space:pre-wrap;font-size:13px;opacity:.85;margin-top:5px}
 #print{display:none}
 @media print{
   body{background:#fff;color:#000}
   body>*:not(#print){display:none!important}
   #print{display:block}
   .cred{border:1px dashed #555;padding:14px;margin:0 0 10px;break-inside:avoid;font:14px/1.5 var(--sans)}
+  .cred .own-logo{float:right;max-height:44px;max-width:120px;margin-left:10px}
   .cred h4{margin:0 0 6px;font-size:16px}
   .cred code{font:15px var(--mono)}
   .credgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -208,6 +237,7 @@ details.collapse.setup>summary .sum-title{font-weight:600;color:var(--muted)}
 
 <div id="loginView" class="hidden">
   <div class="card login">
+    <div id="loginLogo"></div>
     <div class="brand"><svg class="logo" width="56" height="56" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="3" y="3" width="42" height="42" rx="13" stroke="#d9e9fc" stroke-width="2.5"/><rect x="9" y="9" width="30" height="30" rx="10" stroke="#8cc1f6" stroke-width="2.5"/><rect x="15" y="15" width="18" height="18" rx="6.5" stroke="#3b6fe3" stroke-width="2.5"/><circle cx="20.5" cy="22.5" r="1.7" fill="#3b6fe3"/><circle cx="27.5" cy="22.5" r="1.7" fill="#3b6fe3"/><path d="M20 27.4c1 1.4 2.4 2.1 4 2.1s3-.7 4-2.1" stroke="#3b6fe3" stroke-width="2.2" stroke-linecap="round"/></svg><span>RIPPLE CONTROL</span></div>
     <p class="muted small" id="loginHint" style="text-align:center">Facilitator sign-in</p>
     <form id="loginForm">
@@ -221,6 +251,7 @@ details.collapse.setup>summary .sum-title{font-weight:600;color:var(--muted)}
 <div id="appView" class="hidden">
   <header>
     <div class="brand" id="brand"><svg class="logo" width="30" height="30" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="3" y="3" width="42" height="42" rx="13" stroke="#d9e9fc" stroke-width="2.5"/><rect x="9" y="9" width="30" height="30" rx="10" stroke="#8cc1f6" stroke-width="2.5"/><rect x="15" y="15" width="18" height="18" rx="6.5" stroke="#3b6fe3" stroke-width="2.5"/><circle cx="20.5" cy="22.5" r="1.7" fill="#3b6fe3"/><circle cx="27.5" cy="22.5" r="1.7" fill="#3b6fe3"/><path d="M20 27.4c1 1.4 2.4 2.1 4 2.1s3-.7 4-2.1" stroke="#3b6fe3" stroke-width="2.2" stroke-linecap="round"/></svg><span id="brandword">RIPPLE</span></div>
+    <div id="hdrLogo"></div>
     <div class="hdr-ex" id="hdrEx"></div>
     <span class="badge-dry hidden" id="dryBadge">DRY-RUN</span>
     <div class="hdr-clock" id="hdrClock">T+00:00:00</div>
@@ -243,6 +274,7 @@ details.collapse.setup>summary .sum-title{font-weight:600;color:var(--muted)}
 <div id="toasts"></div>
 <div id="print"></div>
 
+<script src="builder.js"></script>
 <script>
 "use strict";
 /* ------------------------------------------------------------------ state */
@@ -311,6 +343,7 @@ async function boot(){
   try{
     const s = await (await fetch("api/session")).json();
     document.title = (s.platform_name || "RIPPLE") + " Control";
+    showLogo(s.logo);
     if(s.authed) return startApp();
     showLogin(s.needs_setup);
   }catch(e){ document.body.innerHTML = '<p class="empty">Panel server unreachable.</p>'; }
@@ -342,6 +375,91 @@ async function startApp(){
   if(S.st && !S.st.config.setup_done && !setupLater) openSetup();
 }
 
+/* ------------------------------------------------------------------ the facilitator's logo */
+// A logo that would be lost against what's behind it gets a plain panel, as on the slides
+function logoImg(darkBehind){
+  const {image, tone} = S.logo || {};
+  if(!image) return "";
+  const panel = tone === "dark" && darkBehind ? " panel-light" : tone === "light" && !darkBehind ? " panel-dark" : "";
+  return `<img class="own-logo${panel}" src="${esc(image)}" alt="Your logo">`;
+}
+function showLogo(logo){
+  S.logo = logo;
+  $("#hdrLogo").innerHTML = $("#loginLogo").innerHTML = logoImg(false);
+  if($("#logoCard")) $("#logoCard").innerHTML = logoCard();
+}
+function logoCard(){
+  const has = S.logo?.image;
+  return `<h2>Your logo</h2>
+    <p class="small muted" style="margin-top:0">Appears on every slide, on this control panel and on participants' login slips. The exercise's own websites and emails don't show it.</p>
+    ${has ? `<div class="logo-try"><div style="background:#0f172a">${logoImg(true)}</div><div style="background:#fff">${logoImg(false)}</div></div>
+      <p class="help">How it looks on dark and light slides.</p>` : ""}
+    <input type="file" id="logoFile" accept="image/*" class="hidden">
+    <div class="row"><button class="btn" data-act="logo-pick">${has ? "Change logo" : "Choose a logo"}</button>${has ? `<button class="btn ghost" data-act="logo-remove">Remove</button>` : ""}</div>`;
+}
+function loadPicture(url){
+  return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("That file isn't a picture this browser can open. Try a PNG or JPG.")); i.src = url; });
+}
+function canvasOf(img, x, y, w, h, scale){
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(w*scale)); c.height = Math.max(1, Math.round(h*scale));
+  const ctx = c.getContext("2d", {willReadFrequently:true});
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, x, y, w, h, 0, 0, c.width, c.height);
+  return c;
+}
+// Turns any picture into a small PNG without its empty margins, and works out what it needs behind it
+async function readLogo(file){
+  if(file.size > 20e6) throw new Error("That picture is too big. Try one under 20 MB.");
+  let blob = file;
+  if(file.type === "image/svg+xml"){  // some have no size of their own, which leaves nothing to draw
+    const svg = new DOMParser().parseFromString(await file.text(), "image/svg+xml").documentElement;
+    const box = (svg.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
+    if(box.length === 4 && box[2] > 0 && box[3] > 0){
+      const k = 1200/Math.max(box[2], box[3]);
+      svg.setAttribute("width", box[2]*k); svg.setAttribute("height", box[3]*k);
+    }
+    blob = new Blob([new XMLSerializer().serializeToString(svg)], {type:"image/svg+xml"});
+  }
+  const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(new Error("That file couldn't be read.")); r.readAsDataURL(blob); });
+  const img = await loadPicture(url);
+  if(!img.width || !img.height) throw new Error("That picture has no size. Try a PNG or JPG.");
+  const big = canvasOf(img, 0, 0, img.width, img.height, Math.min(1, 1600/Math.max(img.width, img.height)));
+  const W = big.width, H = big.height, px = big.getContext("2d").getImageData(0, 0, W, H).data;
+  // Margins are see-through, or the one colour found in all four corners
+  const at = (x, y) => (y*W + x)*4, near = (a, b) => [0,1,2,3].every(n => Math.abs(px[a+n] - px[b+n]) < 16);
+  const plain = [at(W-1,0), at(0,H-1), at(W-1,H-1)].every(i => near(i, 0));
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){
+    const i = at(x, y);
+    if(px[i+3] < 16 || (plain && near(i, 0))) continue;
+    if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y;
+  }
+  if(x1 < 0) throw new Error("That picture is blank.");
+  if(px[3] > 240){  // a coloured background keeps a little of its margin
+    const m = Math.round(.06*Math.max(x1-x0, y1-y0));
+    x0 = Math.max(0, x0-m); y0 = Math.max(0, y0-m); x1 = Math.min(W-1, x1+m); y1 = Math.min(H-1, y1+m);
+  }
+  let solid = 0, dark = 0, light = 0;
+  for(let y = y0; y <= y1; y++) for(let x = x0; x <= x1; x++){
+    const i = at(x, y);
+    if(px[i+3] < 128) continue;
+    const l = .2126*px[i] + .7152*px[i+1] + .0722*px[i+2];
+    solid++; if(l < 110) dark++; else if(l > 200) light++;
+  }
+  const w = x1-x0+1, h = y1-y0+1;
+  const tone = solid > .9*w*h ? "solid" : dark > .1*solid ? "dark" : light > .3*solid ? "light" : "solid";
+  for(let scale = Math.min(640/w, 240/h); ; scale *= .75){
+    const image = canvasOf(big, x0, y0, w, h, scale).toDataURL("image/png");
+    if(image.length < 1e6) return {image, tone};
+  }
+}
+async function saveLogo(logo){
+  const r = await api("/api/logo", logo);
+  showLogo(r.logo);
+  toast(r.message, r.message.includes("haven't changed"));
+}
+
 /* ------------------------------------------------------------------ first-start wizard */
 let W = null, setupLater = false;
 async function openSetup(){
@@ -350,10 +468,11 @@ async function openSetup(){
   const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const zone = o.first_time ? here : o.time_zone;
   W = {o, i:0, busy:false, problem:"",
-    steps: [...(o.first_time ? ["password"] : []), "sector", "basics", "check"],
+    steps: [...(o.first_time ? ["password"] : []), "sector", "incident", "basics", "check"],
     v: {password:"", password2:"", platform_name:o.platform_name,
         // One sector on offer: suggest it. More: the person has to choose.
-        sector: o.first_time ? (o.sectors.length === 1 ? o.sectors[0].name : null) : o.sector,
+        sector: o.first_time ? (o.sectors.length === 1 ? o.sectors[0] : null) : o.sector,
+        incident_type: o.first_time ? null : o.incident_type,
         time_zone: o.time_zones.includes(zone) ? zone : "",
         share_password: o.shares && o.first_time ? o.suggested_share_password : ""}};
   $("#appView").classList.add("hidden");
@@ -367,6 +486,22 @@ function closeSetup(){
   $("#appView").classList.remove("hidden");
   render();
 }
+/* The exercises that match the wizard's answers so far, or those answers with some changed. */
+function setupExercises(change = {}){
+  const v = {...W.v, ...change}, suits = (has, want) => !want || !has.trim() || has.trim().toLowerCase() === want.toLowerCase();
+  return W.o.exercises.filter(e => suits(e.sector, v.sector) && suits(e.incident_type, v.incident_type));
+}
+function setupIncidents(){
+  return W.o.incident_types.filter(t => setupExercises({incident_type:""}).some(e => e.incident_type.trim().toLowerCase() === t.toLowerCase()));
+}
+function setupCount(change){
+  const n = setupExercises(change).length;
+  return `${n} exercise${n === 1 ? "" : "s"}`;
+}
+function pickRow(key, value, label, detail){
+  return `<label><input type="radio" name="${key}" data-w="${key}" value="${esc(value)}" ${W.v[key]===value?"checked":""}>
+    <div><b>${esc(label)}</b><div class="small muted">${esc(detail).replace(/\n/g,"<br>")}</div></div></label>`;
+}
 const SETUP = {
   password: () => `<h1>Welcome to RIPPLE</h1>
     <p class="muted">A few questions, then you're ready to run an exercise. It takes about two minutes.</p>
@@ -374,11 +509,13 @@ const SETUP = {
     <label class="f"><span>New password (8 or more characters)</span><input type="password" data-w="password" autocomplete="new-password" value="${esc(W.v.password)}"></label>
     <label class="f"><span>The same password again</span><input type="password" data-w="password2" autocomplete="new-password" value="${esc(W.v.password2)}"></label>`,
   sector: () => `<h1>What sector are you in?</h1>
-    <p class="muted">You'll see the exercises that suit it. More sectors appear here as exercises are added.</p>
-    <div class="pick">${W.o.sectors.map(s => `<label><input type="radio" name="sector" data-w="sector" value="${esc(s.name)}" ${W.v.sector===s.name?"checked":""}>
-        <div><b>${esc(s.name)}</b><div class="small muted">${s.exercises.map(esc).join("<br>")}</div></div></label>`).join("")}
-      <label><input type="radio" name="sector" data-w="sector" value="" ${W.v.sector===""?"checked":""}>
-        <div><b>Another sector, or several</b><div class="small muted">Show every exercise on this server</div></div></label></div>`,
+    <p class="muted">It sets the organisation in the story, what information is at risk, and who has to be told.</p>
+    <div class="pick">${W.o.sectors.map(s => pickRow("sector", s, s, setupCount({sector:s, incident_type:""}))).join("")}
+      ${pickRow("sector", "", "Another sector, or several", "Show every sector")}</div>`,
+  incident: () => `<h1>What kind of incident?</h1>
+    <p class="muted">It sets what goes wrong. ${W.v.sector ? `These have an exercise for ${esc(W.v.sector)}.` : "Some are only available for certain sectors."}</p>
+    <div class="pick">${setupIncidents().map(t => pickRow("incident_type", t, t, setupExercises({incident_type:t}).map(e => e.title).join("\n"))).join("")}
+      ${pickRow("incident_type", "", "I'll decide later", "Show every kind of incident")}</div>`,
   basics: () => `<h1>Basic settings</h1>
     <label class="f"><span>Name</span><input type="text" data-w="platform_name" maxlength="40" value="${esc(W.v.platform_name)}">
       <div class="help">Shown at the top of this control panel.</div></label>
@@ -388,7 +525,8 @@ const SETUP = {
       <div class="help">${W.o.first_time ? "Everyone in the exercise uses this one to open the shared folders. Keep the suggestion or type your own." : "Leave this empty to keep the one you have."}</div></label>` : ""}`,
   check: () => `<h1>Check your answers</h1>
     <table>${[
-      ["Sector", W.v.sector || "All exercises"], ["Name", W.v.platform_name],
+      ["Sector", W.v.sector || "All sectors"], ["Incident", W.v.incident_type || "All kinds"],
+      ["Exercise", setupExercises().length === 1 ? setupExercises()[0].title : `Choose from ${setupExercises().length} on the Exercises tab`], ["Name", W.v.platform_name],
       ...(W.o.time_zones.length ? [["Time zone", W.v.time_zone.replace(/_/g," ")]] : []),
       ...(W.o.shares ? [["File share password", W.v.share_password || "Not changed"]] : []),
     ].map(([k,v]) => `<tr><td class="muted">${k}</td><td><b>${esc(v)}</b></td></tr>`).join("")}</table>
@@ -398,6 +536,7 @@ function setupProblem(step){
   const v = W.v;
   if(step === "password") return v.password.length < 8 ? "Use at least 8 characters." : v.password !== v.password2 ? "The two passwords don't match." : "";
   if(step === "sector") return v.sector === null ? "Choose one to carry on." : "";
+  if(step === "incident") return v.incident_type === null ? "Choose one to carry on." : "";
   if(step === "basics"){
     if(!v.platform_name.trim()) return "Type a name.";
     if(W.o.time_zones.length && !v.time_zone) return "Choose your time zone.";
@@ -422,11 +561,17 @@ document.addEventListener("submit", async e => {
   e.preventDefault();
   if(W.busy) return;
   W.problem = setupProblem(W.steps[W.i]);
-  if(W.problem || W.i < W.steps.length - 1){ if(!W.problem) W.i++; return renderSetup(); }
+  if(W.problem || W.i < W.steps.length - 1){
+    // A different sector may not have the incident chosen before
+    if(!W.problem && W.steps[W.i] === "sector" && W.v.incident_type && !setupIncidents().includes(W.v.incident_type)) W.v.incident_type = null;
+    if(!W.problem) W.i++;
+    return renderSetup();
+  }
   W.busy = true; renderSetup();
   try{
     const {password2, ...answers} = W.v;
     await api("/api/setup/finish", answers);
+    S.exFilter = null;
     await poll(true);
     await setupDone();
   }catch(err){ if(W){ W.busy = false; W.problem = err.message; renderSetup(); } }
@@ -440,6 +585,7 @@ async function setupDone(){
     <ol>
       <li>On the exercise's Wi-Fi router, set the DNS server to ${r.address ? `<b>${esc(r.address)}</b>, this server's address` : "this server's address"}. Reserve that address for this server, so it doesn't change.</li>
       <li>Join a phone or laptop to that Wi-Fi and open <b>http://${esc(S.st.config.nginx_panel_vhost || "ripple.rpl")}/control/</b>. If it loads, participants' devices will work too.</li>
+      <li>To put your logo on the slides and login slips, open Settings and choose it under Your logo.</li>
       <li>Add the people taking part on the Participants tab, and print their login slips.</li>
     </ol>
     ${r.logins.length ? `<details class="collapse"><summary><span class="sum-title">Logins for this server</span></summary><div class="collapse-body">${loginsTable(r.logins)}</div></details>
@@ -477,6 +623,7 @@ function render(){
       b.innerHTML = "Run" + (n ? `<span class="count">${n}</span>` : "");
     }
   }
+  if(S.tab === "exercises" && Builder.isOpen()) return Builder.show();
   // don't clobber forms the facilitator is editing
   const editing = document.activeElement && $("#view").contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
   if(editing && S.tab !== "run") return;
@@ -691,39 +838,50 @@ function parseBulk(txt){
 }
 function printCreds(){
   const st = S.st;
-  $("#print").innerHTML = `<div class="credgrid">${st.participants.map(p => `<div class="cred">
+  $("#print").innerHTML = `<div class="credgrid">${st.participants.map(p => `<div class="cred">${logoImg(false)}
     <h4>${esc(p.name)} <small>— ${esc(p.role)}</small></h4>
     Webmail: <code>${esc(st.config.webmail_url)}</code><br>
     Username: <code>${esc(p.email)}</code><br>
     Password: <code>${esc(p.password)}</code><br>
     ${st.config.white_cell_address ? `Questions? Email the facilitator: <code>${esc(st.config.white_cell_address)}</code><br>` : ""}
     <small>${esc(st.exercise?.title.split(" - ")[0] || st.config.platform_name)}</small></div>`).join("")}</div>`;
-  window.print();
+  // Printing starts at once, so wait until the logo is ready to draw
+  Promise.all([...document.querySelectorAll("#print img")].map(i => i.decode().catch(() => {}))).then(() => window.print());
 }
 
 /* ---------------- EXERCISES */
 function renderExercises(){
   const st = S.st, active = st.exercise?.id, locked = ["running","paused"].includes(st.clock.status);
-  const sector = st.config.sector, same = s => !s || s.toLowerCase() === sector.toLowerCase();
-  const suits = st.exercises.filter(e => !sector || same(e.sector) || e.id === active || e.errors.length);
-  const others = st.exercises.length - suits.length, shown = S.allSectors ? st.exercises : suits;
+  // Starts from the set-up answers. Changing a list here only changes what's shown. Your own are always shown.
+  const F = S.exFilter ||= {sector: st.config.sector || "", incident_type: st.config.incident_type || ""};
+  const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  const suits = (e, f) => ["sector","incident_type"].every(k => !f[k] || !e[k].trim() || same(e[k], f[k]));
+  const names = k => [...new Map(st.exercises.filter(e => e[k].trim()).map(e => [e[k].trim().toLowerCase(), e[k].trim()])).values()].sort();
+  const shown = st.exercises.filter(e => suits(e, F) || e.made_here || e.id === active || e.errors.length);
+  const matches = st.exercises.filter(e => suits(e, F)).length;
+  const list = (k, label, all) => `<label class="f" style="margin:0"><span>${label}</span><select data-exfilter="${k}"><option value="">${all}</option>${
+    names(k).map(n => `<option value="${esc(n)}" ${same(n, F[k])?"selected":""}>${esc(n)}</option>`).join("")}</select></label>`;
   $("#view").innerHTML = `
   <div class="grid">
-    <div class="row"><span class="muted small">Exercise packs live in <code>${esc(st.config.exercises_dir)}/</code> — one folder each with an <code>exercise.json</code>.</span><span class="spacer"></span>
-      <button class="btn" data-act="ex-reload">Reload from disk</button></div>
+    <div class="row"><button class="btn primary" data-act="b-new">+ Create an exercise</button>
+      <button class="btn" data-act="b-import">Add from a file</button><span class="spacer"></span>
+      <button class="btn ghost" data-act="ex-reload" title="Exercises are folders in ${esc(st.config.exercises_dir)}">Reload from disk</button></div>
     ${locked ? `<div class="alert">An exercise is in progress. End it before switching.</div>` : ""}
-    ${others ? `<div class="row small"><span class="muted">${S.allSectors ? "Showing every sector." : `Showing exercises for ${esc(sector)}.`}</span>
-      <button class="btn sm" data-act="ex-sectors">${S.allSectors ? `Only ${esc(sector)}` : `Show ${others} more from other sectors`}</button></div>` : ""}
+    <div class="row" style="align-items:flex-end">${list("sector", "Sector", "All sectors")}${list("incident_type", "Incident", "All kinds")}
+      <span class="muted small" style="padding-bottom:9px">${matches ? `${matches} of ${st.exercises.length} exercises` : "No exercise matches both. Try all sectors, or all kinds of incident."}</span></div>
     <div class="ex-grid">${shown.map(e => `
       <div class="card ex-card ${e.id===active?"on":""}">
-        <div class="row"><span class="chip">${esc(e.sector || "General")}</span><span class="spacer"></span>${e.id===active?'<span class="chip st-fired">Selected</span>':""}</div>
+        <div class="row"><span class="chip">${esc(e.sector || "General")}</span>${e.incident_type ? `<span class="chip">${esc(e.incident_type)}</span>` : ""}<span class="spacer"></span>${e.draft ? '<span class="chip st-held">Draft</span>' : ""}${e.id===active?'<span class="chip st-fired">Selected</span>':""}</div>
         <h3 style="margin-top:8px">${esc(e.title)}</h3>
         <p class="small muted">${esc(e.summary)}</p>
         <div class="kv">${e.inject_count} injects · ${e.slide_count ? `${e.slide_count} slides · ` : ""}${e.duration_min||"?"} min · roles: <b>${esc(e.roles.join(", ") || "—")}</b></div>
         ${e.errors.length ? `<ul class="errlist">${e.errors.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
-        ${e.warnings.length ? `<ul class="warnlist">${e.warnings.slice(0,6).map(x => `<li>${esc(x)}</li>`).join("")}${e.warnings.length>6?`<li>…and ${e.warnings.length-6} more</li>`:""}</ul>` : ""}
+        ${e.warnings.length && !e.draft ? `<ul class="warnlist">${e.warnings.slice(0,6).map(x => `<li>${esc(x)}</li>`).join("")}${e.warnings.length>6?`<li>…and ${e.warnings.length-6} more</li>`:""}</ul>` : ""}
         <div class="row" style="margin-top:12px">${e.id===active ? `<button class="btn" data-tab-go="run">Go to Run</button>`
-          : `<button class="btn primary" data-act="ex-select" data-id="${esc(e.id)}" ${locked||e.errors.length?"disabled":""}>Select this exercise</button>`}</div>
+          : e.draft ? `<button class="btn primary" data-act="b-edit" data-id="${esc(e.id)}">Carry on editing</button>`
+          : `<button class="btn primary" data-act="ex-select" data-id="${esc(e.id)}" ${locked||e.errors.length?"disabled":""}>Select this exercise</button>`}
+          ${e.errors.length ? "" : `${e.made_here ? (e.draft ? "" : `<button class="btn" data-act="b-edit" data-id="${esc(e.id)}">Edit</button>`) : `<button class="btn" data-act="b-copy" data-id="${esc(e.id)}">Copy and edit</button>`}
+          <a class="btn ghost" style="text-decoration:none" download href="api/builder/export?id=${encodeURIComponent(e.id)}">Save to a file</a>`}</div>
       </div>`).join("") || `<div class="card empty">No exercise packs found.</div>`}</div>
     ${st.exercise?.briefing ? `<div class="card"><h2>Facilitator briefing — ${esc(st.exercise.title)}</h2><div style="white-space:pre-wrap">${esc(st.exercise.briefing)}</div></div>` : ""}
   </div>`;
@@ -834,6 +992,7 @@ const FIELDS = [
     ["webmail_url","Webmail URL","text","Where participants read their mail. Printed on their credential slips."],
     ["websites_protected","Protected sites (never touched)","list","Sites injects and manual actions can never affect — e.g. a client's scoreboard or auth portal. Hosts or globs, one per line: ctf.rpl or *.scoring.rpl."],
     ["sector","Sector","text","Which exercises to show first. Blank shows them all. Easier to change with Run set-up again."],
+    ["incident_type","Incident type","text","Which kind of incident to show first. Blank shows them all."],
     ["dry_run","Rehearsal (dry-run) mode","bool","Practice safely: nothing real happens — no commands run, email goes to ./outbox, files go to ./sandbox. Turn OFF for a live exercise."],
   ], "facilitator"],
   ["Websites (discovery & nginx)", [
@@ -917,6 +1076,7 @@ function renderSettings(){
       <div class="save-bar"><span class="spacer"></span><button class="btn primary big" data-act="settings-save">Save settings</button></div>
     </div>
     <div class="grid">
+      <div class="card" id="logoCard">${logoCard()}</div>
       <div class="card"><h2>Services</h2>${svc.map(([n,s]) => `<div class="svc"><span>${esc(n)}</span><span class="${s==="active"?"active":s==="dry-run"?"dry":"bad"}">${esc(s)}</span></div>`).join("") || '<p class="muted small">None configured.</p>'}
         <p class="help">Refreshed every 10 s.</p></div>
       <div class="card"><h2>Facilitator password</h2>
@@ -924,7 +1084,7 @@ function renderSettings(){
         <label class="f"><span>New (8+ characters)</span><input type="password" id="pwNew"></label>
         <button class="btn" data-act="pw-change">Change password</button></div>
       <div class="card"><h2>Set-up</h2>
-        <p class="small muted" style="margin-top:0">Change the sector${c.setup_command ? ", time zone or file share password" : " or name"}.</p>
+        <p class="small muted" style="margin-top:0">Change the sector, kind of incident${c.setup_command ? ", time zone or file share password" : " or name"}.</p>
         <button class="btn" data-act="setup-again">Run set-up again</button>
         ${c.logins_file ? `<button class="btn" data-act="logins-show" style="margin-top:8px">Show this server's logins</button>` : ""}</div>
       <div class="card small muted">RIPPLE Control Panel v${esc(S.st.version)}</div>
@@ -972,7 +1132,7 @@ document.addEventListener("click", async e => {
   const tabBtn = e.target.closest("#tabs button");
   if(tabBtn){ return setTab(tabBtn.dataset.tab); }
   const el = e.target.closest("[data-act]");
-  if(!el) return;
+  if(!el || el.dataset.act.startsWith("b-")) return;   // b-: the exercise builder's, in builder.js
   const a = el.dataset.act, id = el.dataset.id;
   if(a === "bg"){ if(e.target === el) closeModal(); return; }
   if(a === "auto" || a === "auto-slides") return;   // handled on 'change'; must not preventDefault the checkbox
@@ -1085,13 +1245,16 @@ document.addEventListener("click", async e => {
       catch(err){ toast(err.message, true); }
       break;
     }
+    case "logo-pick": $("#logoFile").click(); break;
+    case "logo-remove":
+      if(confirm("Remove your logo from the slides, this panel and the login slips?")) await saveLogo({image:""}).catch(err => toast(err.message, true));
+      break;
     case "setup-later": setupLater = true; closeSetup(); break;
     case "setup-back": W.i--; W.problem = ""; renderSetup(); break;
     case "setup-close": closeSetup(); setTab("run"); break;
     case "setup-again":
       if(S.settingsDirty && !confirm("Discard unsaved settings?")) return;
       S.settingsDirty = false; openSetup(); break;
-    case "ex-sectors": S.allSectors = !S.allSectors; renderExercises(); break;
     case "logins-print": printLogins().catch(err => toast(err.message, true)); break;
     case "logins-show": {
       const r = await api("/api/logins").catch(err => toast(err.message, true));
@@ -1107,9 +1270,11 @@ document.addEventListener("click", async e => {
   }
 });
 document.addEventListener("change", e => {
+  if(e.target.dataset.exfilter){ S.exFilter[e.target.dataset.exfilter] = e.target.value; return renderExercises(); }
   if(e.target.matches('[data-act="auto-slides"]')) act("/api/slides", {enabled:e.target.checked}, e.target.checked ? "Slides follow the injects" : "Slides stay where the presenter puts them");
   if(e.target.matches('[data-act="auto"]')) act("/api/auto", {enabled:e.target.checked}, e.target.checked ? "Auto-send on" : "Auto-send off — injects wait for you");
   if(e.target.matches("[data-cfg]")) S.settingsDirty = true;
+  if(e.target.id === "logoFile" && e.target.files[0]) readLogo(e.target.files[0]).then(saveLogo).catch(err => { toast(err.message, true); e.target.value = ""; });
 });
 document.addEventListener("input", e => {
   const t = e.target;
@@ -1117,7 +1282,7 @@ document.addEventListener("input", e => {
   if(t.dataset.cfg !== undefined) S.settingsDirty = true;
 });
 document.addEventListener("keydown", e => { if(e.key === "Escape") closeModal(); });
-window.addEventListener("beforeunload", e => { if(S.draftDirty || S.settingsDirty){ e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", e => { if(S.draftDirty || S.settingsDirty || Builder.unsaved()){ e.preventDefault(); e.returnValue = ""; } });
 
 function setTab(t){
   if(S.tab === "settings" && t !== "settings" && S.settingsDirty && !confirm("Discard unsaved settings?")) return;

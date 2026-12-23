@@ -223,15 +223,31 @@ hashed = sh("mariadb", "-N", "-e", "SELECT pw_hash FROM why_db.users WHERE usern
 matches = lambda pw: sh("php", "-r", "echo password_verify($argv[1], $argv[2]) ? 'y' : 'n';", pw, hashed) == "y"
 check("site admin password is this server's own", matches(re.search(r"why\.rpl/ +administrator: admin / (\S+)", CREDS)[1]) and not matches("admin123"))
 
+# --- the exercise builder, through nginx
+r = panel("builder/create", {"title": "Server check", "start": "copy", "from": "water-ot-dosing"})
+check("the builder copies an exercise", r.get("ok"), r)
+if r.get("ok"):
+    made, big = r["id"], os.urandom(20_000_000)
+    link = "http://127.0.0.1/control/api/builder/"
+    send = lambda path, data: json.load(session.open(urllib.request.Request(link + path, data, {"Host": "ripple.rpl", "X-Ripple": "1", "Content-Type": "application/octet-stream"})))
+    check("a 20 MB file uploads", send(f"upload?id={made}&name=big.bin", big).get("ok"))
+    saved = session.open(urllib.request.Request(link + f"export?id={made}", headers={"Host": "ripple.rpl"})).read()
+    again = send("import", saved)
+    kept = pathlib.Path("/var/lib/ripple/control-panel/exercises") / again.get("id", "-") / "files/big.bin"
+    check("an exercise saved to a file can be added again", again.get("ok") and kept.read_bytes() == big, {k: again.get(k) for k in ("ok", "error")})
+    check("both can be deleted", all(panel("builder/delete", {"id": i}).get("ok") for i in (made, again.get("id"))))
+
 # --- the first-start wizard, last because it changes the password
 check("the wizard waits on a new server", panel("status")["config"]["setup_done"] is False)
 options = panel("setup/options")
-check("the wizard offers every exercise's sector", [s["name"] for s in options["sectors"]] == sorted({p["sector"] for p in PACKS.values()}), options["sectors"])
+check("the wizard offers every exercise's sector", options["sectors"] == sorted({p["sector"] for p in PACKS.values()}), options["sectors"])
+check("the wizard offers every exercise's incident type", options["incident_types"] == sorted({p["incident_type"] for p in PACKS.values()}), options["incident_types"])
 check("the wizard offers time zones and file shares", "Pacific/Auckland" in options["time_zones"] and options["shares"], options["shares"])
 NEW_PW, SHARE_PW = "chosen-in-the-wizard", "Shared-files-1"
-r = panel("setup/finish", {"password": NEW_PW, "platform_name": "Test exercise", "sector": "Water",
+r = panel("setup/finish", {"password": NEW_PW, "platform_name": "Test exercise", "sector": "Water", "incident_type": "Third-party breach",
                            "time_zone": "Pacific/Auckland", "share_password": SHARE_PW})
 check("the wizard finishes", r.get("ok"), r)
+check("the wizard chooses the exercise that fits", panel("status")["exercise"]["id"] == "third-party-breach--water", panel("status")["exercise"]["id"])
 check("the time zone changes", os.readlink("/etc/localtime").endswith("/Pacific/Auckland"), os.readlink("/etc/localtime"))
 
 

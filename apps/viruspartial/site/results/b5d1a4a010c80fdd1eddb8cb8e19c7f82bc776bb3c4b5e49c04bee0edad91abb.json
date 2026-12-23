@@ -1,0 +1,173 @@
+{
+  "sha256": "b5d1a4a010c80fdd1eddb8cb8e19c7f82bc776bb3c4b5e49c04bee0edad91abb",
+  "sha1": "18553fe1af810caa6c6c88bb60828046a011802b",
+  "md5": "ff39f755de56c8cd22dfb645b110f402",
+  "size": 24600,
+  "engines": [
+    {
+      "name": "Aegisline",
+      "verdict": "malicious",
+      "label": "DataTheft.Generic"
+    },
+    {
+      "name": "Baltrum",
+      "verdict": "malicious",
+      "label": "RemoteAccess.Generic"
+    },
+    {
+      "name": "Brackenfold",
+      "verdict": "malicious",
+      "label": "DataTheft.Generic"
+    },
+    {
+      "name": "Cinderwall",
+      "verdict": "malicious",
+      "label": "RemoteAccess.Generic"
+    },
+    {
+      "name": "Corvane",
+      "verdict": "clean"
+    },
+    {
+      "name": "Dunlinscan",
+      "verdict": "suspicious",
+      "label": "Unusual file"
+    },
+    {
+      "name": "Ebbtide AV",
+      "verdict": "malicious",
+      "label": "Trojan.Collector.OpenDoor"
+    },
+    {
+      "name": "Fernlock",
+      "verdict": "clean"
+    },
+    {
+      "name": "Gannetry",
+      "verdict": "suspicious",
+      "label": "Unusual file"
+    },
+    {
+      "name": "Halyard Scan",
+      "verdict": "malicious",
+      "label": "RemoteAccess.Generic"
+    },
+    {
+      "name": "Ironmoss",
+      "verdict": "clean"
+    },
+    {
+      "name": "Kestavar",
+      "verdict": "malicious",
+      "label": "RemoteAccess.Generic"
+    },
+    {
+      "name": "Lanternfin",
+      "verdict": "clean"
+    },
+    {
+      "name": "Marrowgate",
+      "verdict": "clean"
+    },
+    {
+      "name": "Nightjarre",
+      "verdict": "malicious",
+      "label": "DataTheft.Generic"
+    },
+    {
+      "name": "Ostlery",
+      "verdict": "malicious",
+      "label": "Trojan.Collector.OpenDoor"
+    },
+    {
+      "name": "Peatguard",
+      "verdict": "malicious",
+      "label": "RemoteAccess.Generic"
+    },
+    {
+      "name": "Quillonex",
+      "verdict": "malicious",
+      "label": "Trojan.Collector.OpenDoor"
+    },
+    {
+      "name": "Rookwatch",
+      "verdict": "malicious",
+      "label": "Trojan.Collector.OpenDoor"
+    },
+    {
+      "name": "Saltmarsh AV",
+      "verdict": "malicious",
+      "label": "RemoteAccess.Generic"
+    },
+    {
+      "name": "Stoatline",
+      "verdict": "clean"
+    },
+    {
+      "name": "Tarnfield",
+      "verdict": "malicious",
+      "label": "DataTheft.Generic"
+    },
+    {
+      "name": "Thrumcap",
+      "verdict": "malicious",
+      "label": "Trojan.Collector.OpenDoor"
+    },
+    {
+      "name": "Umberlock",
+      "verdict": "malicious",
+      "label": "Trojan.Collector.OpenDoor"
+    },
+    {
+      "name": "Vetchley",
+      "verdict": "malicious",
+      "label": "DataTheft.Generic"
+    },
+    {
+      "name": "Wharfinger",
+      "verdict": "malicious",
+      "label": "DataTheft.Generic"
+    },
+    {
+      "name": "Yarrowseal",
+      "verdict": "suspicious",
+      "label": "Unusual file"
+    },
+    {
+      "name": "Zephyrine",
+      "verdict": "clean"
+    }
+  ],
+  "name": "partner_link_agent.exe",
+  "type": "Windows program (64-bit)",
+  "summary": "Copies large amounts of data. It is disguised as software that links two companies' systems.",
+  "firstSeen": "2026-09-28 02:14 UTC",
+  "lastChecked": "2026-10-21 09:05 UTC",
+  "behaviour": [
+    "Pretends to be a tool that links two companies' systems.",
+    "Uses the supplier's own account to sign in.",
+    "Reads every record it can, not only the ones it needs.",
+    "Sends the records out in small pieces, to avoid notice."
+  ],
+  "network": [
+    {
+      "value": "203.0.113.77",
+      "note": "Sends copied records over port 443"
+    },
+    {
+      "value": "sync.partner-link-update.example",
+      "note": "Downloads instructions"
+    }
+  ],
+  "notes": [
+    {
+      "author": "quiet_harbour",
+      "date": "2026-10-04",
+      "text": "Two of our clients had this. Both got it through the same supplier, whose account could read far more than it needed."
+    }
+  ],
+  "details": {
+    "Signed by": "Not signed",
+    "Built": "2026-09-26"
+  }
+}

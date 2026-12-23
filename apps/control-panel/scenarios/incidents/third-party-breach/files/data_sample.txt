@@ -1,0 +1,5 @@
+TRAINING EXERCISE - every entry is invented
+
+Sample from {{supplier}}: 3 of {{data_count}} records
+
+{{sample}}

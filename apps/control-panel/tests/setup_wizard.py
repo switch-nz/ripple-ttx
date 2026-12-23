@@ -22,16 +22,16 @@ def check(name, good, detail=""):
 
 
 def start(port, packs=(), **settings):
-    """A new server's panel, with the water exercise and extra packs of (folder, sector)."""
+    """A new server's panel, with the water exercise and extra packs of (folder, sector, incident type)."""
     app = TMP / str(port)
     shutil.copytree(SRC, app, ignore=shutil.ignore_patterns("config.json", "state.json", "sandbox", "outbox", "__pycache__"))
     for pack in (app / "exercises").iterdir():
         if pack.name != "water-ot-dosing":
             shutil.rmtree(pack)
-    for folder, sector in packs:
+    for folder, sector, incident in packs:
         (app / "exercises" / folder).mkdir()
         (app / "exercises" / folder / "exercise.json").write_text(json.dumps(
-            {"title": f"Test {folder}", "sector": sector, "injects": [{"id": "I01", "title": "Test"}]}))
+            {"title": f"Test {folder}", "sector": sector, "incident_type": incident, "injects": [{"id": "I01", "title": "Test"}]}))
     (app / "config.json").write_text(json.dumps(dict({"setup_done": False, "setup_command": "ripple-setup-apply"}, **settings)))
     panel = [sys.executable, str(app / "ripple_panel.py")]
     subprocess.run(panel + ["--set-password-stdin"], input=FIRST, text=True, check=True)
@@ -73,7 +73,7 @@ running = []
 try:
     one, p1 = start(8191)
     running.append(p1)
-    many, p2 = start(8192, packs=[("grid", "Energy"), ("general", ""), ("broken-sector", "Ports")])
+    many, p2 = start(8192, packs=[("grid", "Energy", "Ransomware"), ("insider", "Energy", "Insider threat"), ("general", "", ""), ("broken-sector", "Ports", "Flood")])
     running.append(p2)
     (many / "exercises" / "broken-sector" / "exercise.json").write_text("not json")
 
@@ -114,6 +114,12 @@ try:
         page.screenshot(path=SHOTS / "setup-2.png")
         page.click("text=Next")
 
+        step(page, "What kind of incident?")
+        page.click("text=Next")
+        check("a kind of incident must be chosen", "Choose one" in problem(page), problem(page))
+        page.check('[value="Control system attack"]')
+        page.click("text=Next")
+
         step(page, "Basic settings")
         check("the browser's time zone is suggested", page.input_value('[data-w="time_zone"]') == "Pacific/Auckland")
         check("a file share password is suggested", len(page.input_value('[data-w="share_password"]')) >= 8)
@@ -136,7 +142,7 @@ try:
         page.screenshot(path=SHOTS / "setup-5.png")
         check("the sector's only exercise is chosen", "Murky Waters" in page.inner_text("#setupView"))
         saved = config(one)
-        check("the answers are saved", saved["setup_done"] and saved["sector"] == "Water", saved)
+        check("the answers are saved", saved["setup_done"] and saved["sector"] == "Water" and saved["incident_type"] == "Control system attack", saved)
         check("the file share password isn't kept in the panel's settings", "Shared-files-1" not in json.dumps(saved))
         page.click("text=Open the control panel")
         check("the name is shown as typed", page.inner_text("#brandword") == "Tom & <b>Jo</b>", page.inner_text("#brandword"))
@@ -159,7 +165,7 @@ try:
         sign_in(third, 8191, CHOSEN)
         third.wait_for_selector("#appView:not(.hidden)", timeout=5000)
         check("running it again never changes the password", r["ok"], r)
-        for bad, answers in (("sector", {"sector": "Nonsense"}), ("time zone", {"time_zone": "../../etc/passwd"}),
+        for bad, answers in (("sector", {"sector": "Nonsense"}), ("incident", {"incident_type": "Nonsense"}), ("time zone", {"time_zone": "../../etc/passwd"}),
                              ("name", {"platform_name": " "}), ("share password", {"share_password": "two\nlines here"})):
             r = finish(page, **dict({"platform_name": "RIPPLE", "sector": ""}, **answers))
             check(f"a bad {bad} is refused", r["ok"] is False, r)
@@ -186,6 +192,21 @@ try:
         phone.screenshot(path=SHOTS / "setup-6.png", full_page=True)
         check("sectors fit a phone", fits())
         phone.click("text=Next")
+        step(phone, "What kind of incident?")
+        kinds = lambda: [i.get_attribute("value") for i in phone.locator('[name="incident_type"]').all()]
+        check("only the sector's kinds of incident are offered", kinds() == ["Insider threat", "Ransomware", ""], kinds())
+        check("incidents fit a phone", fits())
+        phone.check('[value="Ransomware"]')
+        phone.click("text=Back")
+        phone.check('[value="Water"]')
+        phone.click("text=Next")
+        check("changing the sector clears an incident it doesn't have", kinds() == ["Control system attack", ""]
+              and not phone.locator('[name="incident_type"]:checked').count(), kinds())
+        phone.click("text=Back")
+        phone.check('[value="Energy"]')
+        phone.click("text=Next")
+        phone.check('[value=""]')
+        phone.click("text=Next")
         step(phone, "Basic settings")
         phone.select_option('[data-w="time_zone"]', "UTC")
         phone.click("text=Next")
@@ -198,8 +219,11 @@ try:
         cards = lambda: phone.locator(".ex-card h3").all_inner_texts()
         check("other sectors' exercises are put aside", "Test grid" in cards() and "Test general" in cards()
               and not any("Murky" in c for c in cards()), cards())
-        phone.click("text=from other sectors")
+        phone.select_option('[data-exfilter="sector"]', "")
         check("and can be shown", any("Murky" in c for c in cards()), cards())
+        phone.select_option('[data-exfilter="incident_type"]', "Insider threat")
+        check("exercises can be narrowed to one kind of incident", "Test insider" in cards() and "Test grid" not in cards(), cards())
+        check("the exercise lists fit a phone", phone.evaluate("[...document.querySelectorAll('[data-exfilter], .ex-card')].every(e => e.getBoundingClientRect().right <= 375)"))
         check("no page errors", not errors, errors)
         browser.close()
 finally:

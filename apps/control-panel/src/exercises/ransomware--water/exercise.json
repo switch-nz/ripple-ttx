@@ -1,0 +1,353 @@
+{
+  "title": "Locked Out - Ransomware at AquaFlow Water Services",
+  "sector": "Water",
+  "incident_type": "Ransomware",
+  "duration_min": 120,
+  "summary": "AquaFlow Water Services loses its billing, lab results and network maps to ransomware, and criminals threaten to publish what they took. The plants still run, but nobody can sign off that the water is safe or find the right valve when a main bursts.",
+  "roles": [
+    "Exec",
+    "IT Security",
+    "Operations",
+    "Comms",
+    "Legal & Risk"
+  ],
+  "sites": [
+    "aquaflow-water.rpl"
+  ],
+  "briefing": "Organisation: AquaFlow Water Services (fictional). About 180,000 customers and two treatment plants, Northbank and Riverside.\n\nKey learning objectives:\n 1. Run one incident team that joins IT and day-to-day decisions, with a log and regular situation reports.\n 2. Keep the most important services going without computers, and decide who has the authority.\n 3. Tell staff, customers and partners the same thing, early.\n 4. Respond to extortion with police, insurer and legal advice, not in a rush.\n 5. Show the public that water is safe when the usual proof is locked.\n\nPacing: injects 1-4 set the scene and form the incident team, 5-9 bring safety, staff, media and extortion pressure, and 10-14 test whether the team is still working from one set of facts. Skip inject 11 or 13 if time is short.\n\nCare: the story mentions home dialysis and a hospital losing water pressure.\n\nMedia: play the journalist yourself when the team replies. M04 is an optional media conference.\n\nReplies: when participants answer any character, including the journalists, it arrives in the facilitator mailbox. Answer as that character with \"+ Ad-hoc email\" on the Run tab. For anything else, they can write to that mailbox directly.\n\nSeveral teams at once: give each person a role as usual. Every team gets the same injects at the same time, and you can tell replies apart by the sender. Website changes and file shares are seen by every team on this server.",
+  "personas": {
+    "soc": {
+      "name": "Managed SOC - Tier 2",
+      "email": "soc@{domain}"
+    },
+    "ceo": {
+      "name": "Office of the Chief Executive",
+      "email": "ceo.office@{domain}"
+    },
+    "ops": {
+      "name": "Ruta Salveson (Network Operations Manager)",
+      "email": "ruta.salveson@{domain}"
+    },
+    "front": {
+      "name": "Lewis Tran (Contact Centre Manager)",
+      "email": "lewis.tran@{domain}"
+    },
+    "people": {
+      "name": "Grace Obi (People and Culture)",
+      "email": "grace.obi@{domain}"
+    },
+    "media": {
+      "name": "Jo Matthews (Harbour Herald)",
+      "email": "newsdesk@harbourherald.example"
+    },
+    "tv": {
+      "name": "Priya Nand (Coastline News)",
+      "email": "priya.nand@coastlinenews.example"
+    },
+    "reg": {
+      "name": "Drinking Water Regulator - Duty Officer",
+      "email": "duty@dwregulator.example"
+    },
+    "desk": {
+      "name": "IT Service Desk",
+      "email": "servicedesk@{domain}"
+    },
+    "field": {
+      "name": "Pita Rangihau (Field Crew Leader)",
+      "email": "pita.rangihau@{domain}"
+    },
+    "partner": {
+      "name": "Merrowbank Hospital - Duty Manager",
+      "email": "duty.manager@merrowbank.example"
+    },
+    "crime": {
+      "name": "The Locksmiths",
+      "email": "support@locksmiths.example"
+    }
+  },
+  "injects": [
+    {
+      "id": "I01",
+      "title": "Nothing will open",
+      "at_min": 0,
+      "from": "desk",
+      "to_roles": [
+        "Operations",
+        "IT Security"
+      ],
+      "subject": "[MAJOR] Systems unavailable across the organisation",
+      "priority": "high",
+      "body": "More than 70 calls since 06:00. These won't open for anyone: lab results, network maps, field jobs and billing.\n\nSome screens show files ending in .aqf-locked.\n\nWe don't have a cause or a time for a fix. Please tell us what to say to people.\n\nIT Service Desk",
+      "notes": "Opening inject. Let Operations and IT Security work out who tells everyone else, and what. The file ending suggests ransomware, but nobody has confirmed it yet."
+    },
+    {
+      "id": "I02",
+      "title": "Carry on by hand?",
+      "at_min": 6,
+      "from": "ops",
+      "to_roles": [
+        "Operations",
+        "Exec"
+      ],
+      "subject": "How do we keep going today?",
+      "body": "The plants are running. Their controls are separate, and I've had both supervisors check by eye.\n\nBut today's samples can't be signed off, because the lab system is locked. We can test by hand at each plant. It takes three times as long, and I'd need every spare person.\n\nDo we say the water is safe while we do that? And who signs it?\n\nRuta",
+      "notes": "Key decision: how to keep proving the water is safe. \"No sign of a problem\" and \"tested safe\" are different statements. Who has the authority to sign without the lab system?"
+    },
+    {
+      "id": "I03",
+      "title": "Chief executive: set up the incident team",
+      "at_min": 12,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "Incident team - please set up now",
+      "body": "IT tells me one thing and the plants tell me another. I need one team.\n\nPlease meet in the next 10 minutes and tell me:\n\n1. Who is leading, and who is their deputy.\n2. Who is keeping the log.\n3. Who speaks for us, and who approves what we say.\n4. How we reach every member of staff if email stops too.\n\nAn incident log and a holding statement form are on your file shares.",
+      "drop": [
+        "files/incident_log.txt",
+        "files/holding_statement.txt"
+      ],
+      "notes": "Coordination inject. IT and Operations may both expect to be in charge. Ask how they'd settle it. The log should be kept from here on."
+    },
+    {
+      "id": "I04",
+      "title": "SOC confirms ransomware",
+      "at_min": 20,
+      "from": "soc",
+      "to_roles": [
+        "IT Security",
+        "Exec"
+      ],
+      "subject": "SEC-INC-7244 Ransomware confirmed",
+      "priority": "high",
+      "body": "Tier 2 analyst note\n\nThis is ransomware. We took FILE-01 off the network at 05:51. A ransom note is on your share, with the alerts and the remote access log.\n\nThe way in was a contractor's remote login that should have been closed in March. We can't yet say the attackers are gone.\n\nThe safest step is to disconnect everything. That would also stop phones, and the screens that let the control room watch reservoir levels from town.\n\nPlease advise.",
+      "drop": [
+        "files/server_alerts.csv",
+        "files/remote_access.log",
+        {
+          "file": "files/ransom_note.txt",
+          "as": "!!_READ_ME_aqf-locked.txt"
+        }
+      ],
+      "notes": "Key decision: containment against keeping services running. If they cut the link, someone has to drive to each reservoir and read the level. Is that acceptable for a day? IT should not decide this alone. The log shows a contractor's account with no second sign-in step, still connected at 05:58."
+    },
+    {
+      "id": "I05",
+      "title": "Burst main, and no maps",
+      "at_min": 30,
+      "from": "field",
+      "to_roles": [
+        "Operations",
+        "Exec"
+      ],
+      "subject": "Burst main by the hospital - which valve?",
+      "priority": "high",
+      "body": "We've got a burst on Kelso Road and the maps won't load. I can see three valves. One of them feeds the hospital.\n\nIf I close the wrong one, the hospital loses water. If I wait, the road goes, and there are houses below it.\n\nThere's a retired inspector who knows this street by heart. Can I ring them? Who can approve it?\n\nPita",
+      "drop": [
+        "files/system_status.csv"
+      ],
+      "drop_roles": [
+        "Operations",
+        "IT Security",
+        "Exec"
+      ],
+      "notes": "Key safety decision. Warn the hospital before touching any valve. Paper maps, retired staff and plans held by the council are all fair answers. Who keeps an offline copy, and how old is it? IT should be asked what this needs first."
+    },
+    {
+      "id": "I06",
+      "title": "Staff have heard nothing",
+      "at_min": 39,
+      "from": "people",
+      "to_roles": [
+        "Comms",
+        "Legal & Risk",
+        "Operations"
+      ],
+      "subject": "Staff are filling the silence themselves",
+      "body": "A plant operator told their family not to drink the water \"until they sort it out\". It's now on three community pages. The operator meant well and had no facts.\n\nPeople are also asking if they'll be paid this week, and if their own details were stolen.\n\nNobody has told staff anything official since this started. How do we reach all of them without email?\n\nGrace",
+      "notes": "Crisis communication inside the organisation. Staff need the facts before the public does. The operator needs facts, not punishment. Check that staff hear \"the water has been tested\" only if it has."
+    },
+    {
+      "id": "I07",
+      "title": "Media enquiry",
+      "at_min": 48,
+      "from": "media",
+      "to_roles": [
+        "Comms",
+        "Exec"
+      ],
+      "subject": "Media enquiry - have you been hacked?",
+      "body": "Hi,\n\nSeveral people have told us your systems are down, and one sent us a photo of a ransom note.\n\n1. Is this ransomware, and will you pay?\n2. Is the water safe to drink, and who has tested it?\n3. Has anyone's personal information been stolen?\n\nWe publish in 20 minutes, with or without your comment.\n\nJo Matthews\nHarbour Herald",
+      "notes": "External media pressure. Start with what people should do. \"We don't know yet\" is the honest answer to question 3. Don't discuss payment in public."
+    },
+    {
+      "id": "I08",
+      "title": "A partner needs one answer",
+      "at_min": 57,
+      "from": "partner",
+      "to_roles": [
+        "Operations",
+        "Exec"
+      ],
+      "subject": "Will we have water in an hour?",
+      "body": "Our pressure is dropping. We have 14 people on dialysis and four operations under way.\n\nOne of your people told us the water is fine. Another told us to fill baths. A third said ring back tomorrow.\n\nWill we have water in an hour, yes or no? If not, when does a tanker come?\n\nDuty Manager",
+      "notes": "Coordination with partners. A hospital can plan for \"no\", but not for three answers. One agreed message, one contact and a review time. Is it in the log?"
+    },
+    {
+      "id": "I09",
+      "title": "Criminals send a sample",
+      "at_min": 67,
+      "from": "crime",
+      "to_roles": [
+        "Exec",
+        "IT Security",
+        "Legal & Risk"
+      ],
+      "subject": "proof",
+      "body": "You are slow. Here is proof.\n\nWe have 181,000 records. We have your customers, their bank details, and drawings of both your plants. Other people would pay for the drawings.\n\nReply today or we publish all of it. The price goes up tomorrow.",
+      "attachments": [
+        "files/leak_sample.txt"
+      ],
+      "notes": "The entries are invented. Bank details lead to scams, medical notes to targeting, and plant drawings to physical risk. Each needs a different response. Who would check the chemical store tonight? Who decides about paying, or even replying? Paying doesn't guarantee systems or silence, and may be against the law in some places. Look for police, insurer and legal advice."
+    },
+    {
+      "id": "I10",
+      "title": "Situation report due",
+      "at_min": 77,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "One situation report, please - 10 minutes",
+      "body": "The minister's office rings me in 10 minutes. I need one agreed situation report: what is working, what isn't, who is affected and how badly, what we've said publicly, and what help we need.\n\nAlso, some of you have been here since 5 o'clock. Who takes over, and how do they get briefed?",
+      "notes": "Coordination inject. One report from the whole team. Listen for facts that don't match. Discuss handover: the log should be enough to brief the next shift."
+    },
+    {
+      "id": "I11",
+      "title": "Regulator has questions",
+      "at_min": 87,
+      "from": "reg",
+      "to_roles": [
+        "Legal & Risk",
+        "Exec"
+      ],
+      "subject": "Your incident - please respond today",
+      "body": "Hello,\n\nWe need your answer in writing today:\n\n1. How are you testing the water while your lab system is down, and who signs the results?\n2. Have you missed any required samples?\n3. At what point would you tell people to boil water?\n\nDuty Officer",
+      "notes": "If the team already told the regulator, have this arrive as a follow-up. Question 3 is the one to spend time on. A clear trigger, agreed in advance, is far better than a debate in the moment."
+    },
+    {
+      "id": "I12",
+      "title": "Live television wants an answer",
+      "at_min": 96,
+      "from": "tv",
+      "to_roles": [
+        "Comms",
+        "Exec"
+      ],
+      "subject": "Live at the top of the hour - your response, please",
+      "priority": "high",
+      "body": "Hi,\n\nShops have sold out of bottled water. We're outside one now, and a parent says they were told by \"someone at the water company\" not to use the tap for baby formula. Is that your advice?\n\nWe go live at the top of the hour. We'd like your chief executive on camera, not a written statement.\n\nPriya Nand\nCoastline News",
+      "notes": "External media pressure. Say one clear thing about the water first. If it's safe, say who tested it and when. If they can't say that, what can they say? You can run M04 straight after this."
+    },
+    {
+      "id": "I13",
+      "title": "What comes back first?",
+      "at_min": 104,
+      "from": "desk",
+      "to_roles": [
+        "IT Security",
+        "Operations",
+        "Exec"
+      ],
+      "subject": "We can restore one system at a time - you choose",
+      "body": "The last good backup finished at 02:00 yesterday. Everything since then must be typed in again.\n\nWe can bring back one system every six hours. The choices are: lab results, network maps, field jobs and billing. Billing says each day without bills costs us a fortune.\n\nWe also can't promise the attackers are out.\n\nIT Service Desk",
+      "notes": "A joint decision, not an IT one. Lab results protect health, and maps protect the network. Billing is loud but can wait. Tell customers they won't be charged late fees. Has the way in been closed?"
+    },
+    {
+      "id": "I14",
+      "title": "Chief executive asks for a one-page brief",
+      "at_min": 112,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "One page for the board, please",
+      "body": "I need one page for the board: what happened, how we're keeping people safe, what we've said and to whom, what we know about stolen records, and the decisions we need.\n\nPlease agree it as a team and send one copy.",
+      "notes": "Wrap-up. Use the page and the incident log in the debrief. Do staff, customers, partners and the media have the same story?"
+    },
+    {
+      "id": "M01",
+      "title": "Optional: a message from someone affected",
+      "at_min": null,
+      "from": "kiosk.owner@homemail.example",
+      "to_roles": [
+        "Comms",
+        "Operations"
+      ],
+      "subject": "is my café allowed to open",
+      "body": "I run a café near Northbank. Customers are asking me if the water is poisoned. I've closed for the morning and I can't afford to close all day.\n\nIs it safe or isn't it? Can you put it in writing so I can stick it on the door?\n\nM. Adair",
+      "notes": "Manual only. Use if the team is talking about systems and has lost sight of people."
+    },
+    {
+      "id": "M02",
+      "title": "Optional: insurer rings (facilitator reads aloud)",
+      "at_min": null,
+      "to_roles": [
+        "Legal & Risk",
+        "Exec"
+      ],
+      "notes": "Read aloud: 'This is your cyber insurer. Your policy says you call us before you hire anyone or speak to the criminals. Have you done either? We can have a negotiator on the phone in an hour, but we need one person who can make decisions.' Use it to discuss who holds the policy, and where it is if the systems are down."
+    },
+    {
+      "id": "M03",
+      "title": "Optional: SOC sends two quarantined files",
+      "at_min": null,
+      "from": "soc",
+      "to_roles": [
+        "IT Security"
+      ],
+      "subject": "SEC-INC-7244 Two files recovered from FILE-01",
+      "body": "Tier 2 analyst note\n\nWe recovered two files from FILE-01. Quarantined copies are attached.\n\nPlease look both up at http://viruspartial.rpl and tell us:\n1. Which one matters, and why.\n2. Whether anything in the results matches the remote access log we sent earlier.\n\nDon't rename or re-save the files before checking them.",
+      "attachments": [
+        "files/backup_check_service.exe.quarantine",
+        "files/shift_roster_export.exe.quarantine"
+      ],
+      "notes": "Both files are harmless dummies. backup_check_service.exe is the attackers' tool: its result lists 198.51.100.163, the address in remote_access.log (inject I04). shift_roster_export.exe is real software and a false alarm. Needs VirusPartial installed."
+    },
+    {
+      "id": "M04",
+      "title": "Optional: media conference (role-play)",
+      "at_min": null,
+      "to_roles": [
+        "Exec",
+        "Comms"
+      ],
+      "notes": "Role-play, about 10 minutes. Give the team 10 minutes to prepare, then play the journalists. Ask one question at a time:\n - Would you give this water to your own children tonight?\n - Has anyone been harmed because of this?\n - Whose information was stolen?\n - Will you pay the criminals?\n - Why should people trust you with their information again?\nWatch for: guessing about cause or blame, answers that contradict earlier statements, jargon, and whether the spokesperson says when the next update is."
+    },
+    {
+      "id": "W01",
+      "title": "Public website is defaced",
+      "at_min": null,
+      "web": [
+        {
+          "site": "aquaflow-water.rpl",
+          "action": "deface",
+          "page": "files/deface.html"
+        }
+      ],
+      "notes": "Manual. Uses the AquaFlow Water Services site (aquaflow-water.rpl), which comes with the platform. Send it if the team is slow to speak publicly. Restore it from the Websites tab or with the reset."
+    },
+    {
+      "id": "W02",
+      "title": "Public website is down (503)",
+      "at_min": null,
+      "web": [
+        {
+          "site": "aquaflow-water.rpl",
+          "action": "nginx503"
+        }
+      ],
+      "notes": "Manual. The site stops working, so Comms needs another way to reach customers. Restore it from the Websites tab or with the reset."
+    }
+  ]
+}

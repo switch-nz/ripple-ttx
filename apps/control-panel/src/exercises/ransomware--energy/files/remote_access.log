@@ -1,0 +1,5 @@
+02:11:19 vpn-gw01 AUTH success user=j.pell src=198.51.100.163 method=password second-step=none
+02:19:44 fw-core ALLOW remote-desktop 10.50.0.31 -> ADMIN-02 rule=ANY-INTERNAL
+03:36:08 fw-core ALLOW file-transfer FILE-01 -> 198.51.100.163 size=41GB rule=OUTBOUND-ALL
+05:12:57 ADMIN-02 STARTED backup_check_service.exe by=j.pell
+05:58:30 vpn-gw01 SESSION open user=j.pell (still connected)

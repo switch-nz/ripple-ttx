@@ -1,8 +1,8 @@
 # Facilitator control panel
 
 Runs an exercise: clock, scheduled and manual injects, participant accounts, website defacement and outage, soft reset.
-One Python file and one HTML file, no dependencies. Code is in `src/`; `src/README.md` is the full manual.
-Includes five exercise packs: water, energy, healthcare, business and public sector. `exercises/README.md` lists them.
+Python and one web page, no dependencies. Code is in `src/`; `src/README.md` is the full manual.
+Includes 19 exercise packs, across five sectors and six incident types. `exercises/README.md` lists them.
 
 **Run safely:** `python3 ripple_panel.py --dry-run`, then http://localhost:8088. Dry-run changes nothing on the system.
 
@@ -15,20 +15,31 @@ Includes five exercise packs: water, energy, healthcare, business and public sec
 - **Mail accounts:** it writes `/etc/ripple/participants.list` and runs `ripple-mail-sync`, which joins that with the platform's own list.
 - **Facilitator's mailbox:** participants can write to `facilitator@ripple.rpl`, and replies to any character in the exercise go there,
   including outside ones such as journalists. The address is on participants' slips.
+- **Exercise builder** (`exercise_builder.py`, `builder.js`): on the Exercises tab, facilitators create, copy, edit, share and delete
+  exercises, and upload the files they use. What it makes are ordinary packs in the data folder, named `my-…` and marked `made_here`. Shipped
+  exercises can only be copied. One marked `draft` can't be selected and isn't offered by the wizard. New ones can start from
+  `exercise_template/`. Exercises come from other people as `.ripple.zip` files and the panel is root, so everything goes through
+  `clean()`: **a new field in exercise.json has to be added there, or the builder drops it.**
 - **Slides:** each pack's `slides.json` is its deck. Choosing the exercise puts the deck on screen, sending an inject shows its slide, and
   ending shows the debrief. It talks to the presentation system at `slides_url` with the presenter password from `slides_key_file`, and
   `ripple-panel-setup` sets the address if that app is installed. Without it, or if it's stopped, everything else carries on. A switch on
   the Run tab turns it off, and a presenter who has opened another deck keeps the screen.
+- **Logo:** Settings has one for the whole server. The browser turns the picture into a small PNG, kept in `logo.json` beside the state file. It's
+  on the sign-in page, the top bar, login slips and, through the presentation system's `setLogo`, every slide. If that app is stopped, the panel
+  keeps trying. The exercise's fictional sites and emails never show it.
 - **Files:** each role's files go in `\\ripple.rpl\injects\<role>`. The reset empties `injects` and `team`.
 - **Protected:** injects can't take down ctf.rpl, mail.rpl or the panel's own address.
-- **First-start wizard:** a new server's config has `setup_done: false`, so the first sign-in asks for a password, sector, name, time zone and
+- **First-start wizard:** a new server's config has `setup_done: false`, so the first sign-in asks for a password, sector, incident type, name, time zone and
   file share password. The answers go in `config.json`; server settings go as JSON to `setup_command` (`ripple-setup-apply`).
   Settings has a button to run it again.
-- **Sectors** come from each pack's `sector`. Adding a pack for a new sector is all it takes for the wizard to offer it.
+- **Sectors and incident types** come from each pack's `sector` and `incident_type`. Adding a pack is all it takes for the wizard to offer
+  a new one. If one pack fits both answers, the wizard selects it.
+- **Shared storylines:** packs named `<type>--<sector>` are made by `scenarios/build.py` from a storyline and a sector's details. Edit those
+  parts, not the packs. The server only ever sees finished packs, and `scenarios/` isn't installed.
 - **Logins:** facilitators can see `credentials.txt` (`logins_file`) after signing in, without the server's own account or database passwords.
 - **Links must be relative** (`api/...`, not `/api/...`), or they break under `/control/`.
 
-**Test:** `python3 tests/exercise_packs.py` rehearses every pack, and `python3 tests/slides.py` runs them with the real presentation system. `python3 tests/setup_wizard.py` tries the wizard in a browser and changes nothing. `tests/check-installed-server.py` at the top of
+**Test:** `python3 tests/exercise_packs.py` rehearses every pack, and `python3 tests/slides.py` runs them with the real presentation system. `python3 tests/builder.py` tries the builder in a browser. `python3 tests/logo.py` tries the logo. `python3 tests/setup_wizard.py` tries the wizard in a browser and changes nothing. `tests/check-installed-server.py` at the top of
 the repository, on a test server only, runs a whole exercise, resets it and finishes the wizard.
 
 ## What's left

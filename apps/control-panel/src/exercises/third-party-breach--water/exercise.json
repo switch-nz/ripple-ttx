@@ -1,0 +1,336 @@
+{
+  "title": "Weakest Link - Supplier Breach at AquaFlow Water Services",
+  "sector": "Water",
+  "incident_type": "Third-party breach",
+  "duration_min": 120,
+  "summary": "Fernbrook Field Systems, which runs the job app for your field crews, has been breached. The team has to work out what was taken, whether to disconnect, and who tells customers, while the supplier asks for silence. The stolen job records include gate codes for pump stations and the homes of people on dialysis.",
+  "roles": [
+    "Exec",
+    "IT Security",
+    "Operations",
+    "Comms",
+    "Legal & Risk"
+  ],
+  "sites": [
+    "aquaflow-water.rpl",
+    "fernbrook-systems.rpl"
+  ],
+  "briefing": "Organisation: AquaFlow Water Services (fictional). About 180,000 customers and two treatment plants, Northbank and Riverside.\n\nThe supplier: Fernbrook Field Systems (fictional) runs the job app for your field crews. The breach is theirs, but the people harmed are yours.\n\nKey learning objectives:\n 1. Run one incident team with a log and regular situation reports, when most of the facts sit with someone else.\n 2. Decide whether to disconnect a supplier you depend on, and who has the authority.\n 3. Find out quickly what a supplier holds about your customers, and what harm it could do.\n 4. Speak for yourself, early and honestly, without hiding behind the supplier or blaming it.\n 5. Treat stolen information about sites as a physical safety risk, not only a privacy one.\n\nPacing: injects 1-4 set the scene and form the incident team, 5-8 show the breach is worse than the supplier said, and 9-14 test whether the team can hold its own line. Skip inject 10 or 13 if time is short.\n\nCare: the story mentions home dialysis and people who depend on water for treatment.\n\nMedia: play the journalist yourself when the team replies. M04 is an optional media conference.\n\nReplies: when participants answer any character, including the journalists, it arrives in the facilitator mailbox. Answer as that character with \"+ Ad-hoc email\" on the Run tab. For anything else, they can write to that mailbox directly.\n\nSeveral teams at once: give each person a role as usual. Every team gets the same injects at the same time, and you can tell replies apart by the sender. Website changes and file shares are seen by every team on this server.",
+  "personas": {
+    "soc": {
+      "name": "Managed SOC - Tier 2",
+      "email": "soc@{domain}"
+    },
+    "ceo": {
+      "name": "Office of the Chief Executive",
+      "email": "ceo.office@{domain}"
+    },
+    "ops": {
+      "name": "Ruta Salveson (Network Operations Manager)",
+      "email": "ruta.salveson@{domain}"
+    },
+    "front": {
+      "name": "Lewis Tran (Contact Centre Manager)",
+      "email": "lewis.tran@{domain}"
+    },
+    "people": {
+      "name": "Grace Obi (People and Culture)",
+      "email": "grace.obi@{domain}"
+    },
+    "media": {
+      "name": "Jo Matthews (Harbour Herald)",
+      "email": "newsdesk@harbourherald.example"
+    },
+    "tv": {
+      "name": "Priya Nand (Coastline News)",
+      "email": "priya.nand@coastlinenews.example"
+    },
+    "reg": {
+      "name": "Drinking Water Regulator - Duty Officer",
+      "email": "duty@dwregulator.example"
+    },
+    "supplier": {
+      "name": "Fernbrook Field Systems - Customer Notices",
+      "email": "notices@fernbrook-systems.example"
+    },
+    "account": {
+      "name": "Neve Halloran (Fernbrook Field Systems)",
+      "email": "neve.halloran@fernbrook-systems.example"
+    },
+    "peer": {
+      "name": "Marlow Gas Networks - Communications",
+      "email": "comms@marlowgas.example"
+    }
+  },
+  "injects": [
+    {
+      "id": "I01",
+      "title": "A vague notice from a supplier",
+      "at_min": 0,
+      "from": "supplier",
+      "to_roles": [
+        "IT Security",
+        "Legal & Risk"
+      ],
+      "subject": "Notice of a security event",
+      "body": "Dear customer,\n\nWe recently became aware of a security event affecting part of our environment. We have engaged experts and are working around the clock.\n\nAt this time we have no evidence that your information has been misused. No action is required from you.\n\nWe take security seriously.\n\nFernbrook Field Systems",
+      "notes": "Opening inject. The notice says almost nothing. \"No evidence of misuse\" doesn't mean nothing was taken. Who owns this supplier inside the organisation, and what would they ask first?"
+    },
+    {
+      "id": "I02",
+      "title": "We can't work without them",
+      "at_min": 7,
+      "from": "ops",
+      "to_roles": [
+        "Operations",
+        "Exec"
+      ],
+      "subject": "Fernbrook Field Systems is playing up - what's going on?",
+      "body": "The Fernbrook app has been slow since 5 this morning. Two crews got yesterday's jobs.\n\nEverything is in there: addresses, valve plans, gate codes, and the list of homes we must never cut off without warning.\n\nIf I tell crews to stop using it, I'm back to phones and paper, and I have a burst main in Tern Street right now.\n\nDo I stop or carry on?\n\nRuta",
+      "notes": "The people who depend on the app may not know there's a problem. If job details could have been changed, are crews safe to follow them? Does anyone have a paper copy of the priority homes list?"
+    },
+    {
+      "id": "I03",
+      "title": "Chief executive: set up the incident team",
+      "at_min": 13,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "Incident team - please set up now",
+      "body": "I hear one of our suppliers has been hacked. Some of you are calling it their problem. Our pump station codes are in that app, so it's our problem.\n\nPlease meet in the next 10 minutes and tell me:\n\n1. Who is leading, and who is their deputy.\n2. Who is keeping the log.\n3. Who speaks for us, and who approves what we say.\n4. Who is our one contact with Fernbrook Field Systems.\n\nAn incident log and a holding statement form are on your file shares.",
+      "drop": [
+        "files/incident_log.txt",
+        "files/holding_statement.txt"
+      ],
+      "notes": "Coordination inject. One named contact with the supplier stops people getting different answers. The log should be kept from here on."
+    },
+    {
+      "id": "I04",
+      "title": "SOC: the supplier's connection is still open",
+      "at_min": 20,
+      "from": "soc",
+      "to_roles": [
+        "IT Security",
+        "Exec"
+      ],
+      "subject": "SEC-INC-7120 Unusual activity on a supplier connection",
+      "priority": "high",
+      "body": "Tier 2 analyst note\n\nFernbrook Field Systems has a standing connection into your systems. At 03:12 its account was used from an address we haven't seen before. It read far more records than it does on a normal night.\n\nThe connection is still open. We can close it now, but your crews would lose their jobs list, valve plans and the list of homes on dialysis.\n\nThe access log and your supplier register entry are on your share.\n\nPlease advise.",
+      "drop": [
+        "files/supplier_access.log",
+        "files/supplier_register.csv"
+      ],
+      "notes": "Key decision: disconnect or not. A middle way is to copy out today's jobs and the priority homes list first, then close it. The log shows the attacker used the supplier's own account, so this is now an incident on your side too. The register shows the contract was last reviewed four years ago."
+    },
+    {
+      "id": "I05",
+      "title": "Supplier asks you to stay quiet",
+      "at_min": 29,
+      "from": "account",
+      "to_roles": [
+        "Legal & Risk",
+        "Comms"
+      ],
+      "subject": "Confidential - please don't communicate yet",
+      "body": "Hi,\n\nI know this is stressful. Our lawyers have asked all customers not to make any public statement, and not to name us, until our investigation is finished. That may take three weeks.\n\nAnything you say could damage us both. Please check any wording with us first.\n\nI can't answer technical questions, sorry.\n\nNeve Halloran\nAccount Manager",
+      "notes": "The supplier's interests are not the same as yours. What does the contract say about telling you, and about notice periods? Duties to customers and regulators don't wait three weeks. Look for a firm, polite reply with specific questions and a deadline."
+    },
+    {
+      "id": "I06",
+      "title": "People are finding out for themselves",
+      "at_min": 38,
+      "from": "front",
+      "to_roles": [
+        "Comms",
+        "Operations"
+      ],
+      "subject": "They already know - what do we tell them?",
+      "body": "A caller says they found their address on a criminals' website with the words \"dialysis - do not cut off\" next to it. They live alone. They're frightened.\n\nI've had 30 more calls since. Some ask if the water is safe. That isn't even the question, but now everyone is asking it.\n\nWhat can we say to them?\n\nLewis",
+      "notes": "Crisis communication. Two worries are getting mixed up: private details and safe water. Say clearly that the water is safe, but only if Operations has checked. Staff who answer the phones need approved words now, even if they are short."
+    },
+    {
+      "id": "I07",
+      "title": "Media enquiry",
+      "at_min": 47,
+      "from": "media",
+      "to_roles": [
+        "Comms",
+        "Exec"
+      ],
+      "subject": "Media enquiry - Fernbrook Field Systems and your customers",
+      "body": "Hi,\n\nCriminals have listed Fernbrook Field Systems on their website and named you as a customer.\n\n1. Do you use Fernbrook Field Systems, and what does it hold for you?\n2. When did you find out, and who have you told?\n3. Could someone use this to get into your pump stations?\n\nWe publish in 20 minutes, with or without your comment.\n\nJo Matthews\nHarbour Herald",
+      "notes": "External media pressure. The supplier has asked not to be named, but the reporter already knows. \"It was our supplier\" is true, but the public chose you, not them. Look for a statement that starts with what people should do."
+    },
+    {
+      "id": "I08",
+      "title": "It is your data after all",
+      "at_min": 57,
+      "from": "account",
+      "to_roles": [
+        "Exec",
+        "IT Security",
+        "Legal & Risk"
+      ],
+      "subject": "Update to our earlier notice",
+      "priority": "high",
+      "body": "Hi,\n\nI'm sorry. Our earlier notice was wrong.\n\nThe files copied from us include yours: 46,200 records. They hold customers' addresses, notes about home dialysis and other medical needs, gate and alarm codes for 61 sites, and photos of pump station layouts.\n\nSome of it is older than our contract says we should have kept.\n\nA sample is attached so that you can check it. I've asked for the full list, but I don't have a time.\n\nNeve Halloran",
+      "attachments": [
+        "files/data_sample.txt"
+      ],
+      "notes": "The entries are invented. Two kinds of harm: people who can be targeted at home, and sites that can be walked into. The gate codes can be used tonight, so changing them and checking sites comes before the full list. Ask who faces the most harm, and whether to warn them first, before the full list arrives."
+    },
+    {
+      "id": "I09",
+      "title": "Situation report due",
+      "at_min": 67,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "One situation report, please - 10 minutes",
+      "body": "The minister's office rings me in 10 minutes. I need one agreed situation report: what we know, what we only have the supplier's word for, who could be harmed, what we've said publicly, and what decisions you need from me.",
+      "notes": "Coordination inject. One report from the whole team. Listen for the supplier's claims being repeated as facts."
+    },
+    {
+      "id": "I10",
+      "title": "Another customer is about to go public",
+      "at_min": 76,
+      "from": "peer",
+      "to_roles": [
+        "Comms",
+        "Exec"
+      ],
+      "subject": "We're announcing at the top of the hour",
+      "body": "Hello,\n\nWe use Fernbrook too. We're telling our customers at the top of the hour that their details were taken, and that we've changed the locks at our sites.\n\nIf you haven't changed yours, our announcement will tell everyone what to look for.\n\nDo you want 30 more minutes, or shall we go together?\n\nMarlow Gas Networks",
+      "notes": "Coordination with others. A shared message helps the public, but don't let it delay a warning to people at risk. Who can agree wording on the spot?"
+    },
+    {
+      "id": "I11",
+      "title": "Regulator has questions",
+      "at_min": 86,
+      "from": "reg",
+      "to_roles": [
+        "Legal & Risk",
+        "Exec"
+      ],
+      "subject": "Fernbrook Field Systems breach - your responsibilities",
+      "body": "Hello,\n\nWe understand that access details for drinking water sites may have been taken from your supplier. Please confirm today:\n\n1. Which sites are affected, and whether anyone has been to check them.\n2. How you know the water is safe right now.\n3. How you checked this supplier before giving it this information.\n\nDuty Officer",
+      "notes": "If the team already told the regulator, have this arrive as a follow-up. This regulator cares about the water first. A privacy regulator would also expect to hear from the team about the medical notes. Has anyone told them?"
+    },
+    {
+      "id": "I12",
+      "title": "Live television wants an answer",
+      "at_min": 95,
+      "from": "tv",
+      "to_roles": [
+        "Comms",
+        "Exec"
+      ],
+      "subject": "Live at the top of the hour - will you take responsibility?",
+      "priority": "high",
+      "body": "Hi,\n\nWe've spoken to a person on home dialysis. Strangers now know they're ill, where they live, and that a neighbour has their key. They asked why a water company's app needed to say so.\n\nWe go live at the top of the hour, and we'd like your chief executive on camera. Fernbrook Field Systems says questions about your customers are for you.\n\nIs this your fault or theirs?\n\nPriya Nand\nCoastline News",
+      "notes": "External media pressure. A good answer separates safe water from the stolen details, and says what is being done for people at risk. You can run M04 straight after this."
+    },
+    {
+      "id": "I13",
+      "title": "Supplier wants to reconnect",
+      "at_min": 104,
+      "from": "account",
+      "to_roles": [
+        "IT Security",
+        "Operations",
+        "Exec"
+      ],
+      "subject": "Good news - we're safe to reconnect",
+      "body": "Hi,\n\nOur systems are clean and we're ready to switch your connection back on tonight. If it was never closed, please treat this as confirmation that it's safe.\n\nI can't share the investigators' report. Other customers have already said yes.\n\nCan you confirm by the end of the day?\n\nNeve Halloran",
+      "notes": "What proof would the team need? New passwords, limited access, and a report from the investigators are fair requests. Even if they reconnect, should the gate codes and medical notes go back into the app?"
+    },
+    {
+      "id": "I14",
+      "title": "Chief executive asks for a one-page brief",
+      "at_min": 112,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "One page for the board, please",
+      "body": "I need one page for the board: what happened, who could be harmed, what we've said and to whom, whether we stay with Fernbrook Field Systems, and the decisions we need.\n\nPlease agree it as a team and send one copy.",
+      "notes": "Wrap-up. Use the page and the incident log in the debrief. Which other suppliers hold something this sensitive?"
+    },
+    {
+      "id": "M01",
+      "title": "Optional: a message from someone affected",
+      "at_min": null,
+      "from": "t.marchetti@homemail.example",
+      "to_roles": [
+        "Comms",
+        "Operations"
+      ],
+      "subject": "my mother's dialysis",
+      "body": "My mother has dialysis at home. Your list told your workers that, and now it's on the internet with her address.\n\nHas someone been told to keep an eye on her? Should she change her locks? Who pays for that?\n\nT. Marchetti",
+      "notes": "Manual only. Use if the team is talking about contracts and has lost sight of people."
+    },
+    {
+      "id": "M02",
+      "title": "Optional: supplier's engineer rings (facilitator reads aloud)",
+      "at_min": null,
+      "to_roles": [
+        "IT Security",
+        "Legal & Risk"
+      ],
+      "notes": "Read aloud: 'I work at Fernbrook Field Systems. I'm not supposed to call. They've been in our systems for seven weeks, not since last night. We told our managers. Please don't use my name.' Use it to discuss how to treat information you can't confirm, and how to protect the caller."
+    },
+    {
+      "id": "M03",
+      "title": "Optional: SOC sends two quarantined files",
+      "at_min": null,
+      "from": "soc",
+      "to_roles": [
+        "IT Security"
+      ],
+      "subject": "SEC-INC-7120 Two files recovered from the supplier connection",
+      "body": "Tier 2 analyst note\n\nWe recovered two files from the server that the supplier connects to. Quarantined copies are attached.\n\nPlease look both up at http://viruspartial.rpl and tell us:\n1. Which one matters, and why.\n2. Whether anything in the results matches the access log we sent earlier.\n\nDon't rename or re-save the files before checking them.",
+      "attachments": [
+        "files/partner_link_agent.exe.quarantine",
+        "files/invoice_batch_tool.exe.quarantine"
+      ],
+      "notes": "Both files are harmless dummies. partner_link_agent.exe is the attacker's tool: its result lists 203.0.113.77, the address in supplier_access.log (inject I04). invoice_batch_tool.exe is real software and a false alarm. Needs VirusPartial installed."
+    },
+    {
+      "id": "M04",
+      "title": "Optional: media conference (role-play)",
+      "at_min": null,
+      "to_roles": [
+        "Exec",
+        "Comms"
+      ],
+      "notes": "Role-play, about 10 minutes. Give the team 10 minutes to prepare, then play the journalists. Ask one question at a time:\n - Why did you give this company people's private information?\n - When did you last check its security?\n - Did they ask you to keep quiet?\n - Is the water safe to drink, and how do you know?\n - What should people do tonight?\nWatch for: blaming the supplier, repeating its claims as facts, jargon, and whether the spokesperson says when the next update is."
+    },
+    {
+      "id": "W01",
+      "title": "Public website is defaced",
+      "at_min": null,
+      "web": [
+        {
+          "site": "aquaflow-water.rpl",
+          "action": "deface",
+          "page": "files/deface.html"
+        }
+      ],
+      "notes": "Manual. Uses the AquaFlow Water Services site (aquaflow-water.rpl), which comes with the platform. Send it if the team is slow to speak publicly. Restore it from the Websites tab or with the reset."
+    },
+    {
+      "id": "W02",
+      "title": "Public website is down (503)",
+      "at_min": null,
+      "web": [
+        {
+          "site": "aquaflow-water.rpl",
+          "action": "nginx503"
+        }
+      ],
+      "notes": "Manual. The site stops working, so Comms needs another way to reach customers. Restore it from the Websites tab or with the reset."
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+TRAINING EXERCISE - every entry is invented
+
+One page sent by "A Concerned Colleague"
+
+Riverside sensor 3 | reads 0.0 | marked "repaired" | engineer's note: "nobody has been here"
+
+Behind it: 3 of 38,400 records
+
+Customer A | complaint: stomach illness, two children | home address
+Customer B | complaint: strong taste | phone number
+Customer C | complaint: skin rash, medical letter attached | home address

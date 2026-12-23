@@ -1,0 +1,6 @@
+01:00:04 gw-partner AUTH success user=svc_partnerlink src=198.51.100.20 method=key note=normal-nightly-job
+01:06:41 gw-partner SESSION closed user=svc_partnerlink records-read=2,140
+03:12:27 gw-partner AUTH success user=svc_partnerlink src=203.0.113.77 method=key note=new-address
+03:14:02 app-gateway READ user=svc_partnerlink records-read=73,500 filter=none
+04:51:38 app-gateway FILE created name=partner_link_agent.exe by=svc_partnerlink
+06:30:00 gw-partner SESSION open user=svc_partnerlink src=203.0.113.77 (still connected)

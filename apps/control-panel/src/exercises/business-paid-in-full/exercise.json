@@ -1,6 +1,7 @@
 {
   "title": "Paid in Full - Invoice Fraud and Data Theft",
   "sector": "Business",
+  "incident_type": "Email fraud",
   "duration_min": 120,
   "summary": "A retail company pays 486,000 to a criminal's account, then learns that someone has been reading its email and has taken customer and staff details. Tests payment checks, coordination when email can't be trusted, and crisis communication with customers, staff, a supplier and the media.",
   "roles": [
