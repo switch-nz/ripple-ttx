@@ -83,7 +83,7 @@ def file_shares(browser):
     got = files()
     check("each team gets its own folders and login", all([x["url"] for x in got[t]] == [rf"\\ripple.rpl\{t}", rf"\\ripple.rpl\{t}-injects"]
           and (got[t][0]["username"], got[t][0]["password"]) == (f"team-{t}", f"only-{t}") for t in got), got)
-    check("and the sheet says nobody else can open them", all("Only your team can open this" in x["note"] for t in got for x in got[t]))
+    check("and the sheet says nobody else can open them", all("Only your team can open these" in x["note"] for t in got for x in got[t]))
     P.state["participants"] = [{"name": "" if r == "Exec" else r, "role": r, "email": f"{r.lower()}@green.ripple.rpl", "password": "x", "team": "green"} for r in ("Comms", "Exec")]
     sheet = P.sheets.print_page("green")[0]
     check("mailboxes for roles are listed without names", "Your team's mailboxes" in sheet and "<th>Name</th>" not in sheet and "Share these out" in sheet)
@@ -91,18 +91,27 @@ def file_shares(browser):
     sheet = P.sheets.print_page("green")[0]
     check("with a person among them, names are shown", "<th>Name</th>" in sheet and "Dana Fox" in sheet and "exec@green.ripple.rpl" in sheet)
     # A server with everything installed, six mailboxes and a note
-    place = lambda kind, label, url, login="", note="": {"kind": kind, "label": label, "url": url, "username": login, "password": login and "abcd-efgh-jkmn", "note": note}
-    places = [place("website", "Your organisation's website", "http://green.northgrid-energy.rpl", "team-green", "To change it, add /wp-admin to the address."),
+    place = lambda kind, label, url, login="", note="", manage="": {"kind": kind, "label": label, "url": url, "username": login, "password": login and "abcd-efgh-jkmn",
+                                                                    "note": note, "manage": manage}
+    wifi = P.sheets.teams_access()[0]["places"][0]
+    check("the Wi-Fi details come first", (wifi["url"], wifi["password"]) == ("RIPPLE", "rippleripple"), wifi)
+    P.cfg["wifi_name"] = ""
+    check("and are left out when there's no Wi-Fi", all(x["kind"] != "wifi" for x in P.sheets.teams_access()[0]["places"]))
+    places = [wifi, place("website", "Your organisation's website", "http://green.northgrid-energy.rpl", "team-green",
+                    "Publish news and change any page. News in the Alerts category shows on every page.", "http://green.northgrid-energy.rpl/wp-admin"),
               place("email", "Email", "http://mail.rpl"), *got["green"], place("other", "Follow the slides", "http://ripple.rpl/audience")]
-    places += [place("social", "Social media", f"http://green.{s}.rpl", "northgrid_energy", "Your organisation's own account.") for s in ("why", "fakebook", "linkup")]
-    places += [place("other", label, url) for label, url in (("News", "http://green.things.rpl"), ("Check a suspicious file", "http://viruspartial.rpl"), ("Decode and convert data", "http://cyberchef.rpl"))]
+    places += [place("social", "Social media", f"http://{s}.rpl", "northgrid_energy_green",
+                     "Your team's account. Every team uses these sites, and can see and answer what you post.") for s in ("why", "fakebook", "linkup")]
+    places += [place("other", label, url) for label, url in (("News", "http://things.rpl"), ("Check a suspicious file", "http://viruspartial.rpl"), ("Decode and convert data", "http://cyberchef.rpl"))]
     boxes = [{"name": r, "role": r, "email": f"{r.lower()}@green.ripple.rpl", "password": "abcd-efgh-jkmn"} for r in ("Exec", "Security", "Operations", "Comms", "Legal", "Finance")]
     P.sheets.teams_access = lambda: [{"id": "green", "name": "Green", "people": boxes, "places": places}]
-    P.state["sheets_online"], P.state["sheets_note"] = True, "Wi-Fi: RIPPLE, password drip-drop-2026\nWe start at 9.30 in the Harbour Room."
+    P.state["sheets_online"], P.state["sheets_note"] = True, "Bring a laptop and your badge.\nWe start at 9.30 in the Harbour Room."
     P.select_exercise("energy-dark-grid")
     page = browser.new_page()
     page.set_content(P.sheets.print_page()[0])
     page.wait_for_timeout(300)
+    text = page.inner_text(".website")
+    check("where and how to sign in to the website stands on its own", all(x in text for x in ("Sign in to manage it", "green.northgrid-energy.rpl/wp-admin", "team-green", "abcd-efgh-jkmn")), text)
     for size in ("A4", "Letter"):
         n = len(re.findall(rb"/Type\s*/Page\b", page.pdf(path=TMP / f"full-{size}.pdf", format=size)))
         check(f"a sheet with everything on it fits one {size} page", n == 1, n)
