@@ -49,7 +49,7 @@ for f in world.php publish.php lib.php api.php common.js; do
 done
 for a in why fakebook linkup; do
   same "$a: every default account has posted" "" "$(ask $a "SELECT username FROM users u WHERE is_admin = 0 AND email = '' AND NOT EXISTS (SELECT 1 FROM posts WHERE user_id = u.id)")"
-  same "$a: every written reply is there" "$(php -r '$n = 0; $w = json_decode(file_get_contents($argv[1]), true); array_walk_recursive($w, function ($v, $k) use (&$n) { $n += $k === "from"; }); echo $n;' $a/data/world.json)" \
+  same "$a: every written reply is there" "$(php -r '$n = 0; $w = json_decode(file_get_contents($argv[1]), true)["people"]; array_walk_recursive($w, function ($v, $k) use (&$n) { $n += $k === "from"; }); echo $n;' $a/data/world.json)" \
     "$(ask $a "SELECT COUNT(*) FROM posts WHERE reply_to IS NOT NULL AND starter = 1")"
   same "$a: nothing is posted in the future" 0 "$(ask $a "SELECT COUNT(*) FROM posts WHERE created_at > UNIX_TIMESTAMP()")"
 done
@@ -77,22 +77,26 @@ same "things: the reset put everything back" "$before" "$(stories)"
 same "things: the administrator's password stays" "$admin" "$(ask things "SELECT pw_hash FROM admins")"
 cd ../../social-sites
 
-echo "== teams playing the same organisation"
-accounts() {  # accounts <site> <accounts to remove> <team>...
-  local site="$1" gone="$2" t list=""; shift 2
+echo "== the exercise's organisations"
+accounts() {  # accounts <site> <accounts to remove> <other organisations> <team>...
+  local site="$1" gone="$2" others="$3" t list=""; shift 3
   for t in "$@"; do list+="${list:+,}{\"username\":\"aquaflow_water${t:+_$t}\",\"organisation\":\"aquaflow_water\",\"name\":\"AquaFlow Water Services${t:+ ($t)}\",\"about\":\"\",\"website\":\"\",\"password\":\"pw-$t\"}"; done
-  echo "{\"accounts\":[$list],\"remove\":[$gone],\"db_user\":\"$DB_USER\",\"db_pass\":\"$DB_PASS\",\"demo_pass\":\"demo\"}" | php "$ACCOUNTS" "$PWD/$site"
+  echo "{\"accounts\":[$list],\"others\":[$others],\"remove\":[$gone],\"db_user\":\"$DB_USER\",\"db_pass\":\"$DB_PASS\",\"demo_pass\":\"demo\"}" | php "$ACCOUNTS" "$PWD/$site"
 }
-ours="SELECT username, COUNT(DISTINCT p.id) > 0 FROM users u JOIN posts p ON p.user_id = u.id WHERE username LIKE 'aquaflow\_%' GROUP BY username ORDER BY username"
+who() { ask "$1" "SELECT username, COUNT(DISTINCT p.id) > 0 FROM users u LEFT JOIN posts p ON p.user_id = u.id WHERE username REGEXP '^(aquaflow_|northgrid|portwick_council)' GROUP BY username ORDER BY username"; }
 for a in why fakebook linkup; do
   before="$(everything $a)"
-  accounts $a "" ""
-  same "$a: a single group takes over the account that's there" "$before" "$(everything $a)"
-  accounts $a '"aquaflow_water"' blue red
-  same "$a: each team has an account with posts, and the ordinary one is gone" "aquaflow_water_blue|1
-aquaflow_water_red|1" "$(ask $a "$ours")"
+  same "$a: no organisations until an exercise needs them" "" "$(who $a)"
+  accounts $a "" '"portwick_council","not_a_known_site"' ""
+  same "$a: the exercise's organisations have accounts with posts" "aquaflow_water|1
+portwick_council|1" "$(who $a)"
+  accounts $a '"aquaflow_water"' "" blue red
+  same "$a: each team has its own, and the ones not needed are gone" "aquaflow_water_blue|1
+aquaflow_water_red|1" "$(who $a)"
   same "$a: teams don't repeat each other's posts" 0 "$(ask $a "SELECT COUNT(*) FROM posts p JOIN posts q ON q.content = p.content AND q.id > p.id WHERE p.starter = 1 AND q.starter = 1 AND p.reply_to IS NULL")"
-  accounts $a '"aquaflow_water_blue","aquaflow_water_red"'
-  same "$a: with nobody playing, everything is as it was" "$before" "$(everything $a)"
+  accounts $a '"aquaflow_water_blue","aquaflow_water_red"' '"northgrid_energy"'
+  same "$a: another exercise has other organisations" "northgrid_energy|1" "$(who $a)"
+  accounts $a "" ""
+  same "$a: with none, everything is as it was" "$before" "$(everything $a)"
 done
 echo "All checks passed."

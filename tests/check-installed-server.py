@@ -177,6 +177,13 @@ def slide():
 
 check("choosing an exercise shows its first slide", slide()[:2] == ("ex_water-ot-dosing", "start"), slide()[:2])
 panel("auto", {"enabled": False})
+rows = lambda query: sh("mariadb", "-N", "-e", query).split("\n")
+posts = lambda app: rows(f"SELECT u.username, REPLACE(p.content, '\\n', ' ') FROM {app}_db.posts p JOIN {app}_db.users u ON u.id = p.user_id ORDER BY 1, 2")
+stories = lambda: rows("SELECT title FROM things_db.articles ORDER BY 1")
+start, news_start = {app: posts(app) for app in ("why", "fakebook", "linkup")}, stories()
+check("social media and the news have posts and stories before the exercise", all(len(p) > 20 for p in start.values()) and len(news_start) > 20, ({a: len(p) for a, p in start.items()}, len(news_start)))
+check("the exercise's organisations have posted, and the others aren't there", all(sum(x.startswith("aquaflow_water\t") for x in p) and not any(x.startswith("northgrid_energy\t") for x in p)
+                                                                                 for p in start.values()) and any(x.startswith("kestrel_automation\t") for x in start["linkup"]), start)
 check("clock starts", panel("clock", {"action": "start"}).get("ok"))
 for inj in PACK["injects"]:
     if "web" not in inj:
@@ -184,6 +191,14 @@ for inj in PACK["injects"]:
         check(f"inject {inj['id']} sent", r.get("ok"), r)
         check(f"inject {inj['id']} changes the slide", slide()[1] == inj["id"], (slide()[1], r))
 check("participants aren't sent facilitator notes or later slides", "notes" not in slide()[2] and "debrief" not in slide()[2])
+public = [i for i in PACK["injects"] if "web" not in i]
+for app in start:
+    due, now = [p["text"] for i in public for p in i.get("social", []) if p["site"] == app], sh("mariadb", "-N", "-r", "-e", f"SELECT content FROM {app}_db.posts")
+    check(f"the exercise's posts are on {app}", due and all(t in now for t in due), [t for t in due if t not in now])
+due = [n["title"] for i in public for n in i.get("news", [])]
+check("the exercise's stories are on the news site", due and set(due) <= set(stories()) and due[0] in page("things.rpl", "/api/articles")[1].decode(), due)
+r = panel("inject/adhoc-public", {"social": [{"site": "why", "name": "Someone New", "text": "Posted from the Run tab"}]})
+check("the facilitator can post something extra", r.get("ok") and any("Posted from the Run tab" in x for x in posts("why")), r)
 time.sleep(4)
 ben = ("ben@aquaflow-water.rpl", passwords["ben@aquaflow-water.rpl"])
 check("injects arrive by email", len(inbox(*ben)) > 2)
@@ -246,8 +261,6 @@ if "aquaflow-water.rpl" in sites:  # someone edits the water company's site duri
     wp("post", "delete", wp("post", "list", "--post_type=page", "--name=contact", "--field=ID"), "--force")
     check("a site can be edited during the exercise", written() != was and b"WRITTEN DURING" in page("aquaflow-water.rpl", "/news/")[1])
 panel("web/set", {"site": "why", "action": "deface"})
-posts = lambda: sh("mariadb", "-N", "-e", "SELECT COUNT(*), SUM(content = 'PARTICIPANT POST') FROM why_db.posts").split()
-start = posts()
 sh("mariadb", "-e", "INSERT INTO why_db.posts(user_id, content, created_at) SELECT id, 'PARTICIPANT POST', 1 FROM why_db.users WHERE is_admin = 0 LIMIT 1")
 panel("clock", {"action": "end"})
 check("ending the exercise shows the debrief", slide()[1] == "debrief", slide()[1])
@@ -262,9 +275,11 @@ if "aquaflow-water.rpl" in sites:
 check("the slides are back at the start", slide()[1] == "start", slide()[1])
 check("participant mail is gone", inbox(*ben) == [])
 check("shares are empty", sh("find", "/srv/ripple/shares", "-type", "f") == "")
-check("participants' posts are gone, demo posts are back", posts() == start, (start, posts()))
+for app in start:
+    check(f"{app} is back to its starting posts", posts(app) == start[app], sorted(set(posts(app)) ^ set(start[app])))
+check("the news is back to its starting stories", stories() == news_start, sorted(set(stories()) ^ set(news_start)))
 check("defaced site is back", b"defaced" not in page("why.rpl")[1].lower() and page("why.rpl")[0] == 200)
-demo = sh("mariadb", "-N", "-e", "SELECT pw_hash FROM why_db.users WHERE is_admin = 0 LIMIT 1")
+demo = sh("mariadb", "-N", "-e", "SELECT pw_hash FROM why_db.users WHERE username = 'maya_dev'")
 demo_pw = re.search(r"demo accounts: password (\S+)", CREDS)[1]
 check("demo accounts keep this server's password after a reset", sh("php", "-r", "echo password_verify($argv[1], $argv[2]) ? 'y' : 'n';", demo_pw, demo) == "y")
 hashed = sh("mariadb", "-N", "-e", "SELECT pw_hash FROM why_db.users WHERE username = 'admin'")
@@ -370,7 +385,7 @@ news_was = news()
 r = panel("reset", {"team": "blue", "confirm": "RESET", "steps": [s["id"] for s in panel("reset/preview?team=blue")["steps"] if s["default"] and not s.get("disabled")]})
 check("one team can be reset", r.get("ok") and all(x["ok"] for x in r["report"]), r)
 time.sleep(1.5)
-posted = lambda t: sh("mariadb", "-N", "-e", f"SELECT content FROM why_db.posts p JOIN why_db.users u ON u.id = p.user_id WHERE u.username = 'aquaflow_water_{t}' ORDER BY 1").split("\n")
+posted = lambda t: sh("mariadb", "-N", "-e", f"SELECT content FROM why_db.posts p JOIN why_db.users u ON u.id = p.user_id WHERE p.starter = 0 AND u.username = 'aquaflow_water_{t}' ORDER BY 1").split("\n")
 changed = "aquaflow-water.rpl" in sites
 down = {s["host"]: s["state"]["status"] for s in panel("status")["websites"]}
 check("its website is back up, and the other team's is still down", not changed or (down["blue.aquaflow-water.rpl"], down["kakapo.aquaflow-water.rpl"]) == ("normal", "outage"), down)

@@ -1,6 +1,6 @@
 # Facilitator control panel
 
-Runs an exercise: clock, scheduled and manual injects, participant accounts, website defacement and outage, soft reset.
+Runs an exercise: clock, scheduled and manual injects (email, files, websites, social media posts, news stories), participant accounts, website defacement and outage, soft reset.
 Python and one web page, no dependencies. Code is in `src/`; `src/README.md` is the full manual.
 Includes 19 exercise packs, across five sectors and six incident types. `exercises/README.md` lists them.
 
@@ -35,6 +35,9 @@ Includes 19 exercise packs, across five sectors and six incident types. `exercis
   need nothing special: addresses in messages, senders and web actions become the team's own as they're sent, so **always write the ordinary address in a pack**.
 - **Social media and news are shared** at their ordinary addresses, so teams see and answer each other's posts. On social media each team runs its own account for
   the organisation, such as `aquaflow_water_blue` (`social_login()`), shown as "AquaFlow Water Services (Blue)". The facilitator updates the one news site.
+- **Posts and stories as injects:** an inject can have `social` (a list of `site`, `name`, `text`, `likes`, `comments`, `shares`) and `news` (a list of `title`, `category`, `summary`,
+  `body`, `byline`). They're sent to `social_command` (`ripple-social`) as JSON on standard input, once, however many teams there are. "+ Social post" and "+ News story" on
+  the Run tab do the same for one that isn't in the exercise. Every shipped exercise has pressure from the public: `P01` to `P03` and `N01`, `N02`.
 - **Making a team's things** is `teams_command` (`ripple-teams` in `platform-build/provision/config/bin`). It gets the full list as JSON on standard input whenever
   the teams or the exercise change, makes what's missing and deletes what's no longer listed. The clock can't start until it has finished.
 - **Team logins:** each team shares one, such as `team-blue`, for its file shares, its organisation's website and social media accounts. With one group it's

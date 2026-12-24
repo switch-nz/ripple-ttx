@@ -16,7 +16,7 @@ function world(): array
     return $world;
 }
 
-/** Everyone, with their posts. */
+/** The region's people, media and community pages, with their posts. An organisation is only added when an exercise uses it. */
 function world_seed(PDO $pdo): void
 {
     $now = time();
@@ -25,9 +25,6 @@ function world_seed(PDO $pdo): void
         foreach ($p['posts'] as $post) {
             world_post($pdo, $id, null, $post, $now);
         }
-    }
-    foreach (array_keys(world()['organisations']) as $name) {
-        world_organisation($pdo, $name, $name);
     }
     world_replies($pdo);
 }

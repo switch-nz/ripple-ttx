@@ -6,7 +6,7 @@ GitHub runs these on every pull request and before every release. You can run th
 |---|---|---|
 | `bash tests/check-platform.sh` | Scripts, settings, app code, the app loader, and that nothing private would be published | shellcheck, PHP, python3-yaml |
 | `python3 tests/check-websites.py` | The organisations' websites: links, pictures, and that every number and address is invented. `check-platform.sh` runs it too | Python |
-| `bash tests/check-social-sites.sh` | why, fakebook, linkup and things in a real database | PHP with pdo_mysql, a throwaway MariaDB |
+| `bash tests/check-social-sites.sh` | why, fakebook, linkup and things in a real database: starting posts and stories, posting during an exercise, the reset | PHP with pdo_mysql, a throwaway MariaDB |
 | `python3 apps/presentation/tests/end_to_end.py` | A presenter and a participant in two browsers | Playwright, Chrome, Node.js |
 | `python3 apps/viruspartial/tests/end_to_end.py` | Checking files and hashes | Playwright, Chrome |
 | `python3 apps/control-panel/tests/exercise_packs.py` | Every exercise from start to finish, in rehearsal. `check-platform.sh` runs it too | Python |

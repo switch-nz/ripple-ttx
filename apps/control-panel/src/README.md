@@ -6,7 +6,7 @@ Facilitator console for the RIPPLE offline TTX platform. Python and one web page
 
 | Tab | For the facilitator |
 |---|---|
-| **Run** | Big exercise clock (start / pause / resume / end, ±1/5 min nudges), next-inject countdown, full inject timeline with *Send now*, *Hold*, *Skip*, *Re-send*, preview with facilitator notes, and ad-hoc emails from any persona. Auto-send can be switched off so every inject waits for you. |
+| **Run** | Big exercise clock (start / pause / resume / end, ±1/5 min nudges), next-inject countdown, full inject timeline with *Send now*, *Hold*, *Skip*, *Re-send*, preview with facilitator notes, and emails, social media posts and news stories that aren't in the exercise. Auto-send can be switched off so every inject waits for you. |
 | **Participants** | A new server has one mailbox for each role in the chosen exercise, such as `comms@ripple.rpl` and `security@ripple.rpl`, or `comms@blue.ripple.rpl` in a team. Untick the roles a team doesn't have, and their messages go to everyone in it. Or choose a mailbox for each person: add people one at a time or paste a list; usernames and passwords fill themselves in. *Save & apply* rewrites the Dovecot passwd-file and Postfix vmailbox map, then runs postmap/reload. Prints credential slips. |
 | **Teams** | On the Participants tab. Several groups can do the exercise side by side, each with its own organisation's website, email addresses, file shares and login. They share the social media and news sites, where each has its own account for the organisation. Send an inject to every team or one, see one team's websites, sort replies by team and reset one team alone. Needs a command that makes them (*Settings → Teams*), which RIPPLE's installer sets up. |
 | **Team sheets** | Prints a page for each team with its people, logins and addresses, in the colours of the exercise's organisation. A switch lets teams open the same page on their own screens, with a code for each team. |
@@ -186,6 +186,9 @@ exercises/
 * `made_here` and `draft` are the builder's own marks. Leave them out of packs that ship with RIPPLE.
 * `at_min: null` makes an inject manual-only.
 * `to_roles: ["all"]` sends to everyone. File drops for `all` go to every role in `roles`.
+* `social` posts on the shared social sites and `news` publishes on the news site. Everyone sees them, so they need no roles, and with several teams they're posted once:
+  `"social": [{"site": "why", "name": "Nell Baxter", "text": "Is the water safe?", "likes": 264, "comments": 141}]` (`why`, `fakebook` or `linkup`) and
+  `"news": [{"title": "…", "category": "National", "summary": "…", "body": "One paragraph.\n\nAnother.", "byline": "Jo Matthews, Harbour Herald"}]`. A name with no account gets one.
 * An inject with a subject/body is an email; with `drop` it also drops files; with a `web` action it changes a website (see above); with none of these it is a facilitator-delivered prompt (*Mark delivered*). An inject can combine channels — e.g. email the SOC *and* deface the public site at the same moment.
 * Click **Reload from disk** on the Exercises tab after editing a pack.
 
