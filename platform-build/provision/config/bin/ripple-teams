@@ -215,21 +215,24 @@ def handle(team, host):
 
 
 def social_logins(d, remove):
-    """Everyone shares the social sites, so each team's organisation has an account of its own there. Its password is the team's."""
+    """Everyone shares the social sites, so each team's organisation has an account of its own there. Its password is the team's.
+    The exercise's other organisations, such as a supplier, have one each that nobody signs in to."""
     accounts = []
     for t in (d["teams"] or [dict(d["single"], id="", name="")]) if d["own"] else []:
         host = d["own"][0]
         there = f"{t['id']}.{host}" if t["id"] else host
         site = about(SITES / there)
         name = site.get("title") or host
-        accounts.append({"username": handle(t["id"], host), "name": f"{name} ({t['name']})" if t["id"] else name, "about": site.get("about", ""),
+        accounts.append({"username": handle(t["id"], host), "organisation": handle("", host), "name": f"{name} ({t['name']})" if t["id"] else name, "about": site.get("about", ""),
                          "website": f"http://{there}/", "password": t["password"]})
+    others = [handle("", h) for h in d["copy"] if h not in d["own"]]
     for app in APPS:
         root = pathlib.Path("/var/www") / app
         if (root / "api.php").exists():
             attempt(f"{app} accounts", lambda: run(
                 "runuser", "-u", "www-data", "--", "env", f"DB_NAME={app}_db", "php", "/usr/local/lib/ripple/social-account.php", root,
-                text=json.dumps({"accounts": accounts, "remove": remove, "db_user": social["SOCIAL_DB_USER"], "db_pass": social["SOCIAL_DB_PASS"]}), cwd="/"))
+                text=json.dumps({"accounts": accounts, "others": others, "remove": remove, "db_user": social["SOCIAL_DB_USER"], "db_pass": social["SOCIAL_DB_PASS"],
+                                 "demo_pass": social.get("SOCIAL_DEMO_PASS", "")}), cwd="/"))
     return [a["username"] for a in accounts]
 
 

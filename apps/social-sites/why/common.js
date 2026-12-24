@@ -66,7 +66,7 @@
     },
     initials(name) {
       const parts = String(name || "?").trim().split(/\s+/);
-      return ((parts[0] || "")[0] + (parts[1] || "")[0] || parts[0][0] || "?").toUpperCase();
+      return ((parts[0]?.[0] || "?") + (parts[1]?.[0] || "")).toUpperCase();
     },
     timeAgo(ts) {
       const s = Math.max(1, Math.floor(Date.now() / 1000 - ts));
@@ -149,6 +149,7 @@
       "align-items:center;gap:4px;user-select:none}" +
     ".media-btn:hover{text-decoration:underline}" +
     ".media-preview{position:relative;display:inline-block}" +
+    ".media-preview[hidden]{display:none}" +
     ".media-preview img{max-height:160px;max-width:100%;border-radius:12px;display:block}" +
     ".media-x{position:absolute;top:6px;right:6px;border:none;background:rgba(0,0,0,.6);" +
       "color:#fff;width:26px;height:26px;border-radius:50%;cursor:pointer;font-size:13px;line-height:1}" +

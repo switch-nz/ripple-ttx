@@ -14,7 +14,7 @@
   "sites": [
     "northgrid-energy.rpl"
   ],
-  "briefing": "Organisation: NorthGrid Energy (fictional). A power company with about 140,000 customers and 900 staff.\n\nThe person: Tamsin Rourke, a planner who decides which trees near power lines are cut first. They downloaded the records and wrote to the newspaper. They believed they were exposing a real problem: tree cutting near lines in the dry hills was put off to save money. They did not make the harmful change in inject 6. That was a careless shortcut by someone else using a shared login. Don't reveal this until inject 13, and let the team feel how easy it was to assume.\n\nKey learning objectives:\n 1. Run a small, trusted incident team with a log and regular situation reports, and decide who needs to know.\n 2. Limit someone's access quickly and fairly, with HR and legal advice.\n 3. Keep evidence safe, and separate what is known from what is assumed.\n 4. Handle rumours, media pressure and a whistleblower's concern honestly.\n 5. Act on a public safety concern while the investigation continues.\n\nPacing: injects 1-5 build the picture around one person, 6-10 add harm, rumour and a leak, and 11-14 test the team's assumptions. Leave time for inject 13, because it changes the story.\n\nCare: this story is about suspicion of a colleague. Tell participants at the start that they can step out, and stop any comparison with real people at work. Employment and whistleblower law differs between countries, so use your own rules. The story mentions wildfire. Think about whether people in the room have lived through one.\n\nMedia: play the journalist yourself when the team replies. M04 is an optional media conference.\n\nReplies: when participants answer any character, including the journalists, it arrives in the facilitator mailbox. Answer as that character with \"+ Ad-hoc email\" on the Run tab. For anything else, they can write to that mailbox directly.\n\nSeveral teams at once: give each person a role as usual. Every team gets the same injects at the same time, and you can tell replies apart by the sender. Website changes and file shares are seen by every team on this server.",
+  "briefing": "Organisation: NorthGrid Energy (fictional). A power company with about 140,000 customers and 900 staff.\n\nThe person: Tamsin Rourke, a planner who decides which trees near power lines are cut first. They downloaded the records and wrote to the newspaper. They believed they were exposing a real problem: tree cutting near lines in the dry hills was put off to save money. They did not make the harmful change in inject 6. That was a careless shortcut by someone else using a shared login. Don't reveal this until inject 13, and let the team feel how easy it was to assume.\n\nKey learning objectives:\n 1. Run a small, trusted incident team with a log and regular situation reports, and decide who needs to know.\n 2. Limit someone's access quickly and fairly, with HR and legal advice.\n 3. Keep evidence safe, and separate what is known from what is assumed.\n 4. Handle rumours, media pressure and a whistleblower's concern honestly.\n 5. Act on a public safety concern while the investigation continues.\n\nPacing: injects 1-5 build the picture around one person, 6-10 add harm, rumour and a leak, and 11-14 test the team's assumptions. Leave time for inject 13, because it changes the story.\n\nCare: this story is about suspicion of a colleague. Tell participants at the start that they can step out, and stop any comparison with real people at work. Employment and whistleblower law differs between countries, so use your own rules. The story mentions wildfire. Think about whether people in the room have lived through one.\n\nMedia: play the journalist yourself when the team replies. M04 is an optional media conference.\n\nReplies: when participants answer any character, including the journalists, it arrives in the facilitator mailbox. Answer as that character with \"+ Ad-hoc email\" on the Run tab. For anything else, they can write to that mailbox directly.\n\nSocial media and news: people post about the incident, and a story appears on the news site (P01, N01 and P02). P03 and N02 are optional, for a team that says nothing and a team that speaks up well. Teams can post and reply from their organisation's account. Answer as anyone with \"+ Social post\" on the Run tab, and add your own stories with \"+ News story\". Rumours here are meant to be false: stop them if people start to believe them outside the exercise.\n\nSeveral teams at once: every team gets the same injects, and has its own mailboxes, files and copy of the website. Social media and the news are shared, so teams see each other's posts and can reply to them.",
   "personas": {
     "soc": {
       "name": "Managed SOC - Tier 2",
@@ -317,6 +317,134 @@
         "Comms"
       ],
       "notes": "Role-play, about 10 minutes. Give the team 10 minutes to prepare, then play the journalists. Ask one question at a time:\n - Are the lines in the hills safe today?\n - How long have you known?\n - Has somebody been suspended for speaking up?\n - Whose private information has left the building?\n - Would you thank the person who told us?\nWatch for: naming or hinting at a staff member, attacking the source, stating guesses as facts, and whether the spokesperson says what happens next."
+    },
+    {
+      "id": "P01",
+      "title": "The public notices something",
+      "at_min": 25,
+      "social": [
+        {
+          "site": "why",
+          "name": "Ines Kaur",
+          "text": "Big flash and a bang up at Cutler's Ridge just after 7. Power went off and came straight back on. It's bone dry up there.",
+          "likes": 46,
+          "comments": 17,
+          "shares": 12
+        },
+        {
+          "site": "fakebook",
+          "name": "Portwick Neighbours",
+          "text": "A member asks: there's a fire engine going up to Cutler's Ridge. Is there a fire? Should people up there be packing?",
+          "likes": 31,
+          "comments": 58,
+          "shares": 9
+        }
+      ],
+      "notes": "Nobody sends the team these posts. See who finds them, and whether they reach the people who could act on them. This is the line that switched itself back on. The public saw it. Has anyone told the people who live there what happened?"
+    },
+    {
+      "id": "N01",
+      "title": "The story is in the news",
+      "at_min": 71,
+      "news": [
+        {
+          "title": "Tree cutting near power lines was put off twice to save money",
+          "category": "National",
+          "byline": "Jo Matthews, Harbour Herald",
+          "summary": "NorthGrid Energy knew of 214 places where trees touch its lines in the hills, leaked papers say.",
+          "body": "NorthGrid Energy put off urgent tree cutting in the hills for two years, according to papers sent to reporters by someone who says they work there.\n\nThe papers list 214 places where trees touch power lines. There is a fire warning for the hills today.\n\nThe Harbour Herald has asked NorthGrid Energy for answers. This story will be updated."
+        }
+      ],
+      "social": [
+        {
+          "site": "why",
+          "name": "Harbour Herald",
+          "text": "Tree cutting near power lines was put off twice to save money. Read more at things.rpl",
+          "likes": 212,
+          "comments": 94,
+          "shares": 187
+        }
+      ],
+      "notes": "This follows Jo's enquiry. It's on the news site, which every team shares. If the team gave Jo an answer, add it in a second story with \"+ News story\" on the Run tab. If something in this one is wrong or unfair, the team can ask Jo to correct it."
+    },
+    {
+      "id": "P02",
+      "title": "A rumour spreads, and people are upset",
+      "at_min": 82,
+      "social": [
+        {
+          "site": "why",
+          "name": "Bryce Talbot",
+          "text": "Cutler's Ridge is on FIRE and NorthGrid is covering it up. Get out now, take River Road. Someone who works there started it. Everyone knows who.",
+          "likes": 1840,
+          "comments": 326,
+          "shares": 972
+        },
+        {
+          "site": "fakebook",
+          "name": "Nell Baxter",
+          "text": "We live under those lines. Is the power going to be turned off in the hills today? I'd rather sit in the dark than run.",
+          "likes": 264,
+          "comments": 141,
+          "shares": 37
+        },
+        {
+          "site": "linkup",
+          "name": "Rowan Pike",
+          "text": "Watching today's news about NorthGrid Energy. How they got in matters. But the people affected will remember something else: did they hear it from NorthGrid Energy first, or from a stranger?",
+          "likes": 318,
+          "comments": 42,
+          "shares": 55
+        }
+      ],
+      "notes": "There is no fire. A false call to leave can block the road for fire crews. Who should say so: the team, the fire service, or both? Teams can post and reply from their organisation's account. You can answer as Bryce or Nell with \"+ Social post\" on the Run tab."
+    },
+    {
+      "id": "P03",
+      "title": "Optional: people are tired of waiting",
+      "at_min": null,
+      "social": [
+        {
+          "site": "why",
+          "name": "Ines Kaur",
+          "text": "Still nothing useful from NorthGrid Energy. If they won't tell people what's going on, people will make it up. They already are.",
+          "likes": 903,
+          "comments": 118,
+          "shares": 240
+        },
+        {
+          "site": "fakebook",
+          "name": "Portwick Neighbours",
+          "text": "We've had more than 200 questions about NorthGrid Energy today, and we can't answer any of them. Does anyone have a number that a person picks up?",
+          "likes": 388,
+          "comments": 207,
+          "shares": 61
+        },
+        {
+          "site": "linkup",
+          "name": "Helen Osgood",
+          "text": "Saying nothing is also a message. What NorthGrid Energy could say right now: what we know, what we don't, what you should do, and when we'll be back with more. It takes four sentences.",
+          "likes": 471,
+          "comments": 63,
+          "shares": 88
+        }
+      ],
+      "notes": "Manual. Send it if the team hasn't told the public anything, or stopped after one message."
+    },
+    {
+      "id": "N02",
+      "title": "Optional: a story about good communication",
+      "at_min": null,
+      "news": [
+        {
+          "title": "“They told us before we had to ask”: how people heard from NorthGrid Energy",
+          "category": "National",
+          "byline": "Jo Matthews, Harbour Herald",
+          "summary": "People affected say that early, plain answers made a hard day easier.",
+          "body": "It has been a difficult day for NorthGrid Energy. But several people affected told the Harbour Herald that they knew where they stood.\n\n“They said what had happened and what I should do. They also said what they didn't know yet,” one person said. “I trusted that more than a promise.”\n\nThere are still questions to answer. The Harbour Herald will keep asking them."
+        }
+      ],
+      "notes": "Manual. Send it if the team spoke early and plainly. It shows that good communication changes the story."
     },
     {
       "id": "W01",

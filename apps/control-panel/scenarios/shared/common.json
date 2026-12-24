@@ -1,35 +1,278 @@
 {
-  "briefing_end": "Media: play the journalist yourself when the team replies. M04 is an optional media conference.\n\nReplies: when participants answer any character, including the journalists, it arrives in the facilitator mailbox. Answer as that character with \"+ Ad-hoc email\" on the Run tab. For anything else, they can write to that mailbox directly.\n\nSeveral teams at once: give each person a role as usual. Every team gets the same injects at the same time, and you can tell replies apart by the sender. Website changes and file shares are seen by every team on this server.",
+  "briefing_end": "Media: play the journalist yourself when the team replies. M04 is an optional media conference.\n\nReplies: when participants answer any character, including the journalists, it arrives in the facilitator mailbox. Answer as that character with \"+ Ad-hoc email\" on the Run tab. For anything else, they can write to that mailbox directly.\n\nSocial media and news: people post about the incident, and a story appears on the news site (P01, N01 and P02). P03 and N02 are optional, for a team that says nothing and a team that speaks up well. Teams can post and reply from their organisation's account. Answer as anyone with \"+ Social post\" on the Run tab, and add your own stories with \"+ News story\". Rumours here are meant to be false: stop them if people start to believe them outside the exercise.\n\nSeveral teams at once: every team gets the same injects, and has its own mailboxes, files and copy of the website. Social media and the news are shared, so teams see each other's posts and can reply to them.",
   "personas": {
-    "soc": {"name": "Managed SOC - Tier 2", "email": "soc@{domain}"},
-    "ceo": {"name": "Office of the Chief Executive", "email": "ceo.office@{domain}"},
-    "ops": {"name": "{{ops_name}}", "email": "{{ops_email}}@{domain}"},
-    "front": {"name": "{{front_name}}", "email": "{{front_email}}@{domain}"},
-    "people": {"name": "Grace Obi (People and Culture)", "email": "grace.obi@{domain}"},
-    "media": {"name": "Jo Matthews (Harbour Herald)", "email": "newsdesk@harbourherald.example"},
-    "tv": {"name": "Priya Nand (Coastline News)", "email": "priya.nand@coastlinenews.example"},
-    "reg": {"name": "{{reg_name}}", "email": "{{reg_email}}"}
+    "soc": {
+      "name": "Managed SOC - Tier 2",
+      "email": "soc@{domain}"
+    },
+    "ceo": {
+      "name": "Office of the Chief Executive",
+      "email": "ceo.office@{domain}"
+    },
+    "ops": {
+      "name": "{{ops_name}}",
+      "email": "{{ops_email}}@{domain}"
+    },
+    "front": {
+      "name": "{{front_name}}",
+      "email": "{{front_email}}@{domain}"
+    },
+    "people": {
+      "name": "Grace Obi (People and Culture)",
+      "email": "grace.obi@{domain}"
+    },
+    "media": {
+      "name": "Jo Matthews (Harbour Herald)",
+      "email": "newsdesk@harbourherald.example"
+    },
+    "tv": {
+      "name": "Priya Nand (Coastline News)",
+      "email": "priya.nand@coastlinenews.example"
+    },
+    "reg": {
+      "name": "{{reg_name}}",
+      "email": "{{reg_email}}"
+    }
   },
   "web_injects": [
-    {"id": "W01", "title": "Public website is defaced", "at_min": null, "web": [{"site": "{{site}}", "action": "deface", "page": "files/deface.html"}],
-     "notes": "Manual. Uses the {{org}} site ({{site}}), which comes with the platform. Send it if the team is slow to speak publicly. Restore it from the Websites tab or with the reset."},
-    {"id": "W02", "title": "Public website is down (503)", "at_min": null, "web": [{"site": "{{site}}", "action": "nginx503"}],
-     "notes": "Manual. The site stops working, so Comms needs another way to reach {{people}}. Restore it from the Websites tab or with the reset."}
+    {
+      "id": "W01",
+      "title": "Public website is defaced",
+      "at_min": null,
+      "web": [
+        {
+          "site": "{{site}}",
+          "action": "deface",
+          "page": "files/deface.html"
+        }
+      ],
+      "notes": "Manual. Uses the {{org}} site ({{site}}), which comes with the platform. Send it if the team is slow to speak publicly. Restore it from the Websites tab or with the reset."
+    },
+    {
+      "id": "W02",
+      "title": "Public website is down (503)",
+      "at_min": null,
+      "web": [
+        {
+          "site": "{{site}}",
+          "action": "nginx503"
+        }
+      ],
+      "notes": "Manual. The site stops working, so Comms needs another way to reach {{people}}. Restore it from the Websites tab or with the reset."
+    }
   ],
   "slides_start": [
-    {"id": "start", "title": "{{name}}", "body": "A cyber security exercise\nWe'll start soon", "layout": "title", "animation": "rise",
-     "notes": "On screen while people arrive and sign in. Hand out the login slips."},
-    {"id": "how", "title": "How this works", "body": "Everything you'll see is invented. Nobody is being tested.\nMessages arrive by email. Files arrive in your role's file share.\nReply to people as you would at work. Someone will answer.\nTalk to each other: no single role has the whole story.\nNeed help? Email the facilitator.", "layout": "bullets",
-     "notes": "Explain that anyone can step out at any time. Agree what stops the exercise if something real happens. Point out the facilitator's address on the login slips."},
-    {"id": "scene", "title": "You are {{org}}", "body": "{{size}}\n{{scene}}", "layout": "bullets",
-     "notes": "Read this aloud, then ask people to introduce their role. Start the exercise in the control panel when the room is ready."}
+    {
+      "id": "start",
+      "title": "{{name}}",
+      "body": "A cyber security exercise\nWe'll start soon",
+      "layout": "title",
+      "animation": "rise",
+      "notes": "On screen while people arrive and sign in. Hand out the login slips."
+    },
+    {
+      "id": "how",
+      "title": "How this works",
+      "body": "Everything is invented, and nobody is being tested.\nMessages arrive by email, and files in your role's file share.\nKeep an eye on the news and social media too.\nReply as you would at work. Someone will answer. Need help? Email the facilitator.\nTalk to each other: no single role has the whole story.",
+      "layout": "bullets",
+      "notes": "Explain that anyone can step out at any time. Agree what stops the exercise if something real happens. Point out the facilitator's address on the login slips."
+    },
+    {
+      "id": "scene",
+      "title": "You are {{org}}",
+      "body": "{{size}}\n{{scene}}",
+      "layout": "bullets",
+      "notes": "Read this aloud, then ask people to introduce their role. Start the exercise in the control panel when the room is ready."
+    }
   ],
   "slides_end": [
-    {"id": "W01", "title": "Something has changed on your public website", "body": "Take a look: http://{{site}}\nWho needs to know, and who can fix it?", "layout": "center"},
-    {"id": "W02", "title": "Your public website is down", "body": "http://{{site}}\nHow else can you reach people?", "layout": "center"},
-    {"id": "debrief", "title": "The exercise has ended", "body": "What went well?\nWhat surprised you?\nWhen did you have different facts from each other?\n{{debrief}}", "layout": "bullets",
-     "notes": "Give everyone a moment first. Then go round the room, starting with the quietest role. Use the incident log and the one-page brief."},
-    {"id": "actions", "title": "Take three things back to work", "body": "What will you change?\nWho will do it?\nBy when?", "layout": "bullets",
-     "notes": "Write these down before people leave."}
+    {
+      "id": "W01",
+      "title": "Something has changed on your public website",
+      "body": "Take a look: http://{{site}}\nWho needs to know, and who can fix it?",
+      "layout": "center"
+    },
+    {
+      "id": "W02",
+      "title": "Your public website is down",
+      "body": "http://{{site}}\nHow else can you reach people?",
+      "layout": "center"
+    },
+    {
+      "id": "debrief",
+      "title": "The exercise has ended",
+      "body": "What went well?\nWhat surprised you?\nWhen did you have different facts from each other?\n{{debrief}}",
+      "layout": "bullets",
+      "notes": "Give everyone a moment first. Then go round the room, starting with the quietest role. Use the incident log and the one-page brief."
+    },
+    {
+      "id": "actions",
+      "title": "Take three things back to work",
+      "body": "What will you change?\nWho will do it?\nBy when?",
+      "layout": "bullets",
+      "notes": "Write these down before people leave."
+    }
+  ],
+  "public_injects": [
+    {
+      "id": "P01",
+      "title": "The public notices something",
+      "at_min": 25,
+      "social": [
+        {
+          "site": "why",
+          "name": "Ines Kaur",
+          "text": "{{post_why}}",
+          "likes": 46,
+          "comments": 17,
+          "shares": 12
+        },
+        {
+          "site": "fakebook",
+          "name": "Portwick Neighbours",
+          "text": "{{post_fakebook}}",
+          "likes": 31,
+          "comments": 58,
+          "shares": 9
+        }
+      ],
+      "notes": "Nobody sends the team these posts. See who finds them, and whether they reach the people who could act on them. {{post_notes}}"
+    },
+    {
+      "id": "N01",
+      "title": "The story is in the news",
+      "at_min": 71,
+      "news": [
+        {
+          "title": "{{news_title}}",
+          "category": "National",
+          "byline": "Jo Matthews, Harbour Herald",
+          "summary": "{{news_summary}}",
+          "body": "{{news_lead}}\n\n{{news_more}}\n\nThe Harbour Herald has asked {{org}} for answers. This story will be updated."
+        }
+      ],
+      "social": [
+        {
+          "site": "why",
+          "name": "Harbour Herald",
+          "text": "{{news_title}}. Read more at things.rpl",
+          "likes": 212,
+          "comments": 94,
+          "shares": 187
+        }
+      ],
+      "notes": "This follows Jo's enquiry. It's on the news site, which every team shares. If the team gave Jo an answer, add it in a second story with \"+ News story\" on the Run tab. If something in this one is wrong or unfair, the team can ask Jo to correct it."
+    },
+    {
+      "id": "P02",
+      "title": "A rumour spreads, and people are upset",
+      "at_min": 82,
+      "social": [
+        {
+          "site": "why",
+          "name": "Bryce Talbot",
+          "text": "{{rumour_why}}",
+          "likes": 1840,
+          "comments": 326,
+          "shares": 972
+        },
+        {
+          "site": "fakebook",
+          "name": "Nell Baxter",
+          "text": "{{question_fakebook}}",
+          "likes": 264,
+          "comments": 141,
+          "shares": 37
+        },
+        {
+          "site": "linkup",
+          "name": "Rowan Pike",
+          "text": "Watching today's news about {{org}}. How they got in matters. But the people affected will remember something else: did they hear it from {{org}} first, or from a stranger?",
+          "likes": 318,
+          "comments": 42,
+          "shares": 55
+        }
+      ],
+      "notes": "{{rumour_notes}} Teams can post and reply from their organisation's account. You can answer as Bryce or Nell with \"+ Social post\" on the Run tab."
+    },
+    {
+      "id": "P03",
+      "title": "Optional: people are tired of waiting",
+      "at_min": null,
+      "social": [
+        {
+          "site": "why",
+          "name": "Ines Kaur",
+          "text": "Still nothing useful from {{org}}. If they won't tell people what's going on, people will make it up. They already are.",
+          "likes": 903,
+          "comments": 118,
+          "shares": 240
+        },
+        {
+          "site": "fakebook",
+          "name": "Portwick Neighbours",
+          "text": "We've had more than 200 questions about {{org}} today, and we can't answer any of them. Does anyone have a number that a person picks up?",
+          "likes": 388,
+          "comments": 207,
+          "shares": 61
+        },
+        {
+          "site": "linkup",
+          "name": "Helen Osgood",
+          "text": "Saying nothing is also a message. What {{org}} could say right now: what we know, what we don't, what you should do, and when we'll be back with more. It takes four sentences.",
+          "likes": 471,
+          "comments": 63,
+          "shares": 88
+        }
+      ],
+      "notes": "Manual. Send it if the team hasn't told the public anything, or stopped after one message."
+    },
+    {
+      "id": "N02",
+      "title": "Optional: a story about good communication",
+      "at_min": null,
+      "news": [
+        {
+          "title": "“They told us before we had to ask”: how people heard from {{org}}",
+          "category": "National",
+          "byline": "Jo Matthews, Harbour Herald",
+          "summary": "People affected say that early, plain answers made a hard day easier.",
+          "body": "It has been a difficult day for {{org}}. But several people affected told the Harbour Herald that they knew where they stood.\n\n“They said what had happened and what I should do. They also said what they didn't know yet,” one person said. “I trusted that more than a promise.”\n\nThere are still questions to answer. The Harbour Herald will keep asking them."
+        }
+      ],
+      "notes": "Manual. Send it if the team spoke early and plainly. It shows that good communication changes the story."
+    }
+  ],
+  "public_slides": [
+    {
+      "id": "P01",
+      "title": "People are talking online",
+      "body": "Look at http://why.rpl and http://fakebook.rpl\nWhat have they noticed?\nWho in your team needs to know?",
+      "layout": "bullets"
+    },
+    {
+      "id": "N01",
+      "title": "You're in the news",
+      "body": "Read it at http://things.rpl\nWhat is right, and what is wrong?\nWhat do you want people to know?",
+      "layout": "bullets"
+    },
+    {
+      "id": "P02",
+      "title": "A rumour is spreading",
+      "body": "Look at social media again.\nIs it true, and how do you know?\nWho needs an answer from you first?",
+      "layout": "bullets"
+    },
+    {
+      "id": "P03",
+      "title": "People are waiting to hear from you",
+      "body": "Look at social media.\nWhat can you tell them now?",
+      "layout": "center"
+    },
+    {
+      "id": "N02",
+      "title": "There's a new story in the news",
+      "body": "Read it at http://things.rpl\nWhat did you do that made the difference?",
+      "layout": "center"
+    }
   ]
 }

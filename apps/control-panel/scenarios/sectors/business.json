@@ -49,7 +49,17 @@
     "conference_question": "Why did you carry on with your sale?",
     "person_email": "p.wetherby@homemail.example",
     "person_subject": "I paid the redelivery fee",
-    "person_text": "I'm 79. I got a text about my new kettle and paid the fee. Then they took 2,900 out of my account.\n\nIt knew what I'd bought. I thought it was you. The bank says it's my fault.\n\nWill you help me?\n\nP. Wetherby"
+    "person_text": "I'm 79. I got a text about my new kettle and paid the fee. Then they took 2,900 out of my account.\n\nIt knew what I'd bought. I thought it was you. The bank says it's my fault.\n\nWill you help me?\n\nP. Wetherby",
+    "post_why": "Just got a text about “the kettle you ordered from Tidewell”, asking for a 3.50 redelivery fee. I did order a kettle. How do they know that?",
+    "post_fakebook": "A member asks: is anyone else getting texts about their Tidewell parcel? My mum paid one and now her bank card has been stopped.",
+    "news_title": "Shoppers lose money to texts that know what they bought",
+    "news_summary": "The messages name real orders from Tidewell Homewares. The details were stolen from a delivery company.",
+    "news_lead": "Scam texts that name the exact item a person has ordered are being sent to customers of Tidewell Homewares, on the first day of its biggest sale.",
+    "news_more": "The orders were delivered by Parcelwren, which has had its records stolen. They include notes to drivers, such as where a key is hidden.",
+    "rumour_why": "There's a Parcelwren van on Quarry Road and the driver is taking photos of front doors. This is how they choose who to rob. If you see one, follow it.",
+    "question_fakebook": "I wrote “key under the blue pot” in the delivery box last week. Should I be worried? Why has nobody told us?",
+    "post_notes": "The advice people need is simple and can go out now: don't pay, and we never ask for a fee by text.",
+    "rumour_notes": "Drivers photograph parcels at the door as proof of delivery. This post could get one of them hurt. Who warns Parcelwren, and who tells the public?"
   },
   "ransomware": {
     "scene": "It's just after six on a Friday, and stores open at eight.\nPay day is on Monday.",
@@ -96,7 +106,17 @@
     "conference_question": "Did you know the night light was dangerous?",
     "person_email": "j.castellane@homemail.example",
     "person_subject": "night light",
-    "person_text": "I bought two of the Moonbeam night lights for my twins. Someone in the store told me they're dangerous but couldn't tell me why.\n\nAre they? They're plugged in right now.\n\nJ. Castellane"
+    "person_text": "I bought two of the Moonbeam night lights for my twins. Someone in the store told me they're dangerous but couldn't tell me why.\n\nAre they? They're plugged in right now.\n\nJ. Castellane",
+    "post_why": "Tidewell on Harbour Street isn't taking cards. Handwritten sign, one very stressed person on the door. Anyone know what's up?",
+    "post_fakebook": "A member asks: our Tidewell night light gets very hot. Is it only ours? I tried to ring them and nobody can look anything up.",
+    "news_title": "Tills go dark in 42 Tidewell stores",
+    "news_summary": "The retailer can't take card payments, and staff say they don't know if they'll be paid on Monday.",
+    "news_lead": "Shoppers found handwritten signs at Tidewell Homewares this morning, after its tills stopped working in all 42 stores.",
+    "news_more": "People who work there say that customer records and staff pay are locked as well. A criminal group says it is responsible.",
+    "rumour_why": "If you used a card at Tidewell in the last year, your account is being emptied RIGHT NOW. Cancel all your cards today. The banks won't tell you.",
+    "question_fakebook": "Has anyone else had a night light from Tidewell get too hot to touch? I took it out of my son's room last night. Is there a list somewhere?",
+    "post_notes": "The night light question is about a child's safety, and it can't wait for the computers. Does Comms pass it to the right person?",
+    "rumour_notes": "There is no sign that card numbers were taken. If the team isn't sure, it can say what it has checked and what to look out for."
   },
   "insider-threat": {
     "scene": "It's a normal Thursday morning.\nThe new season's prices went live overnight.",
@@ -137,6 +157,16 @@
     "deface_line": "31 complaints about a night light that burns children. The plan was to wait until after the sale.",
     "person_email": "r.abernathy@homemail.example",
     "person_subject": "31 complaints??",
-    "person_text": "I was one of the 31. I sent you a photo of my daughter's hand. You sent me a 10 percent voucher.\n\nNow a reporter has rung me at work about it. How did they get my number?\n\nR. Abernathy"
+    "person_text": "I was one of the 31. I sent you a photo of my daughter's hand. You sent me a 10 percent voucher.\n\nNow a reporter has rung me at work about it. How did they get my number?\n\nR. Abernathy",
+    "post_why": "Is Tidewell's website giving money away? A friend got a refund for something they never bought. There's a video showing you how.",
+    "post_fakebook": "A member asks: our Tidewell night light left a brown mark on the shelf. Has anyone else had that? It's in my daughter's room.",
+    "news_title": "Retailer had 31 complaints about night light that burns children",
+    "news_summary": "Tidewell Homewares put off talking about the problem until after its sale, leaked papers say.",
+    "news_lead": "Tidewell Homewares has had 31 complaints about a children's night light that gets hot enough to burn, and it is still on sale.",
+    "news_more": "The complaints are in papers sent to reporters by someone who says they work there. Notes from a meeting say: “Wait until after the sale.”",
+    "rumour_why": "I've been told who leaked it. Works in the office, first name Silas. He was selling your details to another shop. Ask him about it.",
+    "question_fakebook": "I have two of these night lights. Do I bring them back? Will I get my money? Why is it still on the front page with 20 percent off?",
+    "post_notes": "The refund video is costing money every minute, and the night light can hurt someone. Which does the team deal with first?",
+    "rumour_notes": "The person named isn't involved. The team can say the claim is wrong, but should it talk about any member of staff in public?"
   }
 }

@@ -250,8 +250,9 @@ For each app that's present, the script:
 
 The administrator and demo account passwords are generated per server and
 recorded in `credentials.txt`. Between exercises, the control panel's reset runs
-`ripple-social-reset`, which removes participants' posts from why, fakebook and
-linkup and restores the demo content. It leaves the news site alone.
+`ripple-social-reset`, which puts why, fakebook, linkup and the news site back to
+their starting posts and stories. Stories written on the news site itself go too.
+During an exercise, the control panel posts through `ripple-social`.
 
 ### 4.8a — VirusPartial (`57-viruspartial.sh`)
 - A pretend file checker at `viruspartial.rpl`, with prepared results. Static files only, in
@@ -322,7 +323,7 @@ linkup and restores the demo content. It leaves the news site alone.
 - **Soft reset**, for between runs on the same day: the control panel's Reset
   tab. It rewinds the exercise, empties participants' mailboxes and the file
   shares, restores changed websites, undoes whatever was changed on the WordPress
-  sites since the exercise started, and resets the social sites. With teams, it can
+  sites since the exercise started, and puts social media and the news back to their starting posts and stories. With teams, it can
   reset one and leave the others alone.
 
 ---

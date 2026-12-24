@@ -14,7 +14,7 @@
   "sites": [
     "aquaflow-water.rpl"
   ],
-  "briefing": "Organisation: AquaFlow Water Services (fictional). About 180,000 customers and two treatment plants, Northbank and Riverside.\n\nKey learning objectives:\n 1. Run one incident team that joins IT and day-to-day decisions, with a log and regular situation reports.\n 2. Keep the most important services going without computers, and decide who has the authority.\n 3. Tell staff, customers and partners the same thing, early.\n 4. Respond to extortion with police, insurer and legal advice, not in a rush.\n 5. Show the public that water is safe when the usual proof is locked.\n\nPacing: injects 1-4 set the scene and form the incident team, 5-9 bring safety, staff, media and extortion pressure, and 10-14 test whether the team is still working from one set of facts. Skip inject 11 or 13 if time is short.\n\nCare: the story mentions home dialysis and a hospital losing water pressure.\n\nMedia: play the journalist yourself when the team replies. M04 is an optional media conference.\n\nReplies: when participants answer any character, including the journalists, it arrives in the facilitator mailbox. Answer as that character with \"+ Ad-hoc email\" on the Run tab. For anything else, they can write to that mailbox directly.\n\nSeveral teams at once: give each person a role as usual. Every team gets the same injects at the same time, and you can tell replies apart by the sender. Website changes and file shares are seen by every team on this server.",
+  "briefing": "Organisation: AquaFlow Water Services (fictional). About 180,000 customers and two treatment plants, Northbank and Riverside.\n\nKey learning objectives:\n 1. Run one incident team that joins IT and day-to-day decisions, with a log and regular situation reports.\n 2. Keep the most important services going without computers, and decide who has the authority.\n 3. Tell staff, customers and partners the same thing, early.\n 4. Respond to extortion with police, insurer and legal advice, not in a rush.\n 5. Show the public that water is safe when the usual proof is locked.\n\nPacing: injects 1-4 set the scene and form the incident team, 5-9 bring safety, staff, media and extortion pressure, and 10-14 test whether the team is still working from one set of facts. Skip inject 11 or 13 if time is short.\n\nCare: the story mentions home dialysis and a hospital losing water pressure.\n\nMedia: play the journalist yourself when the team replies. M04 is an optional media conference.\n\nReplies: when participants answer any character, including the journalists, it arrives in the facilitator mailbox. Answer as that character with \"+ Ad-hoc email\" on the Run tab. For anything else, they can write to that mailbox directly.\n\nSocial media and news: people post about the incident, and a story appears on the news site (P01, N01 and P02). P03 and N02 are optional, for a team that says nothing and a team that speaks up well. Teams can post and reply from their organisation's account. Answer as anyone with \"+ Social post\" on the Run tab, and add your own stories with \"+ News story\". Rumours here are meant to be false: stop them if people start to believe them outside the exercise.\n\nSeveral teams at once: every team gets the same injects, and has its own mailboxes, files and copy of the website. Social media and the news are shared, so teams see each other's posts and can reply to them.",
   "personas": {
     "soc": {
       "name": "Managed SOC - Tier 2",
@@ -329,6 +329,134 @@
         "Comms"
       ],
       "notes": "Role-play, about 10 minutes. Give the team 10 minutes to prepare, then play the journalists. Ask one question at a time:\n - Would you give this water to your own children tonight?\n - Has anyone been harmed because of this?\n - Whose information was stolen?\n - Will you pay the criminals?\n - Why should people trust you with their information again?\nWatch for: guessing about cause or blame, answers that contradict earlier statements, jargon, and whether the spokesperson says when the next update is."
+    },
+    {
+      "id": "P01",
+      "title": "The public notices something",
+      "at_min": 25,
+      "social": [
+        {
+          "site": "why",
+          "name": "Ines Kaur",
+          "text": "Tried to report a leak on Kelso Road. AquaFlow's phone line says “we can't see our maps today”. What does that mean?",
+          "likes": 46,
+          "comments": 17,
+          "shares": 12
+        },
+        {
+          "site": "fakebook",
+          "name": "Portwick Neighbours",
+          "text": "A member asks: there's water pouring down Kelso Road and it's getting worse. Has anyone managed to get through to AquaFlow?",
+          "likes": 31,
+          "comments": 58,
+          "shares": 9
+        }
+      ],
+      "notes": "Nobody sends the team these posts. See who finds them, and whether they reach the people who could act on them. The burst on Kelso Road is real, and the public saw it as soon as the crews did. Is anyone passing on what people post?"
+    },
+    {
+      "id": "N01",
+      "title": "The story is in the news",
+      "at_min": 71,
+      "news": [
+        {
+          "title": "Water company locked out of its own systems",
+          "category": "National",
+          "byline": "Jo Matthews, Harbour Herald",
+          "summary": "AquaFlow Water Services can't open its maps, lab results or bills. It has not said when it will be able to.",
+          "body": "The company that supplies water to 180,000 homes and businesses has lost the use of its office computers, people who work there say.\n\nLab results, network maps and customer bills are all out of reach. The treatment plants are run by separate systems.\n\nThe Harbour Herald has asked AquaFlow Water Services for answers. This story will be updated."
+        }
+      ],
+      "social": [
+        {
+          "site": "why",
+          "name": "Harbour Herald",
+          "text": "Water company locked out of its own systems. Read more at things.rpl",
+          "likes": 212,
+          "comments": 94,
+          "shares": 187
+        }
+      ],
+      "notes": "This follows Jo's enquiry. It's on the news site, which every team shares. If the team gave Jo an answer, add it in a second story with \"+ News story\" on the Run tab. If something in this one is wrong or unfair, the team can ask Jo to correct it."
+    },
+    {
+      "id": "P02",
+      "title": "A rumour spreads, and people are upset",
+      "at_min": 82,
+      "social": [
+        {
+          "site": "why",
+          "name": "Bryce Talbot",
+          "text": "No lab results means NOBODY has tested the water today. They're just hoping. Don't give it to babies. Share this before it gets taken down.",
+          "likes": 1840,
+          "comments": 326,
+          "shares": 972
+        },
+        {
+          "site": "fakebook",
+          "name": "Nell Baxter",
+          "text": "The supermarket has no bottled water left. Is it safe to make up my nephew's formula? I can't get a straight answer from anyone.",
+          "likes": 264,
+          "comments": 141,
+          "shares": 37
+        },
+        {
+          "site": "linkup",
+          "name": "Rowan Pike",
+          "text": "Watching today's news about AquaFlow Water Services. How they got in matters. But the people affected will remember something else: did they hear it from AquaFlow Water Services first, or from a stranger?",
+          "likes": 318,
+          "comments": 42,
+          "shares": 55
+        }
+      ],
+      "notes": "Samples can be tested by hand, so this is wrong. The team must be able to say who has tested the water, and when. Teams can post and reply from their organisation's account. You can answer as Bryce or Nell with \"+ Social post\" on the Run tab."
+    },
+    {
+      "id": "P03",
+      "title": "Optional: people are tired of waiting",
+      "at_min": null,
+      "social": [
+        {
+          "site": "why",
+          "name": "Ines Kaur",
+          "text": "Still nothing useful from AquaFlow Water Services. If they won't tell people what's going on, people will make it up. They already are.",
+          "likes": 903,
+          "comments": 118,
+          "shares": 240
+        },
+        {
+          "site": "fakebook",
+          "name": "Portwick Neighbours",
+          "text": "We've had more than 200 questions about AquaFlow Water Services today, and we can't answer any of them. Does anyone have a number that a person picks up?",
+          "likes": 388,
+          "comments": 207,
+          "shares": 61
+        },
+        {
+          "site": "linkup",
+          "name": "Helen Osgood",
+          "text": "Saying nothing is also a message. What AquaFlow Water Services could say right now: what we know, what we don't, what you should do, and when we'll be back with more. It takes four sentences.",
+          "likes": 471,
+          "comments": 63,
+          "shares": 88
+        }
+      ],
+      "notes": "Manual. Send it if the team hasn't told the public anything, or stopped after one message."
+    },
+    {
+      "id": "N02",
+      "title": "Optional: a story about good communication",
+      "at_min": null,
+      "news": [
+        {
+          "title": "“They told us before we had to ask”: how people heard from AquaFlow Water Services",
+          "category": "National",
+          "byline": "Jo Matthews, Harbour Herald",
+          "summary": "People affected say that early, plain answers made a hard day easier.",
+          "body": "It has been a difficult day for AquaFlow Water Services. But several people affected told the Harbour Herald that they knew where they stood.\n\n“They said what had happened and what I should do. They also said what they didn't know yet,” one person said. “I trusted that more than a promise.”\n\nThere are still questions to answer. The Harbour Herald will keep asking them."
+        }
+      ],
+      "notes": "Manual. Send it if the team spoke early and plainly. It shows that good communication changes the story."
     },
     {
       "id": "W01",

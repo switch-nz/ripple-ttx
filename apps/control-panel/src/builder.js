@@ -38,6 +38,8 @@ const Builder = (() => {
   const inOrder = () => B.ex.injects.slice().sort((a,b) => (a.at_min == null) - (b.at_min == null) || (a.at_min||0) - (b.at_min||0));
   function autoSlide(i){
     const to = i.to_roles.includes("all") || !i.to_roles.length ? "everyone" : i.to_roles.length < 2 ? i.to_roles[0] : i.to_roles.slice(0,-1).join(", ") + " and " + i.to_roles.at(-1);
+    if(!(i.subject || i.body || i.drop?.length) && (i.social?.length || i.news?.length))
+      return i.social?.length ? {title:"People are talking online", body:"Check social media" + (i.news?.length ? " and the news." : ".")} : {title:"There's a new story in the news", body:"Check the news site."};
     const what = i.subject || i.body ? "Check your email." : i.drop?.length ? "Check your file share." : "Listen to the facilitator.";
     return {title:"A message for " + to, body:what};
   }
@@ -127,7 +129,7 @@ const Builder = (() => {
       <datalist id="bTypes">${known("incident_type").map(s => `<option value="${esc(s)}">`).join("")}</datalist>
       <label class="f" style="max-width:200px"><span>How long it takes, in minutes</span><input type="number" min="1" max="1440" data-b="ex.duration_min" value="${x.duration_min||""}"></label>
       ${area("Summary", "ex.summary", x.summary, "One or two sentences. Facilitators see it when they choose an exercise.")}
-      ${area("Facilitator briefing", "ex.briefing", x.briefing, "Goals, pacing and anything else the person running it should know. Participants never see it.", "tall")}
+      ${area("Facilitator briefing", "ex.briefing", x.briefing, "Goals, pacing and anything else the person running it should know. Participants never see it. Numbered lines under “Key learning objectives:” go in the report.", "tall")}
     </div>
     ${siteCard()}
     <div class="card row"><div class="small muted">Everything in an exercise should be made up. Anyone you give it to can read all of it.</div><span class="spacer"></span>
@@ -178,13 +180,13 @@ const Builder = (() => {
       <div>${rows.map(i => injectRow(i, B.ex.injects.indexOf(i))).join("") || `<div class="card empty">Nothing happens yet. Add the first inject.</div>`}</div>
       ${rows.length > 4 ? `<div class="row"><span class="spacer"></span><button class="btn" data-act="b-inj-add">+ Add an inject</button></div>` : ""}`;
   }
-  const parts = i => ({email: !!(i.subject || i.body || i._email), files: !!(i.drop?.length || i._files), web: !!i.web?.length});
+  const parts = i => ({email: !!(i.subject || i.body || i._email), files: !!(i.drop?.length || i._files), web: !!i.web?.length, social: !!i.social?.length, news: !!i.news?.length});
   function injectRow(i, n){
     const on = B.open === i.id, p = parts(i), chips = Object.keys(p).filter(k => p[k]);
     const to = i.to_roles.includes("all") ? "Everyone" : i.to_roles.join(", ") || "nobody yet";
     return `<div class="inj"><div class="inj-head" data-act="b-inj" data-id="${esc(i.id)}" role="button" tabindex="0" aria-expanded="${on}">
         <div class="inj-time">${fmtAt(i.at_min)}</div>
-        <div><div class="inj-title">${esc(i.title || "New inject")}</div><div class="inj-meta">${(chips.length?chips:["facilitator"]).map(c => `<span class="chip ${c}">${c}</span>`).join("")}${chips.length===1&&p.web?"":`<span>→ ${esc(to)}</span>`}</div></div>
+        <div><div class="inj-title">${esc(i.title || "New inject")}</div><div class="inj-meta">${(chips.length?chips:["facilitator"]).map(c => `<span class="chip ${c}">${c}</span>`).join("")}${chips.length&&chips.every(c => ["web","social","news"].includes(c))?"":`<span>→ ${esc(to)}</span>`}</div></div>
         <div></div><div class="small muted">${on?"Close":"Edit"}</div></div>
       ${on ? `<div class="inj-body">${injectForm(i, n, p)}</div>` : ""}</div>`;
   }
@@ -225,7 +227,23 @@ const Builder = (() => {
           <button class="btn sm ghost" data-act="b-web-del" data-n="${n}" data-m="${m}" title="Remove">✕</button></div>`).join("")}
         <button class="btn sm" data-act="b-web-add" data-n="${n}">+ Another website</button>
         <div class="help">To show your own page, upload it as a single .html file.</div></div>` : ""}</div>
-      ${p.email || p.files || p.web ? "" : `<div class="small muted">With none of these on, it's a prompt for you, such as something to read aloud. Say what to do in the notes.</div>`}
+      <div class="b-part">${toggle("Post on social media", at+"part.social", p.social)}${p.social ? `<div style="margin-top:8px">
+        ${i.social.map((s,m) => `<div class="b-part" style="margin-bottom:10px"><div class="b-two"><label class="f"><span>Site</span><select data-b="${at}social.${m}.site">${options(Object.entries(SOCIAL), s.site)}</select></label>
+          ${field("Posted by", `${at}social.${m}.name`, s.name, "A person, a group or a news channel. A new name gets its own account.", 'maxlength="60"')}</div>
+          ${area("Post", `${at}social.${m}.text`, s.text, s.site === "why" ? "Up to 280 characters." : "")}
+          <div class="row small"><label>Likes <input type="number" min="0" data-b="${at}social.${m}.likes" value="${s.likes||0}" style="width:90px"></label><label>Shares <input type="number" min="0" data-b="${at}social.${m}.shares" value="${s.shares||0}" style="width:90px"></label>
+            <span class="spacer"></span><button class="btn sm ghost" data-act="b-pub-del" data-k="social" data-n="${n}" data-m="${m}">Remove</button></div></div>`).join("")}
+        <button class="btn sm" data-act="b-pub-add" data-k="social" data-n="${n}">+ Another post</button>
+        <div class="help">Every team sees these and can reply. Don't use the name of the organisation your teams play.</div></div>` : ""}</div>
+      <div class="b-part">${toggle("Publish a news story", at+"part.news", p.news)}${p.news ? `<div style="margin-top:8px">
+        ${i.news.map((s,m) => `<div class="b-part" style="margin-bottom:10px">${field("Headline", `${at}news.${m}.title`, s.title, "", 'maxlength="200"')}
+          <div class="b-two"><label class="f"><span>Section</span><select data-b="${at}news.${m}.category">${options(NEWS_SECTIONS.map(c => [c,c]), s.category)}</select></label>
+          ${field("Written by (optional)", `${at}news.${m}.byline`, s.byline||"", "", 'maxlength="100"')}</div>
+          ${field("One-sentence summary", `${at}news.${m}.summary`, s.summary||"", "", 'maxlength="400"')}
+          ${area("Story", `${at}news.${m}.body`, s.body, "Leave an empty line between paragraphs.", "tall")}
+          <button class="btn sm ghost" data-act="b-pub-del" data-k="news" data-n="${n}" data-m="${m}">Remove</button></div>`).join("")}
+        <button class="btn sm" data-act="b-pub-add" data-k="news" data-n="${n}">+ Another story</button></div>` : ""}</div>
+      ${p.email || p.files || p.web || p.social || p.news ? "" : `<div class="small muted">With none of these on, it's a prompt for you, such as something to read aloud. Say what to do in the notes.</div>`}
       ${area("Facilitator notes", at+"notes", i.notes||"", "What to watch for and how to help. Participants never see this.")}
       ${toggle("Show a slide when this is sent", at+"part.slide", !!slide)}
       ${slide ? `<div class="b-part"><label class="small"><input type="checkbox" data-b="${at}autoslide" ${slide.auto?"checked":""}> Write it for me</label>
@@ -319,7 +337,9 @@ const Builder = (() => {
       if(k === "subject" || k === "body") i._email = true;      // clearing both keeps the form open
       return false;
     }
+    if((k === "social" || k === "news") && !["site","category"].includes(b)){ i[k][a][b] = ["likes","shares"].includes(b) ? Math.max(0, +v || 0) : v; return false; }
     if(!done) return false;
+    if(k === "social" || k === "news") i[k][a][b] = v;
     if(k === "at_min"){ i.at_min = Math.max(0, +v || 0); return true; }
     if(k === "when") i.at_min = v === "manual" ? null : lastTime();
     if(k === "hold") put(i, "hold", v);
@@ -335,10 +355,12 @@ const Builder = (() => {
       if(a === "slide"){ if(v) B.shows[i.id] = {id:i.id, ...autoSlide(i), layout:"bullets", auto:true}; else if(sure(!B.shows[i.id].auto, "Remove this slide's text?")) delete B.shows[i.id]; }
       if(a === "email"){ if(v) i._email = true; else if(sure(i.subject || i.body, "Remove this email?")) for(const x of ["_email","subject","body","from","to","priority","attachments"]) delete i[x]; }
       if(a === "files"){ if(v) i._files = true; else for(const x of ["_files","drop","drop_roles"]) delete i[x]; }
+      if(PUBLIC[a]){ if(v) i[a] = [PUBLIC[a]()]; else if(sure(i[a]?.some(x => x.text || x.title || x.body), a === "news" ? "Remove these stories?" : "Remove these posts?")) delete i[a]; }
       if(a === "web"){ if(v) i.web = [{site:"", action:"deface"}]; else delete i.web; }
     }
     return true;
   }
+  const PUBLIC = {social: () => ({site:"why", name:"", text:""}), news: () => ({title:"", category:"National", summary:"", body:""})};
   const sure = (needed, question) => !needed || confirm(question);
   const lastTime = () => { const t = B.ex.injects.map(i => i.at_min).filter(m => m != null); return t.length ? Math.max(...t) + 10 : 0; };
   function newId(prefix, taken){ for(let n = 1; ; n++){ const id = prefix + String(n).padStart(2, "0"); if(!taken.includes(id)) return id; } }
@@ -453,6 +475,8 @@ const Builder = (() => {
       case "b-inj-del":
         if(!confirm(`Delete “${B.ex.injects[n].title || "this inject"}”?`)) return;
         delete B.shows[B.ex.injects[n].id]; B.ex.injects.splice(n, 1); B.open = null; changed(); break;
+      case "b-pub-add": B.ex.injects[n][el.dataset.k].push(PUBLIC[el.dataset.k]()); changed(); break;
+      case "b-pub-del": { const i = B.ex.injects[n], k = el.dataset.k; i[k].splice(+el.dataset.m, 1); if(!i[k].length) delete i[k]; changed(); break; }
       case "b-web-add": B.ex.injects[n].web.push({site:"", action:"deface"}); changed(); break;
       case "b-web-del": B.ex.injects[n].web.splice(+el.dataset.m, 1); changed(); break;
       case "b-slide-add": B[el.dataset.list].push({id:newId("s", [...slideIds(), ...B.ex.injects.map(i => i.id)]), title:"New slide", body:"", layout:"bullets"}); changed(); break;
