@@ -686,15 +686,15 @@ function teamsCard(){
   const own = st.own_sites.map(h => `<code>${esc(h)}</code>`).join(" and ");
   return `<div class="card">
     <div class="row"><div style="flex:1;min-width:240px"><b style="font-size:17px">Teams</b>
-      <div class="small muted">${list.length ? "Each team has its own copy of the websites, social media, email addresses and file shares. Everyone shares one clock and one set of slides."
-        : "Everyone is in one group. Add teams if several groups will do the exercise side by side. Each gets its own websites, social media, email addresses and file shares."}</div></div></div>
+      <div class="small muted">${list.length ? "Each team has its own organisation's website, email addresses and file shares. Everyone shares the social media and news sites, so teams see each other's posts. There's one clock and one set of slides."
+        : "Everyone is in one group. Add teams if several groups will do the exercise side by side. Each gets its own organisation's website, email addresses, file shares and social media account."}</div></div></div>
     ${list.length ? `<div class="tablewrap" style="margin-top:12px"><table style="min-width:560px">
       <thead><tr><th>Team</th><th>Mailboxes</th><th>Shared username</th><th>Shared password</th><th></th></tr></thead>
       <tbody>${list.map(t => `<tr><td><b>${esc(t.name)}</b><div class="small muted">Addresses start with ${esc(t.id)}.</div></td><td>${st.participants.filter(p => p.team === t.id).length}</td>
-        <td><code>${esc(t.username)}</code></td><td><code>${esc(t.password)}</code></td>
+        <td><code>${esc(t.username)}</code>${t.social ? `<div class="small muted">Social media: <code>${esc(t.social)}</code></div>` : ""}</td><td><code>${esc(t.password)}</code></td>
         <td style="text-align:right"><button class="btn sm ghost" data-act="team-del" data-id="${esc(t.id)}" ${no}>Remove</button></td></tr>`).join("")}</tbody></table></div>
       <p class="help">The shared login opens the team's file shares, and lets it run its organisation's website${own ? ` (such as <code>${esc(list[0].id)}.${esc(st.own_sites[0])}</code>)` : ""} and social media accounts. It's on the team's sheet.</p>`
-    : own && one.password ? `<p class="help">The group can run its own organisation's website, ${own}, and its social media accounts. Username <code>${esc(one.username)}</code>, password <code>${esc(one.password)}</code>. It's on the team sheet.</p>` : ""}
+    : own && one.password ? `<p class="help">The group can run its own organisation's website, ${own}, and its social media accounts. Username <code>${esc(one.username)}</code>${one.social ? ` (on social media <code>${esc(one.social)}</code>)` : ""}, password <code>${esc(one.password)}</code>. It's on the team sheet.</p>` : ""}
     <div class="row" style="margin-top:12px"><input type="text" id="teamNew" maxlength="30" aria-label="New team's name" placeholder="New team's name, such as Blue" style="max-width:280px" ${no}>
       <button class="btn" data-act="team-add" ${no}>Add team</button>${locked ? `<span class="small muted">End the exercise before changing the teams.</span>` : ""}</div>
   </div>`;
@@ -1170,8 +1170,7 @@ const FIELDS = [
     ["reset_shares_mode","On reset, clear","select","contents|dropped"],
   ], "setup"],
   ["Teams", [
-    ["teams_command","Command that sets up the teams","text","Gives each team its own websites, social sites, logins and file shares. Blank means this server has no teams."],
-    ["teams_root","Folder with the teams' social sites","text"],
+    ["teams_command","Command that sets up the teams","text","Gives each team its own websites, logins and file shares. Blank means this server has no teams."],
     ["team_share_path_template","Per-role share path for a team","text","Placeholders: {shares_root} {team} {role} {role_slug}."],
     ["team_reset_commands","Commands to run when one team is reset","list","Placeholder: {team}."],
     ["mail_folder_command","Command that adds a team's folder to the facilitator's mailbox","text","Placeholders: {to} {folder}. Blank leaves everything in the inbox."],
@@ -1339,7 +1338,7 @@ document.addEventListener("click", async e => {
       saveTeams([...teams().map(t => ({id:t.id})), {name}], `${name} added`); break;
     }
     case "team-del":
-      if(!confirm(`Remove ${teamName(id)}? Its websites, posts and files are deleted. ${S.st.mailboxes === "roles" ? "So are its mailboxes." : "Its people stay on the list, without a team."}`)) return;
+      if(!confirm(`Remove ${teamName(id)}? Its websites, social media account and files are deleted. ${S.st.mailboxes === "roles" ? "So are its mailboxes." : "Its people stay on the list, without a team."}`)) return;
       saveTeams(teams().filter(t => t.id !== id).map(t => ({id:t.id})), "Team removed"); break;
     case "mb-newpw": if(confirm("Make new passwords for every mailbox? The ones on sheets and slips you've already printed will stop working.")) saveMailboxes({new_passwords:true}); break;
     case "team-retry": act("/api/teams/retry", {}); break;

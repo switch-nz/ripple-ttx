@@ -9,8 +9,7 @@ Several files, such as `common.js`, are the same in all three, so a fix usually 
 `php -S 0.0.0.0:8080 router.php`.
 
 **Plugs in:** `platform-build/provision/scripts/55-social.sh`, at why.rpl, fakebook.rpl and linkup.rpl.
-With teams, `ripple-teams` gives each its own copy with its own database (`DB_NAME`), such as blue.why.rpl. It also makes the exercise's
-organisation an account on each site, using the app's own code through `config/lib/social-account.php`, so check that file when accounts or company pages change.
+Every team shares these sites. `ripple-teams` gives the exercise's organisation an account on each site for each team, such as `aquaflow_water_blue`, using the app's own code through `config/lib/social-account.php`, so check that file when accounts or company pages change.
 
 ## What's left
 1. Install on 26.04 and test sign-in, posting, uploads and reset on PHP 8.5.
