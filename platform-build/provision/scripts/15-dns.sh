@@ -67,6 +67,21 @@ OnUnitActiveSec=2min
 WantedBy=timers.target
 EOF
 
+# An address change that nobody kept before the server restarted is put back
+cat > /etc/systemd/system/ripple-net-check.service <<'EOF'
+[Unit]
+Description=RIPPLE: put back a network address that wasn't kept
+After=network.target named.service
+ConditionPathExists=/var/lib/ripple/net-trial/before
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ripple-net undo
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
 # This server resolves the exercise TLD through its own Bind9 as well
 if [[ -d /etc/systemd/resolved.conf.d || -f /etc/systemd/resolved.conf ]]; then
   install -d /etc/systemd/resolved.conf.d
@@ -81,6 +96,6 @@ fi
 /usr/local/sbin/ripple-dns-sync --force
 named-checkconf
 systemctl daemon-reload
-systemctl enable named ripple-dns-sync.timer
+systemctl enable named ripple-dns-sync.timer ripple-net-check.service
 systemctl restart named || true
 systemctl start ripple-dns-sync.timer || true

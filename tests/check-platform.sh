@@ -45,6 +45,7 @@ for p in pathlib.Path('apps/control-panel/src/exercises').glob('*/exercise.json'
 print('\n'.join(bad)); sys.exit(bool(bad))
 PY
 
+check "a network address change that isn't kept is put back" bash tests/check-network-change.sh
 check "exercise packs run from start to finish" python3 apps/control-panel/tests/exercise_packs.py
 check "two teams run exercises side by side" python3 apps/control-panel/tests/teams.py
 check "the organisations' websites are complete" python3 tests/check-websites.py

@@ -74,7 +74,8 @@ injects, slides and QR codes.
   hand out **the RIPPLE server's address as the DNS server**. That one setting
   is what makes every `.rpl` name work on participant devices.
 - **Server address:** give the server a fixed address, either a DHCP
-  reservation on the router or `sudo ripple-net static 10.10.0.1/24`
+  reservation on the router (the control panel has steps for it, under
+  Settings) or `sudo ripple-net static 10.10.0.1/24`
   ([§4.3](#43--dns-15-dnssh)). DNS follows the address either way.
 
 ---
@@ -146,6 +147,10 @@ sudo platform-build/provision/install.sh ctf                     # add one later
 - **Static address:** `sudo ripple-net static 10.10.0.1/24 [gateway]`.
   `sudo ripple-net dhcp` goes back to DHCP. It sets the other netplan files
   aside, so only one setting applies to the network card.
+- **From the control panel:** Settings can fix the address too. It uses
+  `ripple-net try`, which puts the old settings back after 5 minutes, or at the
+  next start, unless a facilitator reaches the panel at the new address and
+  keeps it.
 - The server resolves `.rpl` through its own Bind9 too, via a
   `systemd-resolved` setting. Recursion is allowed for the local network
   only, and DNSSEC validation is off (an offline network can't reach the

@@ -33,6 +33,9 @@ Includes 19 exercise packs, across five sectors and six incident types. `exercis
 - **Wi-Fi name and password** are only printed: on team sheets, login slips and the wizard's last page. The router is set up by hand.
 - **This server:** shut down, restart, and set the clock from the facilitator's device. A Raspberry Pi's clock can be wrong after every start with no
   internet, so a notice appears when it's more than two minutes out. None of these work while the exercise clock is running.
+- **Network address:** Settings shows it and can fix it, through `network_command` (`ripple-net`). A new address is on trial for 5 minutes: unless
+  someone signs in at it and keeps it, `ripple-net` puts the old settings back by itself, even if the panel or the server stops meanwhile. The router
+  steps beside it use TP-Link's menu names. Reserving the address on the router is the better way, so the steps come first.
 - **Logo:** Settings has one for the whole server. The browser turns the picture into a small PNG, kept in `logo.json` beside the state file. It's
   on the sign-in page, the top bar, login slips and, through the presentation system's `setLogo`, every slide. If that app is stopped, the panel
   keeps trying. The exercise's fictional sites and emails never show it.
@@ -75,5 +78,4 @@ the repository, on a test server only, runs a whole exercise, resets it and fini
 1. Decide about shared files: every participant can open every role's folder in `injects`. Separate shares would keep roles apart.
 2. Let the reset empty the platform's own mailboxes too.
 3. Add exercise packs for ports and airports, whose websites are already in `sites.list`.
-4. Let the wizard set a fixed network address. `ripple-net` can, but a wrong one would cut the facilitator off, so it needs to undo itself.
-5. Teams can open each other's public websites and write to each other, because they are on one network. Nothing tells them not to.
+4. Teams can open each other's public websites and write to each other, because they are on one network. Nothing tells them not to.

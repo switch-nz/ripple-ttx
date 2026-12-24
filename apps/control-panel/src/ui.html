@@ -98,6 +98,7 @@ label.f>span{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
 .countdown{font:700 30px var(--mono);color:var(--accent)}
 .countdown.due{color:var(--amber)}
 .alert{border:1px solid var(--amber);background:var(--amber-bg);color:var(--amber);border-radius:var(--radius);padding:10px 14px;display:flex;gap:10px;align-items:center}
+.steps li{margin-bottom:10px}
 .settings{grid-template-columns:minmax(0,2fr) minmax(260px,1fr);align-items:start}
 @media(max-width:760px){.settings{grid-template-columns:minmax(0,1fr)}}
 .notice{max-width:1180px;margin:0 auto;padding:0 18px}.notice .alert{margin-top:16px}
@@ -281,6 +282,7 @@ details.collapse.setup>summary .sum-title{font-weight:600;color:var(--muted)}
   </nav>
   <div id="defaultLogin" class="notice"></div>
   <div id="clockWrong" class="notice"></div>
+  <div id="netTrial" class="notice"></div>
   <main id="view"></main>
 </div>
 
@@ -630,7 +632,7 @@ async function setupDone(){
     <p>${ex ? `The exercise <b>${esc(ex.title)}</b> is ready to run.` : "Choose an exercise on the Exercises tab when you're ready."}</p>
     <h2>Before your first exercise</h2>
     <ol>
-      <li>On the exercise's Wi-Fi router, ${c.wifi_name ? `set the Wi-Fi name to <b>${esc(c.wifi_name)}</b>${c.wifi_password ? ` and the password to <b>${esc(c.wifi_password)}</b>` : " with no password"}. Then set` : "set"} the DNS server to ${r.address ? `<b>${esc(r.address)}</b>, this server's address` : "this server's address"}. Reserve that address for this server, so it doesn't change.</li>
+      <li>On the exercise's Wi-Fi router, ${c.wifi_name ? `set the Wi-Fi name to <b>${esc(c.wifi_name)}</b>${c.wifi_password ? ` and the password to <b>${esc(c.wifi_password)}</b>` : " with no password"}. Then set` : "set"} the DNS server to ${r.address ? `<b>${esc(r.address)}</b>, this server's address` : "this server's address"}. Reserve that address for this server, so it doesn't change. <button class="btn sm" data-act="router-steps">Show me how</button></li>
       <li>Join a phone or laptop to that Wi-Fi and open <b>http://${esc(S.st.config.nginx_panel_vhost || "ripple.rpl")}/control/</b>. If it loads, participants' devices will work too.</li>
       <li>To put your logo on the slides and login slips, open Settings and choose it under Your logo.</li>
       <li>Check the mailboxes on the Participants tab, add teams if there are several groups, and print the team sheets.</li>
@@ -657,7 +659,7 @@ async function poll(force){
   let st;
   try{ st = await api("/api/status"); }catch(e){ return; }
   S.st = st; S.recv = performance.now(); S.localAt = Date.now()/1000;
-  const sig = JSON.stringify([st.clock.status, st.auto_fire, st.auto_slides, st.slides_ready, st.exercise, st.exercises, st.participants, st.config, st.services, st.log.length, st.log.at(-1), st.dry_run, st.adhoc.length, st.websites, st.web_pages, st.web_discovery, st.teams, st.mailboxes, st.role_mailboxes, st.default_login, st.username, st.team_setup, st.team_login, st.own_sites]);
+  const sig = JSON.stringify([st.clock.status, st.auto_fire, st.auto_slides, st.slides_ready, st.exercise, st.exercises, st.participants, st.config, st.services, st.log.length, st.log.at(-1), st.dry_run, st.adhoc.length, st.websites, st.web_pages, st.web_discovery, st.teams, st.mailboxes, st.role_mailboxes, st.default_login, st.username, st.network, st.team_setup, st.team_login, st.own_sites]);
   if(force || sig !== S.sig){ S.sig = sig; render(); }
 }
 
@@ -670,6 +672,8 @@ function render(){
     <button class="btn" data-act="login-change">Change it</button></div>` : "";
   $("#clockWrong").innerHTML = Math.abs(clockGap()) > 120 && st.config.setup_command ? `<div class="alert row"><span style="flex:1;min-width:240px"><b>The server's clock is ${niceGap(clockGap())} ${clockGap() > 0 ? "ahead of" : "behind"} this device.</b> Emails and posts will show the wrong time.</span>
     <button class="btn" data-act="clock-set">Set it from this device</button></div>` : "";
+  $("#netTrial").innerHTML = st.network?.trial_ends ? `<div class="alert row"><span style="flex:1;min-width:240px"><b>The server's address is now ${esc(st.network.address)}. Keep it?</b> It goes back to the earlier one <span id="netLeft"></span> unless you do.</span>
+    <button class="btn primary" data-act="net" data-do="keep">Keep it</button><button class="btn" data-act="net" data-do="undo">Go back</button></div>` : "";
   $("#dryBadge").classList.toggle("hidden", !st.dry_run);
   for(const b of document.querySelectorAll("#tabs button")){
     b.classList.toggle("on", b.dataset.tab === S.tab);
@@ -819,6 +823,7 @@ function injRow(i){
 function tick(){
   if(!S.st) return;
   const el = elapsedNow(), c = S.st.clock.status;
+  if($("#netLeft")) $("#netLeft").textContent = "in " + fmtDur(S.st.network.trial_ends - S.st.server_time - (performance.now() - S.recv)/1000);
   const hc = $("#hdrClock"); hc.textContent = fmtClock(el); hc.className = "hdr-clock " + c;
   if(S.tab !== "run" || !S.st.exercise){ return; }
   const big = $("#bigClock"); if(big) big.textContent = fmtClock(el);
@@ -1223,10 +1228,37 @@ function serverBasics(){
 }
 const clockGap = () => S.st.server_time - S.localAt;  // seconds the server's clock is ahead of this device's
 const niceGap = s => { s = Math.abs(s); const [n, u] = s < 5400 ? [s/60, "minute"] : s < 129600 ? [s/3600, "hour"] : [s/86400, "day"]; return `${Math.round(n)} ${u}${Math.round(n) === 1 ? "" : "s"}`; };
-const serverAddress = () => S.basics?.address ? `<p class="small" style="margin-top:0">Network address: <b>${esc(S.basics.address)}</b></p>` : "";
+// How to set up the exercise's router. Works for any, with TP-Link's own names for things
+function routerSteps(){
+  const c = S.st.config, n = S.st.network || {}, at = n.address ? `<b>${esc(n.address)}</b>` : "this server's address";
+  return `<h3>Set up the Wi-Fi router</h3>
+    <p class="small muted">Do this once for each router. Menu names are from TP-Link routers. Others are similar.</p>
+    <ol class="steps">
+      <li><b>Plug this server into the router</b> with a network cable. Use a LAN port, not one marked WAN or Internet. If a travel router has only one port, its guide says which mode makes that a LAN port.</li>
+      <li><b>Open the router's settings</b> from a device on its Wi-Fi. On TP-Link that's <code>http://tplinkwifi.net</code>. The address and first password are usually on the router's label.</li>
+      ${c.wifi_name ? `<li><b>Under Wireless,</b> set the name to <code>${esc(c.wifi_name)}</code> and ${c.wifi_password ? `the password to <code>${esc(c.wifi_password)}</code>` : "turn the password off"}.</li>` : ""}
+      <li><b>Under DHCP Server, set Primary DNS to ${at}.</b> Leave Secondary DNS empty. This is what makes addresses ending in .rpl work.</li>
+      <li><b>Under Address Reservation, add this server</b> with ${at}${n.mac ? `. It's the device with the MAC address <code>${esc(n.mac.toUpperCase().replace(/:/g, "-"))}</code>` : ""}. It then gets the same address every time, whichever device connects first.</li>
+      <li><b>Leave guest Wi-Fi off.</b> It usually keeps devices away from this server.</li>
+      <li><b>Save, then restart the router.</b> Join its Wi-Fi with a phone, turn off mobile data, and open <code>http://${esc(c.nginx_panel_vhost || "ripple.rpl")}/control/</code>. If it loads, participants' devices will work too.</li>
+    </ol>`;
+}
+function netModal(problem = ""){
+  const n = S.st.network;
+  openModal(`<h3>This server's address</h3>
+    <p>Participants' devices find RIPPLE at this address, so it has to stay the same. Now it's <b>${esc(n.address || "not known")}</b>, ${n.fixed ? "fixed on this server" : "given out by the router"}.</p>
+    <p>The best way is to reserve it on the router. If your router can't do that, fix it here, and choose an address the router doesn't give to other devices. Many TP-Link routers give out 192.168.0.100 to 199, so 192.168.0.10 is a good choice there.</p>
+    <p><button class="btn sm" data-act="router-steps">Show the router steps</button></p>
+    <label class="f"><span>Fixed address</span><input type="text" id="netAddr" inputmode="decimal" autocomplete="off" value="${esc(n.address)}"></label>
+    <p class="help">You have 5 minutes to sign in at the new address and keep it. If you can't, the old one comes back by itself.</p>
+    <div class="problem" role="alert" style="color:var(--red);margin-bottom:10px">${esc(problem)}</div>
+    <div class="row"><button class="btn ghost" data-act="close">Cancel</button><span class="spacer"></span>${n.fixed ? `<button class="btn" data-act="net" data-do="auto">Let the router choose</button>` : ""}<button class="btn primary" data-act="net" data-do="fix">Fix this address</button></div>`);
+}
+const serverAddress = () => { const n = S.st.network; return n?.address ? `<p class="small" style="margin-top:0">Network address: <b>${esc(n.address)}</b><br><span class="muted">${n.fixed ? "Fixed on this server" : "Given out by the router"}</span></p>
+  <div class="row" style="margin-bottom:12px"><button class="btn" data-act="router-steps">Router steps</button><button class="btn" data-act="net-change">Change address</button></div>` : ""; };
 async function loadBasics(){
   S.basicsBusy = true;
-  try{ S.basics = await api("/api/setup/options"); if($("#serverBasics")) $("#serverBasics").innerHTML = serverBasics(); if($("#serverAddress")) $("#serverAddress").innerHTML = serverAddress(); }
+  try{ S.basics = await api("/api/setup/options"); if($("#serverBasics")) $("#serverBasics").innerHTML = serverBasics(); }
   catch(e){ toast(e.message, true); }
   S.basicsBusy = false;
 }
@@ -1488,6 +1520,24 @@ document.addEventListener("click", async e => {
       if($("#pwNew").value !== $("#pwNew2").value) return toast("The two new passwords don't match", true);
       const r = await act("/api/password", {username:$("#pwUser").value, current:$("#pwCur").value, new:$("#pwNew").value}, "Login changed");
       if(r) for(const id of ["#pwCur", "#pwNew", "#pwNew2"]) if($(id)) $(id).value = "";
+      break;
+    }
+    case "router-steps":
+      openModal(routerSteps() + `<div class="row" style="margin-top:14px"><span class="spacer"></span><button class="btn" data-act="router-print">Print</button><button class="btn primary" data-act="close">Close</button></div>`); break;
+    case "router-print": $("#print").innerHTML = routerSteps(); window.print(); break;
+    case "net-change": netModal(); break;
+    case "net": {
+      const action = el.dataset.do, address = $("#netAddr")?.value.trim(), was = S.st.network.address;
+      let r;
+      try{ r = await api("/api/server/network", {action, address}); }
+      catch(err){ if(action === "fix") netModal(err.message); else toast(err.message, true); break; }
+      if(action === "keep" || action === "undo"){ toast(r.message); await poll(true); break; }
+      if(action === "fix" && address === was){ closeModal(); toast("Fixing the address. Choose Keep it when the message appears at the top."); break; }
+      const url = `http://${esc(address)}/control/`;
+      openModal(action === "auto" ? `<h3>The router is choosing an address</h3><p>Wait about 20 seconds, then open <b>http://${esc(S.st.config.nginx_panel_vhost || "ripple.rpl")}/control/</b>. If that doesn't load, look for this server in the router's list of devices, or on the server's own screen.</p>
+          <p>Sign in and choose <b>Keep it</b>. If nobody does in 5 minutes, the old address comes back.</p>`
+        : `<h3>The server is moving to ${esc(address)}</h3><p>Wait about 20 seconds, open <a href="${url}">${url}</a>, sign in and choose <b>Keep it</b>.</p>
+          <p>If it doesn't load, do nothing. After 5 minutes the server goes back to ${esc(was)}.</p><p>Once it's kept, change the DNS address on the router to match.</p>`);
       break;
     }
     case "clock-set": await act("/api/server/clock", {time: Date.now()/1000}, "Clock set"); break;

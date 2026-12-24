@@ -478,5 +478,30 @@ check("but not the server's own", not any("dbpass" in t for t in shown.values())
 check("visitors can't", page("ripple.rpl", "/control/api/logins")[0] == 401)
 check("the panel opens by the server's address", b"RIPPLE Control" in page("127.0.0.1", "/control/")[1])
 
+# --- the network address, last of all. It's fixed at what it is now, so this server stays reachable
+def network(until):
+    """The panel's view of the address, once it shows the change."""
+    for _ in range(45):
+        n = panel("status").get("network", {})
+        if until(n):
+            break
+        time.sleep(1)
+    return n
+
+
+netplan = lambda: {p.name: p.read_text() for p in pathlib.Path("/etc/netplan").iterdir()}
+net, files = network(lambda n: n), netplan()
+if net.get("address") and not net["fixed"]:
+    r = panel("server/network", {"action": "fix", "address": net["address"]})
+    now = network(lambda n: n.get("fixed"))
+    check("the address can be fixed", r.get("ok") and now.get("fixed") and now["address"] == net["address"] and now["trial_ends"], (r, now))
+    check("the way back is waiting", sh("systemctl", "is-active", "ripple-net-undo.timer") == "active")
+    check("names still work", looks_up("why.rpl") and page("why.rpl")[0] == 200)
+    r = panel("server/network", {"action": "undo"})
+    now = network(lambda n: n.get("address") and not n["trial_ends"])
+    check("and it goes back", r.get("ok") and not now["fixed"] and now["address"] == net["address"] and netplan() == files, (r, now, sorted(netplan())))
+else:
+    print("SKIP the network address:", net)
+
 print(f"\n{tally['PASS']} passed, {tally['FAIL']} failed")
 sys.exit(bool(tally["FAIL"]))

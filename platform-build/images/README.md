@@ -78,7 +78,7 @@ Silicon).
 
 **Networking:** DHCP on any wired NIC. On the ISO installs it's set by the
 autoinstall config; on the Pi, by Ubuntu's default `network-config`. For a fixed
-address, run `sudo ripple-net static 10.10.0.1/24`. DNS for `*.rpl` follows the
+address, use Settings in the control panel or run `sudo ripple-net static 10.10.0.1/24`. DNS for `*.rpl` follows the
 address automatically.
 
 **If provisioning fails:** read the log, fix the problem, then run

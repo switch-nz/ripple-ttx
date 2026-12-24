@@ -21,6 +21,7 @@ import fnmatch
 import getpass
 import hashlib
 import hmac
+import ipaddress
 import json
 import mimetypes
 import os
@@ -64,6 +65,7 @@ DEFAULT_CONFIG = {
     "sector": "",                         # show this sector's exercises (blank = all of them)
     "incident_type": "",                  # show exercises about this kind of incident (blank = all of them)
     "setup_command": "",                  # applies the wizard's server settings: gets them as JSON on standard input
+    "network_command": "",                # shows and changes the server's address (ripple-net). Blank = no address settings
     "logins_file": "",                    # "Label: details" lines, shown to signed-in facilitators
     # Mail
     "mail_domain": "ripple.rpl",
@@ -255,6 +257,7 @@ class Panel:
         self.sessions: dict = {}
         self._default_login = ("", False)  # a password hash, and whether it's the default password
         self.services: dict = {}
+        self.net: dict = {}  # the server's address, whether it's fixed, and when a change that isn't kept will be undone
         self.exercises: dict = {}
         self.builder = Builder(self)
         self.sheets = Sheets(self)
@@ -1713,6 +1716,7 @@ class Panel:
             if tick % 10 == 1:
                 try:
                     self.refresh_services()
+                    self.refresh_network()
                 except Exception:
                     pass
             if tick % 10 == 3 and self.state["teams"]:
@@ -2207,6 +2211,81 @@ class Panel:
         self.save_state()
         return True, "The server's clock is set"
 
+    def refresh_network(self) -> None:
+        cmd = self.cfg.get("network_command")
+        if self.dry:
+            self.net = self.net or {"address": "192.168.0.100", "prefix": 24, "gateway": "192.168.0.1", "mac": "02:00:00:00:00:01", "fixed": False, "trial_ends": 0}
+        elif cmd:
+            r = subprocess.run(shlex.split(cmd) + ["info"], capture_output=True, text=True, timeout=10)
+            self.net = json.loads(r.stdout) if r.returncode == 0 else {}
+
+    def net_run(self, *args):
+        """Runs network_command. In rehearsal, it only pretends."""
+        if self.dry:
+            if args[0] == "try":
+                self.net_before = self.net
+                self.net = dict(self.net, trial_ends=now() + 300, fixed=args[1] == "static", address=args[2].split("/")[0] if args[1] == "static" else self.net["address"])
+            else:
+                self.net = dict(self.net if args[0] == "keep" else self.net_before, trial_ends=0)
+            return True, ""
+        try:
+            r = subprocess.run(shlex.split(self.cfg["network_command"]) + list(args), capture_output=True, text=True, timeout=60)
+        except (OSError, subprocess.SubprocessError) as e:
+            return False, type(e).__name__
+        return r.returncode == 0, (r.stderr.strip() or r.stdout.strip())[:300]
+
+    def change_network(self, d: dict):
+        """A new address is only on trial. Unless a facilitator reaches the panel at it and keeps it, ripple-net puts the old one back."""
+        do = d.get("action")
+        if not (self.cfg.get("network_command") or self.dry):
+            return False, "This server's address can't be changed here."
+        self.refresh_network()
+        on_trial = bool(self.net.get("trial_ends"))
+        if do in ("keep", "undo"):
+            if not on_trial:
+                return False, "There is no address change waiting. It may have gone back already."
+            if do == "undo" and not self.dry:  # the answer has to leave before the address changes
+                threading.Timer(2, self.net_run, ["undo"]).start()
+                ok, msg = True, ""
+            else:
+                ok, msg = self.net_run(do)
+            if ok:
+                self.log("info", f"Network address {self.net.get('address')} kept" if do == "keep" else "Network address going back to the earlier one")
+                self.save_state()
+                self.refresh_network()
+            return ok, msg or ("The address is kept" if do == "keep" else "Going back to the earlier address")
+        if on_trial:
+            return False, "Keep the last address change or go back first."
+        if self.state["clock"]["status"] == "running":
+            return False, "Pause or end the exercise first."
+        address = ""
+        if do == "auto":
+            ok, msg = self.net_run("try", "dhcp")
+        elif do == "fix":
+            try:
+                ip = ipaddress.IPv4Address(str(d.get("address", "")).strip())
+            except ValueError:
+                return False, "That isn't a network address. It should look like 192.168.0.100."
+            here = ipaddress.ip_network(f"{self.net['address']}/{self.net['prefix']}", strict=False) if self.net.get("address") else None
+            net = here if here and ip in here else ipaddress.ip_network(f"{ip}/24", strict=False)
+            if not any(ip in ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")):
+                return False, "Use a private address. They start with 192.168, 10, or 172.16 to 172.31."
+            if ip in (net.network_address, net.broadcast_address):
+                return False, "That address is reserved for the network itself. Choose a last number from 1 to 254."
+            gateway = self.net.get("gateway", "")
+            if str(ip) == gateway:
+                return False, "That's the router's own address."
+            address = str(ip)
+            keep_gateway = [gateway] if gateway and ipaddress.ip_address(gateway) in net else []
+            ok, msg = self.net_run("try", "static", f"{address}/{net.prefixlen}", *keep_gateway)
+        else:
+            return False, "Choose a fixed address, or let the router choose."
+        if not ok:
+            return False, msg or "The address couldn't be changed."
+        self.log("info", f"Trying network address {address or 'from the router'}. It goes back in 5 minutes unless it's kept")
+        self.save_state()
+        return True, "The address is changing"
+
     def power(self, action: str):
         if action not in ("restart", "shutdown"):
             return False, "Choose restart or shutdown."
@@ -2441,6 +2520,7 @@ class Panel:
                 "config": {k: self.cfg.get(k) for k in EDITABLE},
                 "own_sites": self.team_sites(ex)[1] if ex else [],
                 "services": self.services,
+                "network": self.net,
                 "log": self.state["log"][-300:],
             }
 
@@ -2743,6 +2823,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/server/clock":
             ok, msg = P.set_clock(float(d.get("time", 0)))
             return {"ok": ok, "message": msg, "error": None if ok else msg}
+        if path == "/api/server/network":
+            ok, msg = P.change_network(d)
+            return {"ok": ok, "message": msg, "error": None if ok else msg}
         if path == "/api/server/power":
             ok, msg = P.power(d.get("action", ""))
             return {"ok": ok, "message": msg, "error": None if ok else msg}
@@ -2796,6 +2879,10 @@ def main():
 
     Handler.panel = panel
     panel.refresh_services()
+    try:
+        panel.refresh_network()
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass  # the panel works without it, and tries again in a few seconds
     if not panel.state["participants"] and panel.active() and panel.set_role_mailboxes():
         panel.sync_accounts()  # updated from a version without mailboxes for roles
     if panel.cfg.get("teams_command") and (panel.state["team_setup"]["status"] == "failed" or not panel.state["team_password"]):
