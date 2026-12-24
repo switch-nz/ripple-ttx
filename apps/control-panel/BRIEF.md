@@ -36,7 +36,7 @@ Includes 19 exercise packs, across five sectors and six incident types. `exercis
 - **Social media and news are shared** at their ordinary addresses, so teams see and answer each other's posts. On social media each team runs its own account for
   the organisation, such as `aquaflow_water_blue` (`social_login()`), shown as "AquaFlow Water Services (Blue)". The facilitator updates the one news site.
 - **Making a team's things** is `teams_command` (`ripple-teams` in `platform-build/provision/config/bin`). It gets the full list as JSON on standard input whenever
-  the teams or the exercise change, makes what's missing and deletes what's no longer listed. The clock can't start until it has finished.
+  the teams or the exercise change, with teams or without, makes what's missing and deletes what's no longer needed. The clock can't start until it has finished.
 - **Team logins:** each team shares one, such as `team-blue`, for its file shares, its organisation's website and social media accounts. With one group it's
   `team`, for the website and social media. It never opens other teams' sites, suppliers' or the criminals' sites, or this panel.
 - **Facilitator's mail by team:** every 10 seconds, what a team sent moves from the inbox to a folder with the team's name.
@@ -49,8 +49,13 @@ Includes 19 exercise packs, across five sectors and six incident types. `exercis
 - **Writing on websites:** `site_content_command` is run with `save` when the clock starts from zero and `restore` on a reset. The installer sets it to
   `ripple-wp-rewind`. If the copy fails, the log says so and the reset doesn't offer that step.
 - **Files:** each role's files go in `\\ripple.rpl\injects\<role>`. The reset empties `injects` and `team`.
-- **Websites on and off:** choosing an exercise turns on the sites it needs and turns off the other organisations' sites. The wizard and the
-  Websites tab can change that. A site is on when it's linked from nginx's `sites-enabled`. Social sites and sites you add are never turned off.
+- **Only what the exercise needs is on the server.** Choosing an exercise makes its organisations' websites, mailboxes and social media accounts, and deletes
+  the last exercise's. The websites it can make are in `sites_list_file`. CyberChef, social media, news and sites a facilitator added always stay. A new sector in the
+  wizard does the same, even if several exercises fit and none is chosen yet. With teams, only the teams' copies exist, not the original.
+- **Nothing a group did is lost without asking.** After an exercise has run, changing it, or going between one group and teams, runs the reset and makes the
+  websites again. The API answers `{"ok": false, "confirm": "why"}` until it's sent again with `"confirm": true`. While the clock runs, neither can change.
+- **Websites on and off:** a site that an inject turns on is made with the others, but stays off until then. The Websites tab can switch any site.
+  A site is on when it's linked from nginx's `sites-enabled`. Social sites and sites you add are never turned off by an exercise.
 - **Protected:** injects can't take down ctf.rpl, mail.rpl or the panel's own address.
 - **First-start wizard:** a new server's config has `setup_done: false`, so the first sign-in asks for a password, sector, incident type, name, time zone and
   file share password. The answers go in `config.json`; server settings go as JSON to `setup_command` (`ripple-setup-apply`).

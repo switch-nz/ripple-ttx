@@ -64,6 +64,8 @@ for k in ("services", "reset_commands", "team_reset_commands"):
     cfg[k] += [v for v in defaults[k] if v not in cfg[k]]
 if not cfg.get("site_content_command") and pathlib.Path("/etc/ripple/wordpress.env").exists():
     cfg["site_content_command"] = "/usr/local/sbin/ripple-wp-rewind"
+if "sites_list_file" not in cfg and pathlib.Path("/etc/ripple/wordpress.env").exists():
+    cfg["sites_list_file"] = "/etc/ripple/sites.list"
 if not cfg.get("slides_url") and "ripple-slidesynq" in known:
     cfg["slides_url"] = "http://127.0.0.1:8080"
 tmp = cfg_file.with_suffix(".tmp")

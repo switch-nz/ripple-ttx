@@ -3,11 +3,6 @@
 # On a running server, edit /etc/ripple/mail-users.list, then:  sudo ripple-mail-sync
 # The password "generate" becomes a different one on every server, recorded in
 # /root/ripple/credentials.txt.
+# Only mailboxes that every exercise needs. The control panel makes the rest to suit the exercise.
 
 facilitator@ripple.rpl|generate|Exercise Control
-ceo@aquaflow-water.rpl|generate|Chief Executive
-ciso@aquaflow-water.rpl|generate|Chief Information Security Officer
-it.ops@aquaflow-water.rpl|generate|IT Operations
-comms@aquaflow-water.rpl|generate|Communications Lead
-legal@aquaflow-water.rpl|generate|Legal Counsel
-ot.engineer@aquaflow-water.rpl|generate|OT Engineer
