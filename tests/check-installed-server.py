@@ -126,6 +126,23 @@ published = [u for u in (l.split("|")[0] for l in open("/etc/ripple/mail-users.l
              for p in ("ChangeMe-Ripple1", "Exercise1!", "generate") if f"|{p}|" in open("/etc/ripple/mail-users.list").read()]
 check("mailbox passwords are this server's own", not published, published)
 
+# --- websites, mailboxes and accounts are only here while an exercise needs them
+def settled():
+    """Waits until the exercise's websites and logins are made."""
+    for _ in range(300):
+        s = panel("status")
+        if s["team_setup"]["status"] != "working":
+            return s
+        time.sleep(1)
+    return s
+
+
+ORGANISATIONS = ("organisation", "supplier", "criminal")
+its_sites = lambda st: {s["host"] for s in st["websites"] if s.get("kind") in ORGANISATIONS}
+uses = lambda pack: set(pack.get("sites", [])) | {w["site"] for i in pack["injects"] for w in i.get("web", [])}
+WORDPRESS = os.path.exists("/etc/ripple/wordpress.env")
+check("no organisation has a website or mailbox before an exercise is chosen", not its_sites(status) and "water" not in open("/etc/dovecot/users").read(), its_sites(status))
+
 # --- accounts and mail
 people = [{"name": "Ana Exec", "email": "ana@ripple.rpl", "role": "Exec", "password": "Pass-word-1"},
           {"name": "Ben Security", "email": "ben@aquaflow-water.rpl", "role": "IT Security"},
@@ -140,6 +157,9 @@ for user, pw in passwords.items():
 first = next(line.split("|") for line in open("/etc/ripple/mail-users.list") if "|" in line and line[0] != "#")
 check("the platform's own mailboxes still work", can_sign_in(first[0], first[1]))
 check("exercise selected", panel("exercise/select", {"id": PACK["id"] if "id" in PACK else "water-ot-dosing"}).get("ok"), panel("status").get("exercises"))
+began, status = time.time(), settled()
+print(f"    its websites were made in {time.time() - began:.0f} seconds")
+check("its websites are made, and no others", status["team_setup"]["status"] == "ready" and its_sites(status) == (uses(PACK) if WORDPRESS else set()), (status["team_setup"], its_sites(status)))
 check("persona replies go to the white cell", "soc@ripple.rpl facilitator@ripple.rpl" in open("/etc/postfix/virtual").read())
 
 # --- team sheets
@@ -209,9 +229,9 @@ check("participants can write to the facilitator", any("A question for the facil
 # --- websites
 sites = {s["id"]: s for s in status.get("websites", [])}
 print("    websites:", ", ".join(sites))
-if any(s.endswith("-water.rpl") for s in sites):  # WordPress is installed
-    needed = {w["site"] for p in PACKS.values() for i in p["injects"] for w in i.get("web", [])}
-    check("every exercise's website is here", needed <= set(sites), needed - set(sites))
+if WORDPRESS:
+    needed, offered = set().union(*map(uses, PACKS.values())), {s["host"] for s in status["website_choices"]} | set(sites)
+    check("every exercise's website can be made", needed <= offered, needed - offered)
 for sid, host in (("fakebook", "fakebook.rpl"), ("viruspartial.rpl", "viruspartial.rpl"), ("aquaflow-water.rpl", "aquaflow-water.rpl")):
     if sid not in sites:
         print("SKIP", sid, "isn't installed")
@@ -226,15 +246,18 @@ for sid, host in (("fakebook", "fakebook.rpl"), ("viruspartial.rpl", "virusparti
     time.sleep(1.5)
     check(f"{sid} restored exactly", page(host)[0] == before[0] and (sid == "aquaflow-water.rpl" or page(host) == before), r)
 if "aquaflow-water.rpl" in sites:
-    ours = lambda host, text: text in str(page(host))
+    ours, supplier = lambda host, text: text in str(page(host)), lambda: b"Kestrel Automation" in page("kestrel-automation.rpl")[1]
     check("the organisations' sites have their pages", ours("aquaflow-water.rpl", "in your water?") and ours("aquaflow-water.rpl", "ripple-org/site/art/hero.svg"))
     now = {s["host"]: s["on"] for s in panel("status")["websites"]}
     need = panel("status")["exercise"]["sites"]
-    check("the exercise's websites are on, and the leak site is off", all(now[h] for h in need) and not now["locksmiths.rpl"], now)
-    check("a website that's off can't be opened", not ours("locksmiths.rpl", "We open things"))
-    r = panel("web/set", {"site": "locksmiths.rpl", "action": "on"})
+    check("the exercise's websites are on", all(now[h] for h in need) and supplier(), now)
+    r = panel("web/set", {"site": "kestrel-automation.rpl", "action": "off"})
     time.sleep(1.5)
-    check("an inject can turn a website on", r.get("ok") and ours("locksmiths.rpl", "We open things"), r)
+    check("a website that's off can't be opened", r.get("ok") and not supplier(), r)
+    r = panel("web/set", {"site": "kestrel-automation.rpl", "action": "on"})
+    time.sleep(1.5)
+    check("an inject can turn a website on", r.get("ok") and supplier(), r)
+    panel("web/set", {"site": "kestrel-automation.rpl", "action": "off"})
 
 # --- reset
 if "aquaflow-water.rpl" in sites:  # someone edits the water company's site during the exercise
@@ -255,8 +278,8 @@ steps = [s["id"] for s in panel("reset/preview")["steps"] if s.get("default") an
 r = panel("reset", {"steps": steps, "confirm": "RESET"})
 check("reset finishes", r.get("ok") and all(x["ok"] for x in r["report"]), r)
 time.sleep(1.5)
-check("the reset turns that website off again", "We open things" not in str(page("locksmiths.rpl")))
 if "aquaflow-water.rpl" in sites:
+    check("the reset turns that website on again", supplier())
     check("what was written on the website is gone, and its own pages are back", written() == was and page("aquaflow-water.rpl", "/contact/")[0] == 200, (was, written()))
     check("and the reset has nothing left to undo", not next(s for s in panel("reset/preview")["steps"] if s["id"] == "content")["default"])
 check("the slides are back at the start", slide()[1] == "start", slide()[1])
@@ -272,16 +295,6 @@ matches = lambda pw: sh("php", "-r", "echo password_verify($argv[1], $argv[2]) ?
 check("site admin password is this server's own", matches(re.search(r"why\.rpl/ +administrator: admin / (\S+)", CREDS)[1]) and not matches("admin123"))
 
 # --- two teams side by side
-def settled():
-    """Waits until the teams' websites and logins are made."""
-    for _ in range(300):
-        s = panel("status")
-        if s["team_setup"]["status"] != "working":
-            return s
-        time.sleep(1)
-    return s
-
-
 def looks_up(name):
     """Whether the server's own DNS gives this name an address."""
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -332,7 +345,8 @@ for h in hosts:
 check("so can the teams' mail domains", looks_up("blue.ripple.rpl") and looks_up("kakapo.mail.rpl"))
 check("a team that doesn't exist has no website", "in your water?" not in str(page("green.aquaflow-water.rpl")))
 if "aquaflow-water.rpl" in sites:
-    check("the original website is off", "in your water?" not in str(page("aquaflow-water.rpl")))
+    check("the original website is gone, and only the teams' are here", "in your water?" not in str(page("aquaflow-water.rpl"))
+          and its_sites(st) == {f"{t}.{h}" for t in login for h in uses(PACK)} and not sh("mariadb", "-N", "-e", "SHOW DATABASES LIKE 'wp\\_%'"), its_sites(st))
     check("each team can sign in to its own website, and not the other's", website_login("blue.aquaflow-water.rpl", *login["blue"])
           and not website_login("kakapo.aquaflow-water.rpl", *login["blue"]) and not website_login("blue.kestrel-automation.rpl", *login["blue"]))
     for app in ("why", "fakebook", "linkup"):
@@ -397,6 +411,8 @@ time.sleep(3)
 check("and injects arrive there", r.get("ok") and inbox("security@blue.ripple.rpl", boxes["security@blue.ripple.rpl"]) and not inbox("comms@blue.ripple.rpl", boxes["comms@blue.ripple.rpl"]), r)
 panel("reset", {"steps": ["run", "mail", "shares"], "confirm": "RESET"})
 r = panel("teams", {"teams": []})
+check("going back to one group warns that what the teams did is lost", not r.get("ok") and "can't be undone" in r.get("confirm", "") and len(panel("status")["teams"]) == 2, r)
+r = panel("teams", {"teams": [], "confirm": True})
 st = settled()
 check("the teams can be taken away again", r.get("ok") and st["team_setup"]["status"] == "ready", (r, st["team_setup"]))
 left = [str(p) for d in ("/var/www/html", "/etc/nginx/sites-available", "/srv/ripple/shares/teams") for p in pathlib.Path(d).glob("*") if p.name.startswith(("blue", "kakapo"))]
@@ -429,6 +445,28 @@ r = panel("setup/finish", {"password": NEW_PW, "platform_name": "Test exercise",
 check("the wizard finishes", r.get("ok"), r)
 check("the wizard chooses the exercise that fits", panel("status")["exercise"]["id"] == "third-party-breach--water", panel("status")["exercise"]["id"])
 check("the time zone changes", os.readlink("/etc/localtime").endswith("/Pacific/Auckland"), os.readlink("/etc/localtime"))
+
+
+# --- another sector
+its_databases = lambda: {d for d in sh("mariadb", "-N", "-e", "SHOW DATABASES LIKE 'wp\\_%'").split()}
+databases = lambda pack: {"wp_" + re.sub(r"[.-]", "_", h) for h in uses(pack)} if WORDPRESS else set()
+settled()
+panel("clock", {"action": "start"})
+panel("clock", {"action": "end"})
+energy = {"platform_name": "Test exercise", "sector": "Energy", "incident_type": "Ransomware"}
+r = panel("setup/finish", energy)
+check("changing the sector after an exercise has run warns first", not r.get("ok") and "can't be undone" in r.get("confirm", "") and panel("status")["exercise"]["sector"] == "Water", r)
+r = panel("setup/finish", dict(energy, confirm=True))
+st = settled()
+pack = PACKS[st["exercise"]["id"]]
+check("then the last sector's websites are deleted and the new one's are made", r.get("ok") and pack["sector"] == "Energy" and st["team_setup"]["status"] == "ready"
+      and its_sites(st) == (uses(pack) if WORDPRESS else set()) and its_databases() == databases(pack), (r, st["team_setup"], its_sites(st), its_databases()))
+if WORDPRESS:
+    check("the last sector's website can't be opened", "in your water?" not in str(page("aquaflow-water.rpl")))
+    check("the leak site waits until an inject turns it on", "locksmiths.rpl" in its_sites(st) and "We open things" not in str(page("locksmiths.rpl")))
+    named = sh("mariadb", "-N", "-e", "SELECT username FROM why_db.users WHERE username LIKE 'aquaflow%' OR username LIKE 'northgrid%'").split()
+    check("and its organisation's social media account is replaced", named == ["northgrid_energy"], named)
+check("social media, news and CyberChef stay", all(page(f"{a}.rpl")[0] == 200 for a in ("why", "fakebook", "linkup", "things", "cyberchef")))
 
 
 def share_opens(password):
