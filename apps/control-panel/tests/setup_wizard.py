@@ -277,6 +277,7 @@ try:
         phone.locator(".ex-card", has_text="Test grid").locator('[data-act="ex-select"]').click()
         phone.wait_for_selector(".toast")
         check("choosing an exercise turns on its websites", switched_on(many) == ["grid.rpl", "made-here.rpl", "meters.rpl"], switched_on(many))
+        phone.wait_for_selector("#bigClock")  # choosing one opens the Run tab, once the page has caught up
         phone.click('[data-tab="websites"]')
         phone.locator("details", has_text="Turned off").locator("summary").click()
         phone.click('[data-act="web-switch"][data-site="aquaflow-water.rpl"]')

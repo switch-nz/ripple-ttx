@@ -2618,6 +2618,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/login":
             known = str(data.get("username", "")).strip().casefold() == P.cfg["admin_user"].casefold()
             if admin_verify(str(data.get("password", "")), P.cfg.get("admin_password_hash", "")) and known:
+                P._default_login = (P.cfg["admin_password_hash"], data["password"] == DEFAULT_PASSWORD)
                 return self.send_json({"ok": True}, headers=self.new_session_headers())
             time.sleep(1)
             return self.send_json({"ok": False, "error": "Wrong username or password"}, 403)

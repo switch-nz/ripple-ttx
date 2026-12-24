@@ -58,7 +58,7 @@ try:
         sign_in("admin", "ripple")
         said("Wrong username or password")
         sign_in(" Ripple ", "ripple")
-        page.wait_for_selector("#appView:not(.hidden)")
+        page.wait_for_selector("#view .card")  # the panel's first answer has arrived
         check("every new server opens with ripple / ripple, and asks for a new login", page.is_visible("#defaultLogin .alert"))
         check("the clock notice stays away when the clock is right", not page.is_visible("#clockWrong .alert"))
 
