@@ -23,7 +23,8 @@ simulator until the project owner says so.
 - Edit app code in `apps/` only. `platform-build/provision/files/` holds copies that `load-apps.sh` replaces.
 - Don't work outside your thread's folder. If another part must change, say what and why.
 - Every component has a `RIPPLE_ENABLE_` switch and must install without the others. Record passwords with `credential` from `common.sh`,
-  and never ship a fixed one.
+  and never ship a fixed one. The one exception, by the project owner's choice, is the control panel's starting login (ripple / ripple),
+  which the panel keeps asking to have changed.
 - When an app changes how it plugs in, update its BRIEF.md in the same piece of work.
 - Run the checks in `tests/` before finishing, and add to them when you add a feature.
 - Test before saying something works, and list what you couldn't test.

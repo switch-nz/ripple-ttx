@@ -7,20 +7,20 @@ Facilitator console for the RIPPLE offline TTX platform. Python and one web page
 | Tab | For the facilitator |
 |---|---|
 | **Run** | Big exercise clock (start / pause / resume / end, ±1/5 min nudges), next-inject countdown, full inject timeline with *Send now*, *Hold*, *Skip*, *Re-send*, preview with facilitator notes, and ad-hoc emails from any persona. Auto-send can be switched off so every inject waits for you. |
-| **Participants** | Add people one at a time or paste a list; usernames and passwords fill themselves in. *Save & apply* rewrites the Dovecot passwd-file and Postfix vmailbox map, then runs postmap/reload. Prints credential slips. |
+| **Participants** | A new server has one mailbox for each role in the chosen exercise, such as `comms@ripple.rpl` and `security@ripple.rpl`, or `comms@blue.ripple.rpl` in a team. Untick the roles a team doesn't have, and their messages go to everyone in it. Or choose a mailbox for each person: add people one at a time or paste a list; usernames and passwords fill themselves in. *Save & apply* rewrites the Dovecot passwd-file and Postfix vmailbox map, then runs postmap/reload. Prints credential slips. |
 | **Teams** | On the Participants tab. Several groups can do the exercise side by side, each with its own websites, social media, email addresses, file shares and login. Send an inject to every team or one, see one team's websites, sort replies by team and reset one team alone. Needs a command that makes them (*Settings → Teams*), which RIPPLE's installer sets up. |
 | **Team sheets** | Prints a page for each team with its people, logins and addresses, in the colours of the exercise's organisation. A switch lets teams open the same page on their own screens, with a code for each team. |
 | **Exercises** | Lists every exercise pack, flags missing files or bad JSON, selects the exercise to run, shows the facilitator briefing. Create and edit your own here: see "Making your own exercise". |
 | **Websites** | Simulate a defacement or an outage on the platform's hosted sites by swapping in an `index.html`, with one-click restore. See below. |
 | **Reset** | Soft reset with a checklist: rewind run, empty mailboxes (`doveadm expunge`), clear shares, restore websites, undo what was written on them since the exercise started, empty extra state paths, run restart commands. Type `RESET` to confirm. |
-| **Settings** | Every path and command, service status, facilitator password. |
+| **Settings** | Name, Wi-Fi details for team sheets, time zone, file share password, social media sign-up, logo and facilitator login. Shut down or restart the server. Every path and command is under Advanced. |
 | **Log** | Everything that happened, with wall-clock and exercise time. |
 
 ## Try it safely first
 
 ```bash
 python3 ripple_panel.py --dry-run
-# open http://localhost:8088, set a facilitator password, pick "Murky Waters"
+# open http://localhost:8088, choose a login, pick "Murky Waters"
 ```
 
 Dry-run runs no commands, writes emails as `.eml` files to `./outbox/`, and redirects every system path (Dovecot, Postfix, shares, reset paths) into `./sandbox/`. Inspect those folders to see exactly what live mode would do.

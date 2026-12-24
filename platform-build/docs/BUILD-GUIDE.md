@@ -41,7 +41,7 @@ the next release image picks it up.
 | Name (always type `http://` in front) | Service |
 |---|---|
 | `http://ripple.rpl/audience` | SlideSynq audience view (`/presenter?key=…` for the speaker) |
-| `http://ripple.rpl/control/` | Facilitator control panel. Its password is in `credentials.txt` |
+| `http://ripple.rpl/control/` | Facilitator control panel. It starts as `ripple` / `ripple` |
 | `http://mail.rpl/` | Webmail. Log in with the **full** address, e.g. `ceo@aquaflow-water.rpl` |
 | `http://ctf.rpl/` | CTFd. Its administrator is in `credentials.txt` |
 | `http://cyberchef.rpl/` | CyberChef |
@@ -208,10 +208,11 @@ sudo platform-build/provision/install.sh ctf                     # add one later
 
 **The control panel** is served at `ripple.rpl/control/` from 127.0.0.1:8090.
 - **It runs as root by design**, because it creates mail accounts, changes
-  websites and resets the platform. Anyone with its password controls the
+  websites and resets the platform. Anyone with its login controls the
   server, so give it to facilitators only.
-- The password is generated per server, before the panel first starts. Change
-  it on the Settings tab.
+- Every new server starts with the username `ripple` and password `ripple`. Change
+  them before participants join the network: the set-up wizard asks, and so does a
+  reminder at the top of the panel until it's done. It's also on the Settings tab.
 - `ripple-panel-setup` writes its first settings to
   `/var/lib/ripple/control-panel/`, where exercise packs also live. Settings
   you change are kept when it's updated.
@@ -225,8 +226,8 @@ mail domain and file shares on this server.
 - Each team's login is recorded in `credentials.txt`.
 
 **The set-up wizard** opens the first time someone signs in to the control panel on a new server. It asks for a new facilitator
-password, the sector, the kind of incident, a name, the time zone and the file share password.
-- On an image, the server's screen shows the address and first password. The address works before DNS does.
+login, the sector, the kind of incident, a name, the Wi-Fi details, the time zone and the file share password.
+- On an image, the server's screen shows the address and first login. The address works before DNS does.
 - `ripple-setup-apply` makes the server changes. The rest is in the control panel's settings.
 - To run it again, open Settings and choose **Run set-up again**.
 
@@ -303,7 +304,7 @@ linkup and restores the demo content. It leaves the news site alone.
 ## 5 — Running an exercise
 
 **Participant sheet:**
-- the Wi-Fi name and password;
+- the Wi-Fi name and password (from the control panel's Settings. Set your router to match);
 - `http://ripple.rpl/audience`, `http://mail.rpl/` (with their mailbox
   address and password), and any other `http://….rpl/` links they need;
 - the share path and participant login.
@@ -311,8 +312,8 @@ linkup and restores the demo content. It leaves the news site alone.
 **Facilitator:**
 - Everything generated is in `/root/ripple/credentials.txt`.
 - The SlideSynq presenter link is in there too.
-- Run the exercise from `http://ripple.rpl/control/`: add participants, choose
-  an exercise, then start the clock.
+- Run the exercise from `http://ripple.rpl/control/`: choose an
+  exercise, check the mailboxes and teams on the Participants tab, then start the clock.
 
 **Reset between runs:**
 - **Full reset** (recommended): reimage from the release image, or restore
@@ -341,8 +342,8 @@ tests DNS handout and nginx together.
 - [ ] `http://ctf.rpl/login` accepts the administrator in `credentials.txt`.
 - [ ] `http://cyberchef.rpl/` loads.
 - [ ] `http://viruspartial.rpl/` loads, and checking a file from the water exercise shows a result.
-- [ ] The set-up wizard opens at the address on the server's screen, and finishing it takes the password off that screen.
-- [ ] `http://ripple.rpl/control/` asks for a password, and the one you chose works.
+- [ ] The set-up wizard opens at the address on the server's screen, and changing the login takes the first one off that screen.
+- [ ] `http://ripple.rpl/control/` asks for a username and password, and the ones you chose work.
 - [ ] Every site in `sites.list` that is turned on loads at `http://<site>.rpl/`. The control panel's Websites tab shows which are on.
 - [ ] `\\ripple.rpl\injects` opens with the participant login and is
       read-only. `\\ripple.rpl\team` accepts a new file.

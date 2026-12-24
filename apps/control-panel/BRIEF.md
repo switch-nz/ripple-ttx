@@ -9,10 +9,14 @@ Includes 19 exercise packs, across five sectors and six incident types. `exercis
 **Plugs in:** `platform-build/provision/scripts/80-control-panel.sh`, at ripple.rpl/control/ (127.0.0.1:8090, prefix stripped).
 `ripple-panel-setup` writes its first settings.
 
-- **It runs as root, on purpose.** It creates mail accounts, changes websites and resets the platform. Its password is the only protection,
-  so the installer generates one, and nobody can claim an unset panel. It's in `/root/ripple/credentials.txt`.
+- **It runs as root, on purpose.** It creates mail accounts, changes websites and resets the platform. Its login is the only protection.
+  Every new server starts with ripple / ripple, so it's easy to begin. That gives whoever has it the whole server, so the wizard offers to change it
+  first and every tab shows a reminder until it's changed. The new password needs 8 characters, so the first one can't come back.
 - **Settings, exercise packs and scenario pages** are in `/var/lib/ripple/control-panel`, so an update keeps them.
 - **Mail accounts:** it writes `/etc/ripple/participants.list` and runs `ripple-mail-sync`, which joins that with the platform's own list.
+- **A mailbox for each role** is the default. `role_mailboxes()` works out short addresses from the exercise's roles ("IT Security" is `security@`, "Legal & Risk" is
+  `legal@`) that never clash with a character's. The list follows the exercise and the teams, and an address keeps its password. The facilitator can untick roles for
+  each team, or list named people instead. An inject for a role that nobody has goes to everyone in the team. Saving a list of people switches to named people.
 - **Facilitator's mailbox:** participants can write to `facilitator@ripple.rpl`, and replies to any character in the exercise go there,
   including outside ones such as journalists. The address is on participants' slips.
 - **Exercise builder** (`exercise_builder.py`, `builder.js`): on the Exercises tab, facilitators create, copy, edit, share and delete
@@ -24,6 +28,11 @@ Includes 19 exercise packs, across five sectors and six incident types. `exercis
   ending shows the debrief. It talks to the presentation system at `slides_url` with the presenter password from `slides_key_file`, and
   `ripple-panel-setup` sets the address if that app is installed. Without it, or if it's stopped, everything else carries on. A switch on
   the Run tab turns it off, and a presenter who has opened another deck keeps the screen.
+- **Settings:** the General card holds what a facilitator might change: name, Wi-Fi, time zone, file share password, sign-up on the social sites and
+  rehearsal mode. Paths and commands are under Advanced. A setting that belongs to the server goes as JSON to `setup_command`, like the wizard's.
+- **Wi-Fi name and password** are only printed: on team sheets, login slips and the wizard's last page. The router is set up by hand.
+- **This server:** shut down, restart, and set the clock from the facilitator's device. A Raspberry Pi's clock can be wrong after every start with no
+  internet, so a notice appears when it's more than two minutes out. None of these work while the exercise clock is running.
 - **Logo:** Settings has one for the whole server. The browser turns the picture into a small PNG, kept in `logo.json` beside the state file. It's
   on the sign-in page, the top bar, login slips and, through the presentation system's `setLogo`, every slide. If that app is stopped, the panel
   keeps trying. The exercise's fictional sites and emails never show it.
@@ -48,7 +57,7 @@ Includes 19 exercise packs, across five sectors and six incident types. `exercis
 - **Websites on and off:** choosing an exercise turns on the sites it needs and turns off the other organisations' sites. The wizard and the
   Websites tab can change that. A site is on when it's linked from nginx's `sites-enabled`. Social sites and sites you add are never turned off.
 - **Protected:** injects can't take down ctf.rpl, mail.rpl or the panel's own address.
-- **First-start wizard:** a new server's config has `setup_done: false`, so the first sign-in asks for a password, sector, incident type, name, time zone and
+- **First-start wizard:** a new server's config has `setup_done: false`, so the first sign-in asks for a login, sector, incident type, name, Wi-Fi details, time zone and
   file share password. The answers go in `config.json`; server settings go as JSON to `setup_command` (`ripple-setup-apply`).
   Settings has a button to run it again.
 - **Sectors and incident types** come from each pack's `sector` and `incident_type`. Adding a pack is all it takes for the wizard to offer
@@ -58,7 +67,7 @@ Includes 19 exercise packs, across five sectors and six incident types. `exercis
 - **Logins:** facilitators can see `credentials.txt` (`logins_file`) after signing in, without the server's own account or database passwords.
 - **Links must be relative** (`api/...`, not `/api/...`), or they break under `/control/`.
 
-**Test:** `python3 tests/exercise_packs.py` rehearses every pack, `python3 tests/teams.py` runs them with two teams, and `python3 tests/slides.py` runs them with the real presentation system. `python3 tests/builder.py` tries the builder in a browser. `python3 tests/logo.py` tries the logo. `python3 tests/team_sheets.py` prints team sheets and opens them with a code. `python3 tests/setup_wizard.py` tries the wizard in a browser and changes nothing. `tests/check-installed-server.py` at the top of
+**Test:** `python3 tests/exercise_packs.py` rehearses every pack, `python3 tests/teams.py` runs them with two teams, `python3 tests/mailboxes.py` tries the choice of mailboxes in a browser, and `python3 tests/slides.py` runs them with the real presentation system. `python3 tests/builder.py` tries the builder in a browser. `python3 tests/logo.py` tries the logo. `python3 tests/settings.py` tries the settings. `python3 tests/team_sheets.py` prints team sheets and opens them with a code. `python3 tests/setup_wizard.py` tries the wizard in a browser and changes nothing. `tests/check-installed-server.py` at the top of
 the repository, on a test server only, runs a whole exercise, resets it and finishes the wizard.
 
 ## What's left

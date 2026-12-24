@@ -81,6 +81,7 @@ sector), each with a third-party breach, ransomware and an insider threat, and s
 
 This repository is public, so these matter before you publish a release for others to use.
 
+- The control panel starts as `ripple` / `ripple` on every server, and that login controls the whole server. It asks for a new one until it's changed.
 - The participants' file share password in `platform-build/images/defaults.env` is the same on every server until someone finishes the
   setup wizard. All the other passwords are generated.
 - Don't publish the VirtualBox image as it is. It is set up before it's shared, so every copy would have the same generated passwords.

@@ -69,9 +69,9 @@ Silicon).
    - runs the same `provision/scripts/` as every other build;
    - disables itself.
 
-   The server's screen then shows an address and a password. Open it on a computer on the same
-   network to run the **set-up wizard**: your own password, sector, time zone and the file share
-   password. Finishing it takes that password off the screen.
+   The server's screen then shows an address and the login `ripple` / `ripple`. Open it on a computer on the same
+   network to run the **set-up wizard**: your own login, sector, Wi-Fi details, time zone and the file
+   share password. Changing the login takes the first one off the screen.
 
    The console also shows **RIPPLE is ready** with the IP address. The log is
    `/var/log/ripple-firstboot.log`.
@@ -94,8 +94,9 @@ address automatically.
 The defaults are in `defaults.env`. Override them with `ripple.env` locally, or
 with repository secrets in CI.
 
-Left at the defaults, every server makes its own passwords when it first starts.
-The sign-in for `ripple` is shown on the server's screen until you run
+Left at the defaults, every server makes its own passwords when it first starts, except
+the control panel's login. That's `ripple` / `ripple` until a facilitator changes it.
+The server's own sign-in, for the user `ripple`, is different on every server. It's shown on the server's screen until you run
 `sudo ripple-first-password --hide`. On a Raspberry Pi it's also in
 `ripple-password.txt` on the SD card, which any computer can read. The rest are
 in `/root/ripple/credentials.txt`.

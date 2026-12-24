@@ -145,6 +145,7 @@ MAX_LOGO_CHARS = 1_200_000
 RESERVED_TEAMS = {"team", "teams", "injects", "www", "mail", "webmail", "ripple", "control", "global", "homes", "printers", "print",
                   "inbox", "sent", "drafts", "junk", "spam", "trash", "archive"}  # the last few are mailbox folders
 MAX_TEAMS = 12
+NOT_TEAM_ROLES = {"white cell", "facilitator", "exercise control"}
 NO_LOGO = {"image": "", "tone": "solid", "on_slides": True}
 
 
@@ -213,6 +214,17 @@ def team_id(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", plain)[:16].strip("-")
 
 
+def role_mailbox(role: str) -> str:
+    """The short address a role's mailbox gets: "IT Security" is security, "Legal & Risk" is legal."""
+    words = team_words(role.split("&")[0]) or team_words(role)
+    return "-".join([w for w in words if w not in ("it", "ot", "operations", "management", "services")] or words)[:40] or "role"
+
+
+def team_words(text: str) -> list:
+    plain = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
+    return re.findall(r"[a-z0-9]+", plain)
+
+
 def fmt_tokens(cmd: str, **kw) -> list:
     out = []
     for t in shlex.split(cmd):
@@ -249,6 +261,7 @@ class Panel:
         self.sheets = Sheets(self)
         self.state = self._load_state()
         self.logo = self._load_logo()
+        self.mail_jobs = threading.Lock()
         self.team_jobs, self.team_run, self.team_match, self.sorting = threading.Lock(), 0, False, True
         self.load_exercises()
 
@@ -262,7 +275,11 @@ class Panel:
 
     def _fresh_state(self) -> dict:
         return {
-            "participants": [],
+            "participants": [],    # who gets mail: the roles' mailboxes, or the people the facilitator lists
+            "mailboxes": "roles",  # or "people"
+            "roles_off": {},       # roles a team doesn't have: {team id, or "" with no teams: ["finance"]}
+            "role_passwords": {},  # {address: password}, kept so that sheets already printed still work
+            "named_people": [],    # the list of people, while roles' mailboxes are in use
             "teams": [],           # [{"id": "blue", "name": "Blue", "password": "..."}]. An id never changes. Empty = one group
             "team_password": "",   # for the shared login when there are no teams
             "team_setup": {"status": "ready", "msg": ""},  # making the teams' sites: working, ready or failed
@@ -288,7 +305,10 @@ class Panel:
         p = self.local_path(self.cfg["state_file"])
         if p.exists():
             try:
-                st.update(json.loads(p.read_text(encoding="utf-8")))
+                saved = json.loads(p.read_text(encoding="utf-8"))
+                if saved.get("participants"):  # from before there were mailboxes for roles
+                    saved.setdefault("mailboxes", "people")
+                st.update(saved)
             except Exception as e:  # corrupt state should never stop the panel starting
                 print(f"! state file unreadable ({e}); starting fresh", file=sys.stderr)
         if st["team_setup"]["status"] == "working":
@@ -523,7 +543,7 @@ class Panel:
 
     def exercise_changed(self) -> None:
         """The selected exercise is a different one, or was edited."""
-        if self.cfg.get("postfix_virtual_file") and self.cfg.get("white_cell_address"):
+        if self.set_role_mailboxes() or (self.cfg.get("postfix_virtual_file") and self.cfg.get("white_cell_address")):
             self.sync_accounts()  # persona aliases depend on the exercise
         self.load_slides(restart=True)
         self.set_up_teams()
@@ -580,8 +600,9 @@ class Panel:
                 return False, f"One server can have up to {MAX_TEAMS} teams."
             gone = [i for i in old if i not in seen]
             self.state["teams"] = teams
-            taken = {p["email"] for p in self.state["participants"] if p.get("team") not in gone}
-            for p in self.state["participants"]:  # people from a deleted team stay on the list, with an ordinary address
+            named = self.state["named_people" if self.state["mailboxes"] == "roles" else "participants"]
+            taken = {p["email"] for p in named if p.get("team") not in gone}
+            for p in named:  # people from a deleted team stay on the list, with an ordinary address
                 if p.get("team") in gone:
                     was, p["team"] = p["team"], ""
                     p["email"] = self._home_address(p["email"], "", gone)
@@ -591,8 +612,12 @@ class Panel:
             for key in ("site_state", "site_switched"):
                 for sid in [s for s in self.state[key] if s.split(".")[0] in gone]:
                     self.state[key].pop(sid)
+            for tid in gone:
+                self.state["roles_off"].pop(tid, None)
+                self.state["role_passwords"] = {a: p for a, p in self.state["role_passwords"].items() if not a.endswith("@" + self.domain(tid))}
             for st in self.state["injects"].values():
                 st.pop("teams", None)
+            self.set_role_mailboxes()
             self.log("info", "Teams: " + (", ".join(t["name"] for t in teams) or "none, everyone is in one group"))
             self.save_state()
         self.sync_accounts()
@@ -920,6 +945,8 @@ class Panel:
         want = {r.strip().lower() for r in roles}
         people = [p for p in participants if ("all" in want or p.get("role", "").strip().lower() in want)
                   and (not team or p.get("team") == team)]
+        if not people and want - NOT_TEAM_ROLES:  # a small team may not have the role, so everyone in it gets the message
+            people = [p for p in participants if p.get("role", "").strip().lower() not in NOT_TEAM_ROLES and (not team or p.get("team") == team)]
         extra = [e.replace("{domain}", self.domain(team)) for e in emails if e]
         return people, extra
 
@@ -1030,8 +1057,11 @@ class Panel:
             if not p:
                 return False, f"Email: attachment missing {rel}"
             attachments.append(p)
+        want = [r for r in inj["to_roles"] if r.strip().lower() != "all"]
+        have = {p.get("role", "").strip().lower() for p in people}
+        instead = f", to everyone because nobody has the role {' or '.join(want)}" if people and want and not have & {r.strip().lower() for r in want} else ""
         self.send_mail(name, addr, to, fill(inj["subject"]), fill(inj["body"]), fill(inj["body_html"]), attachments, inj["priority"])
-        return True, f"Email to {len(to)} recipient(s)" + (f" + {len(attachments)} attachment(s)" if attachments else "")
+        return True, f"Email to {len(to)} recipient(s)" + instead + (f" + {len(attachments)} attachment(s)" if attachments else "")
 
     def send_mail(self, from_name, from_addr, to, subject, body, body_html="", attachments=(), priority="normal"):
         msg = EmailMessage()
@@ -1714,6 +1744,74 @@ class Panel:
                 threading.Thread(target=self.fire, args=(inj_id, "auto", True), daemon=True).start()
 
     # ---- participants & accounts
+    def role_mailboxes(self) -> list:
+        """One mailbox for each role in the chosen exercise: comms@ripple.rpl, or comms@blue.ripple.rpl in a team."""
+        ex = self.active()
+        if not ex:
+            return []
+        roles, taken = {}, {a.split("@")[0].lower() for k in list(ex["personas"]) + [""] for a in [self.persona(ex, k)[1]] if a.endswith("@" + self.domain())}
+        taken |= {self.cfg.get("white_cell_address", "").split("@")[0].lower(), "postmaster", "abuse"}
+        for role in ex["roles"] + [r for i in ex["injects"] for r in i["to_roles"]]:
+            key = role.strip().lower()
+            if key and key != "all" and key not in NOT_TEAM_ROLES and key not in roles:
+                name = next(n for n in [role_mailbox(role), "-".join(team_words(role)), *(f"{role_mailbox(role)}-{n}" for n in range(2, 99))] if n and n not in taken)
+                taken.add(name)
+                roles[key] = (role.strip(), name)
+        return [{"role": role, "key": key, "name": name, "off": [t for t, off in self.state["roles_off"].items() if key in off]}
+                for key, (role, name) in roles.items()]
+
+    def set_role_mailboxes(self) -> bool:
+        """Fills the participant list from the exercise's roles. Does nothing while the facilitator lists people."""
+        with self.lock:
+            if self.state["mailboxes"] != "roles":
+                return False
+            out, kept = [], self.state["role_passwords"]
+            for t in [x["id"] for x in self.state["teams"]] or [""]:
+                boxes = self.role_mailboxes()
+                # Another exercise has other roles. If a team has none of them, it gets them all
+                for b in [b for b in boxes if t not in b["off"]] or boxes:
+                    email = f"{b['name']}@{self.domain(t)}"
+                    out.append({"email": email, "name": b["role"], "role": b["role"], "team": t, "password": kept.setdefault(email, gen_password())})
+            self.state["participants"] = out
+            self.save_state()
+            return True
+
+    def change_mailboxes(self, d: dict):
+        """{"mode": "roles" or "people"}, {"team", "role", "on"} or {"new_passwords": true}."""
+        with self.lock:
+            st = self.state
+            if "mode" in d:
+                if d["mode"] not in ("roles", "people"):
+                    return False, "Choose roles or people", []
+                if st["clock"]["status"] in ("running", "paused"):
+                    return False, "End the exercise before changing this.", []
+                if d["mode"] != st["mailboxes"]:
+                    if d["mode"] == "roles":
+                        st["named_people"] = st["participants"]
+                    else:  # people who were listed before teams changed get today's addresses
+                        ids = {t["id"] for t in st["teams"]}
+                        st["participants"] = [p for p in st["named_people"] if p.get("team", "") in ids | {""}]
+                        st["named_people"] = []
+                    st["mailboxes"] = d["mode"]
+                    self.log("info", "One mailbox for each role" if d["mode"] == "roles" else "A mailbox for each person")
+            elif st["mailboxes"] != "roles":
+                return False, "This server has a mailbox for each person, not for each role.", []
+            elif d.get("new_passwords"):
+                st["role_passwords"] = {}
+                self.log("info", "New passwords made for the roles' mailboxes")
+            else:
+                team, key, boxes = str(d.get("team", "")), str(d.get("role", "")).strip().lower(), self.role_mailboxes()
+                if team not in ([t["id"] for t in st["teams"]] or [""]) or key not in [b["key"] for b in boxes]:
+                    return False, "Unknown team or role", []
+                off = set(st["roles_off"].get(team, [])) - {key} | (set() if d.get("on") else {key})
+                if all(b["key"] in off for b in boxes):
+                    return False, "A team needs at least one mailbox.", []
+                st["roles_off"][team] = sorted(off)
+            self.set_role_mailboxes()
+            self.save_state()
+        report = self.sync_accounts()
+        return True, "Mailboxes saved", report
+
     def _home_address(self, email: str, team: str, gone: list = ()) -> str:
         """Someone's address follows their team: sam@ripple.rpl is sam@blue.ripple.rpl in Blue. Other domains are left alone."""
         local, _, dom = email.partition("@")
@@ -1760,13 +1858,17 @@ class Panel:
         if errors:
             return False, errors, []
         with self.lock:
-            self.state["participants"] = people
+            self.state["participants"], self.state["mailboxes"], self.state["named_people"] = people, "people", []
             self.log("info", f"Participant list saved ({len(people)} accounts)")
             self.save_state()
         report = self.sync_accounts()
         return all(r["ok"] for r in report), [], report
 
     def sync_accounts(self) -> list:
+        with self.mail_jobs:  # one at a time, or two could mix up the mail server's files
+            return self._sync_accounts()
+
+    def _sync_accounts(self) -> list:
         report = []
         with self.lock:
             people = [dict(p) for p in self.state["participants"]]
@@ -2332,6 +2434,8 @@ class Panel:
                                "made_here": e["made_here"], "draft": e["draft"],
                                "errors": e["errors"], "warnings": e["warnings"]} for e in self.exercises.values()],
                 "participants": self.state["participants"],
+                "mailboxes": self.state["mailboxes"],
+                "role_mailboxes": self.role_mailboxes(),
                 "teams": [dict(t, **self.team_login(t["id"])) for t in self.state["teams"]],
                 "teams_ready": bool(self.cfg.get("teams_command") or self.dry),
                 "team_setup": self.state["team_setup"],
@@ -2623,6 +2727,9 @@ class Handler(BaseHTTPRequestHandler):
             if errors:
                 return {"ok": False, "error": errors[0], "errors": errors}
             return {"ok": True, "report": report, "participants": P.state["participants"], "warn": not ok}
+        if path == "/api/mailboxes":
+            ok, msg, report = P.change_mailboxes(d)
+            return {"ok": ok, "message": msg, "error": None if ok else msg, "report": report}
         if path == "/api/participants/sync":
             report = P.sync_accounts()
             return {"ok": True, "report": report}
@@ -2694,6 +2801,8 @@ def main():
 
     Handler.panel = panel
     panel.refresh_services()
+    if not panel.state["participants"] and panel.active() and panel.set_role_mailboxes():
+        panel.sync_accounts()  # updated from a version without mailboxes for roles
     if panel.cfg.get("teams_command") and (panel.state["team_setup"]["status"] == "failed" or not panel.state["team_password"]):
         panel.set_up_teams()  # stopped half way last time, or this server was updated to have teams
     threading.Thread(target=panel.scheduler_loop, daemon=True).start()
