@@ -44,7 +44,8 @@ try:
         page.fill("#loginPw", PASSWORD)
         page.click("#loginBtn")
         page.click('[data-tab="participants"]')
-        check("without an exercise it says to choose one", page.get_by_text("come from the roles in the exercise").is_visible())
+        page.wait_for_selector("text=come from the roles in the exercise")  # the panel's first answer can take a moment
+        check("without an exercise it says to choose one", True)
         page.click('[data-tab-go="exercises"]')
         page.click('[data-act="ex-select"][data-id="water-ot-dosing"]')
         page.wait_for_selector("#bigClock")
