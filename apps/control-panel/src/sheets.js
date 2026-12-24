@@ -32,11 +32,11 @@ const Sheets = (() => {
           <div class="small muted">${d.address ? `Each team opens its sheet at <b>${esc(d.address)}</b> with its own code. One team's code never opens another team's sheet.`
             : `This panel has no address for online sheets. It can be added in Settings, under Team sheets.`}</div></div>
           ${d.address ? `<label class="switch"><span>${d.online ? "On" : "Off"}</span><input type="checkbox" id="tsOnline" aria-label="Online team sheets" ${d.online ? "checked" : ""}><i></i></label>` : ""}</div>
-        ${d.address && d.online ? `<div class="tablewrap" style="margin-top:14px"><table style="min-width:0">
+        ${d.address ? `<div class="tablewrap" style="margin-top:14px"><table style="min-width:0">
           <thead><tr><th>Team</th><th>People</th><th>Code</th><th></th></tr></thead>
           <tbody>${d.teams.map(t => `<tr><td><b>${esc(nameOf(t))}</b></td><td>${t.people}</td><td style="font:700 18px var(--mono);white-space:nowrap">${esc(t.code)}</td>
             <td style="text-align:right">${many ? `<a class="btn sm" style="text-decoration:none" href="api/sheets/print?team=${encodeURIComponent(t.id)}" target="_blank">View and print</a>` : ""}</td></tr>`).join("")}</tbody></table></div>
-          <div class="row" style="margin-top:12px"><span class="small muted" style="flex:1;min-width:240px">The code is on the printed sheet too, with a square to scan. Make new codes when a different group takes over.</span>
+          <div class="row" style="margin-top:12px"><span class="small muted" style="flex:1;min-width:240px">The same code opens the team's own log at <b>${esc(d.address)}/log</b>, even when the online sheets are off. It's on the printed sheet too. Make new codes when a different group takes over.</span>
           <button class="btn" data-act="ts-codes">Make new codes</button></div>` : ""}
       </div>
     </div>`;

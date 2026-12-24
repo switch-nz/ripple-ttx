@@ -189,6 +189,18 @@ check("the panel can't be reached at team.rpl", b"RIPPLE Control" not in page("t
 panel("sheets", {"online": False})
 check("and closes when it's turned off", passwords["ben@aquaflow-water.rpl"] not in team_sheet(code))
 
+# --- the team's own log, which needs the code but not the online sheets
+def team_log(form=None, code=code):
+    c = http.client.HTTPConnection("127.0.0.1", timeout=20)
+    c.request("POST" if form else "GET", "/log", urllib.parse.urlencode(form) if form else None,
+              {"Host": "team.rpl", "Cookie": "rp_team=" + code.replace("-", ""), "Content-Type": "application/x-www-form-urlencoded"})
+    r = c.getresponse()
+    return r.status, r.read().decode()
+
+
+check("a team chooses its note takers", team_log({"takers": "Ben and Ana"})[0] == 303 and "Ben and Ana" in team_log()[1], team_log())
+check("a wrong code doesn't open the log", "Ben and Ana" not in team_log(code="aaaa-aaaa")[1])
+
 # --- run every inject
 def slide():
     """The slide participants are sent, as (deck, slide id, everything sent)."""
@@ -207,6 +219,7 @@ check("social media and the news have posts and stories before the exercise", al
 check("the exercise's organisations have posted, and the others aren't there", all(sum(x.startswith("aquaflow_water\t") for x in p) and not any(x.startswith("northgrid_energy\t") for x in p)
                                                                                  for p in start.values()) and any(x.startswith("kestrel_automation\t") for x in start["linkup"]), start)
 check("clock starts", panel("clock", {"action": "start"}).get("ok"))
+check("the team writes in its log", team_log({"kind": "decision", "text": "Shut the gate"})[0] == 303 and "Shut the gate" in team_log()[1], team_log())
 for inj in PACK["injects"]:
     if "web" not in inj:
         r = panel("inject/fire", {"id": inj["id"]})
@@ -306,6 +319,7 @@ if "aquaflow-water.rpl" in sites:
     check("what was written on the website is gone, and its own pages are back", written() == was and page("aquaflow-water.rpl", "/contact/")[0] == 200, (was, written()))
     check("and the reset has nothing left to undo", not next(s for s in panel("reset/preview")["steps"] if s["id"] == "content")["default"])
 check("the report is still there after the reset", panel("report")["report"]["notes"][0]["text"] == "Written during the exercise")
+check("and so is the team's log, while the next group starts without one", [e["text"] for e in panel("report")["report"]["log"]] == ["Shut the gate"] and "Shut the gate" not in team_log()[1])
 check("the slides are back at the start", slide()[1] == "start", slide()[1])
 check("participant mail is gone", inbox(*ben) == [])
 check("shares are empty", sh("find", "/srv/ripple/shares", "-type", "f") == "")

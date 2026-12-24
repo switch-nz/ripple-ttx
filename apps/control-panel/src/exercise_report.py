@@ -15,6 +15,7 @@ from html import escape
 from team_sheets import PLAIN, qr_svg
 
 KINDS = {"well": "Went well", "improve": "To improve", "decision": "Decision", "note": "Note"}
+LOG_KINDS = {"happened": "What happened", "decision": "Decision", "action": "Action"}  # in the teams' own logs (team_log.py)
 RATINGS = {"met": "Met", "partly": "Partly met", "not": "Not met yet", "untested": "Not tested"}
 QUESTIONS = [("real", "The exercise felt realistic"), ("role", "I knew what my role was"), ("pace", "The pace was about right"),
              ("ready", "I feel better prepared for a real incident")]
@@ -68,7 +69,8 @@ class Reports:
         try:
             if not ID.fullmatch(str(rid)):
                 raise ValueError
-            return json.loads((self.folder() / f"{rid}.json").read_text(encoding="utf-8"))
+            r = json.loads((self.folder() / f"{rid}.json").read_text(encoding="utf-8"))
+            return dict({"log": [], "takers": {}, "full_log": True}, **r)  # what reports from before teams kept logs don't have
         except (OSError, ValueError):
             raise Problem("That report isn't here any more.") from None
 
@@ -93,7 +95,7 @@ class Reports:
                 self.write({"id": rid, "title": ex["title"], "sector": ex.get("sector", ""), "incident_type": ex.get("incident_type", ""), "started": time.time(), "ended": 0, "length": 0,
                             "rehearsal": self.p.dry, "teams": [{"id": t["id"], "name": t["name"]} for t in self.p.state["teams"]], "summary": "",
                             "objectives": [{"id": new_id(), "text": o, "ratings": {}, "comment": ""} for o in objectives(ex.get("briefing", ""))],
-                            "actions": [], "notes": [], "events": [], "feedback": []})
+                            "actions": [], "notes": [], "events": [], "feedback": [], "log": [], "takers": dict(self.p.state["note_takers"]), "full_log": True})
                 self.p.state.update(report=rid, feedback_open="")
             except (OSError, Problem) as e:
                 self.p.state["report"] = ""
@@ -107,7 +109,7 @@ class Reports:
             r = self.read((self.ids() or [""])[0])
         except Problem:
             return
-        if max(r["length"], *(e["el"] for e in r["events"]), 0) < 120 and not (r["notes"] or r["actions"] or r["feedback"] or r["summary"]
+        if max(r["length"], *(e["el"] for e in r["events"]), 0) < 120 and not (r["notes"] or r["log"] or r["actions"] or r["feedback"] or r["summary"]
                                                                             or any(o["ratings"] or o["comment"] for o in r["objectives"])):
             (self.folder() / f"{r['id']}.json").unlink(missing_ok=True)
 
@@ -145,13 +147,13 @@ class Reports:
                 except (Problem, KeyError):
                     continue
             address = self.address()
-            return {"ok": True, "reports": past, "report": self.read(rid) if rid else None, "current": self.current(), "kinds": KINDS, "ratings": RATINGS,
-                    "questions": QUESTIONS, "comments": COMMENTS, "feedback_open": self.p.state.get("feedback_open", ""), "address": address, "qr": self._qr()}
+            return {"ok": True, "reports": past, "report": self.read(rid) if rid else None, "current": self.current(), "kinds": KINDS, "log_kinds": LOG_KINDS, "ratings": RATINGS,
+                    "questions": QUESTIONS, "comments": COMMENTS, "feedback_open": self.p.state.get("feedback_open", ""), "address": address, "log_address": self.p.team_log.address(), "qr": self._qr()}
 
     def change(self, d: dict) -> dict:
         """One change to one report. Each is small, so two facilitators can write at the same time."""
         do = {"note": self._note, "note-delete": self._delete("notes"), "objective": self._objective, "objective-delete": self._delete("objectives"),
-              "action": self._action, "action-delete": self._delete("actions"), "summary": self._summary, "answer-delete": self._delete("feedback")}.get(d.get("do"))
+              "action": self._action, "action-delete": self._delete("actions"), "summary": self._summary, "log-pick": self._pick, "full-log": self._full_log, "answer-delete": self._delete("feedback")}.get(d.get("do"))
         with self.p.lock:
             rid = str(d.get("id") or self.current())
             r = self.read(rid)
@@ -239,6 +241,16 @@ class Reports:
     @staticmethod
     def _summary(r, d):
         r["summary"] = text(d.get("text"), 6000)
+
+    @staticmethod
+    def _pick(r, d):
+        for e in r["log"]:
+            if e["id"] == d.get("item"):
+                e["pick"] = bool(d.get("on"))
+
+    @staticmethod
+    def _full_log(r, d):
+        r["full_log"] = bool(d.get("on"))
 
     # ---- the feedback form, which anyone on the network can open while it's on
     def address(self) -> str:
@@ -330,6 +342,15 @@ class Reports:
             if these:
                 out += f"<section><h2>{title}</h2><ul class=\"notes\">" + "".join(f'<li>{para(n["text"])}<span class="more">{escape(about(n))}</span></li>' for n in these) + "</ul></section>"
 
+        def log_of(team, picked):
+            these = [e for e in r["log"] if e["team"] == team and (e["pick"] or not picked)]
+            kept = f' <span class="more">kept by {escape(r["takers"][team])}</span>' if r["takers"].get(team) else ""
+            rows = "".join(f"<tr><td>{clock(e['el'])}</td><td><b>{LOG_KINDS[e['kind']]}.</b> {escape(e['text'])}</td></tr>" for e in these)
+            return f'<h3>{escape(names.get(team) or "Everyone")}{kept}</h3><table class="times"><tbody>{rows}</tbody></table>' if these else ""
+        picked = "".join(log_of(t, True) for t in names or [""])
+        if picked:
+            out += f"<section><h2>From the teams' own logs</h2>{picked}</section>"
+
         if r["actions"]:
             out += ("<section><h2>Agreed actions</h2><table><thead><tr><th>Action</th><th>Who</th><th>By when</th></tr></thead><tbody>"
                     + "".join(f"<tr><td>{escape(a['what'])}</td><td>{escape(a['who'])}</td><td>{escape(a['when'])}</td></tr>" for a in r["actions"]) + "</tbody></table></section>")
@@ -353,9 +374,14 @@ class Reports:
 
         what = [(e["el"], 0, escape(e["text"]) + (f' <span class="more">({escape(", ".join(e["teams"]))})</span>' if e["teams"] else "")) for e in r["events"]]
         what += [(n["el"], 1, f'<b>{KINDS[n["kind"]]}{escape(": " + names[n["team"]]) if n["team"] in names else ""}.</b> {escape(n["text"])}') for n in by_time]
+        what += [(e["el"], 2, f'<b>{escape(names[e["team"]] + ": ") if e["team"] in names else ""}{LOG_KINDS[e["kind"]].lower() if e["team"] in names else LOG_KINDS[e["kind"]]}.</b> {escape(e["text"])}')
+                 for e in r["log"] if e["pick"]]
         if what:
             out += ('<section><h2>Timeline</h2><table class="times"><thead><tr><th>Time</th><th>What happened</th></tr></thead><tbody>'
                     + "".join(f"<tr><td>{clock(el)}</td><td>{t}</td></tr>" for el, _, t in sorted(what, key=lambda w: w[:2])) + "</tbody></table></section>")
+        whole = "".join(log_of(t, False) for t in names or [""]) if r["full_log"] else ""
+        if whole:
+            out += f'<section class="appendix"><h2>The teams\' logs in full</h2>{whole}</section>'
         bar = '<div class="bar"><button onclick="print()">Print or save as PDF</button></div>'
         fiction = '<p class="fiction">The organisations, people and events in the exercise are made up.</p>'
         return self.p.sheets._page(f"Report: {r['title']}", f"<style>{REPORT_CSS}</style>{bar}<article class=\"report\">{out}{fiction}</article>", PLAIN, script="print()")
@@ -382,7 +408,7 @@ REPORT_CSS = """
 .report td,.report th{white-space:normal!important;padding-right:16px;overflow-wrap:anywhere}.report td p{margin-top:6px;color:#47525e}
 .report tr{break-inside:avoid}.rate{font-weight:600;width:7.5rem}.rate.met{color:#176b3a}.rate.partly{color:#8a5300}.rate.not{color:#b3261e}.rate.untested,.rate[class="rate "]{color:#55606c;font-weight:400}
 .notes{margin:0;padding-left:20px;overflow-wrap:anywhere}.notes li{margin-bottom:10px;break-inside:avoid}.notes p{white-space:pre-wrap}.times td:first-child{width:4.5rem;font-variant-numeric:tabular-nums;font-weight:600}
-.report .fiction{margin-top:30px}
+.report .fiction{margin-top:30px}.report h3 .more{font-weight:400}.report td{white-space:pre-wrap!important}
 @media screen and (max-width:640px){.report{margin:12px 0 0;padding:22px 16px}.report thead{display:none}.report td{padding:3px 0}.rate,.times td:first-child{width:auto}}
-@media print{.report{margin:0;max-width:none;padding:0}.report section{padding:5mm 0 0}.top h1{font-size:20pt}}
+@media print{.appendix{break-before:page}.report{margin:0;max-width:none;padding:0}.report section{padding:5mm 0 0}.top h1{font-size:20pt}}
 """

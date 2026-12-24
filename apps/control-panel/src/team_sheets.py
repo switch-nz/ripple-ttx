@@ -188,12 +188,12 @@ class Sheets:
             self.p.save_state()
         return self.overview()
 
-    def team_for(self, code: str):
-        """The team this code opens, or None. Capitals, spaces and dashes don't matter."""
+    def team_for(self, code: str, always: bool = False):
+        """The team this code opens, or None. Capitals, spaces and dashes don't matter. always: even while the online sheets are off."""
         def plain(s):
             return re.sub(r"[^a-z0-9]", "", str(s).lower())
         given = plain(code)
-        if not given or not self.p.state["sheets_online"]:
+        if not given or not (always or self.p.state["sheets_online"]):
             return None
         teams = self.teams_access()
         codes = self.codes(teams)
@@ -204,10 +204,10 @@ class Sheets:
         teams = [t for t in self.teams_access() if team_id is None or t["id"] == team_id]
         codes = self.codes(teams) if team_id is None else self.codes(self.teams_access())
         online = self.p.state["sheets_online"] and self.address()
-        link = "" if online else ("<span>The online sheets are off, so these don't show a code. To add one, turn them on "
+        link = "" if online else ("<span>The online sheets are off, so these don't show the square that opens them. To add it, turn them on "
                                   "in the Team sheets tab, then reload this page.</span>")
         bar = f'<div class="bar"><button onclick="print()">Print</button>{link}</div>'
-        return self._page("Team sheets", bar + "".join(self._sheet(t, codes[t["id"]] if online else "") for t in teams), script="print()")
+        return self._page("Team sheets", bar + "".join(self._sheet(t, codes[t["id"]] if online else "", codes[t["id"]]) for t in teams), script="print()")
 
     def team_page(self, team: dict):
         out = '<form class="bar" method="post" action="./"><button name="leave" value="1">Close this sheet</button></form>'
@@ -237,7 +237,8 @@ class Sheets:
         panel = " on-light" if dark and logo["tone"] == "dark" else " on-dark" if not dark and logo["tone"] == "light" else ""
         return f'<img class="logo{panel}" src="{escape(logo["image"])}" alt="">'
 
-    def _sheet(self, team: dict, code: str) -> str:
+    def _sheet(self, team: dict, code: str, log_code: str = "") -> str:
+        """code: shown with a square that opens this sheet. log_code: the same code, for the team's log, which is open even when the online sheets aren't."""
         look, cfg, ex = self.look(), self.p.cfg, self.p.active()
         title = self._title(team)
         stripe = COLOURS.get(re.sub(r"\s*team$", "", team["name"].strip().lower()), "")
@@ -282,6 +283,10 @@ class Sheets:
         full = [x for x in boxes.values() if x["username"] or x["password"] or x["note"]]
         short = [x for x in boxes.values() if x not in full]
         lists = "".join(f'<ul class="places{more}">{"".join(map(place, some))}</ul>' for more, some in (("", full), (" short", short)) if some)
+        log = ""
+        if self.address():
+            how = f", with the code <code>{escape(log_code)}</code>" if log_code else ""
+            log = f'<p class="wifi"><b>Choose one or two note takers.</b> They keep your team\'s log at {where(self.address() + "/log")}{how}.</p>'
         open_here = ""
         if code:
             url = f"{self.address()}/{code}"
@@ -294,13 +299,14 @@ class Sheets:
 {f'<i class="stripe" style="background:{stripe}"></i>' if stripe else ""}
 {f'<section class="note"><h2>From your facilitator</h2><p>{escape(note)}</p></section>' if note else ""}
 {wifi}<section><h2>{heading}</h2>{mail}{f'<table><thead><tr>{who}<th>Email address</th><th>Email password</th></tr></thead><tbody>{people}</tbody></table>' if people else '<p>Nobody has been added yet.</p>'}</section>
-{website}
+{log}{website}
 <section><h2>Where to go</h2>{lists}</section>
 <footer>{open_here}<div class="help">{f'<h3>Need help?</h3><p>Email your facilitator at <code>{escape(helper)}</code>.</p>' if helper else ""}</div>
 <p class="fiction">For a training exercise with made-up organisations. These logins work only on the exercise network. Keep this sheet inside your team.</p></footer>
 </article>"""
 
-    def _page(self, title: str, body: str, look: dict = None, script: str = ""):
+    def _page(self, title: str, body: str, look: dict = None, script: str = "", code: str = ""):
+        """script: what the button that carries it does. code: a script of its own, which can only talk to this server."""
         look = look or self.look()
         faces = "".join(f'@font-face{{font-family:{use};src:url({uri}) format("woff2");font-weight:100 900}}' for use, uri in look["fonts"].items() if uri)
         css = f":root{{--brand:{look['brand']};--dark:{look['brand-dark']};--accent:{look['accent']};--tint:{look['tint']}}}{faces}{CSS}"
@@ -310,8 +316,10 @@ class Sheets:
         if script:
             html = html.replace(f' onclick="{script}"', ' id="go"', 1).replace(
                 "</body>", f'<script nonce="{nonce}">document.getElementById("go").onclick=()=>{script}</script></body>')
+        if code:
+            html = html.replace("</body>", f'<script nonce="{nonce}">{code}</script></body>')
         policy = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
-        return html, policy + (f"; script-src 'nonce-{nonce}'" if script else "")
+        return html, policy + (f"; script-src 'nonce-{nonce}'" if script or code else "") + ("; connect-src 'self'" if code else "")
 
 
 CSS = """
@@ -371,7 +379,7 @@ footer{display:flex;flex-wrap:wrap;gap:12px 30px;align-items:center;padding:22px
 @media print{
  html{font-size:15px}body{background:#fff;font-size:10pt}.bar{display:none}
  .sheet{margin:0;max-width:none;break-after:page;overflow:visible}.sheet:last-of-type{break-after:auto}
- .sheet header{min-height:22mm;padding:2.5mm 5mm}.sheet h1{font-size:21pt}.org{margin-bottom:1mm}.ex{margin-top:.5mm}.stripe{height:2.5mm}section{padding:3mm 0 0}.wifi{padding:2mm 0 0;font-size:10pt}.note,.website{padding:3mm 5mm;margin-top:3mm}footer{padding:3mm 0 0;margin-top:0}.online svg{width:22mm;height:22mm}
+ .sheet header{min-height:17mm;padding:2.5mm 5mm}.sheet h1{font-size:21pt}.org{margin-bottom:1mm}.ex{margin-top:.5mm}.stripe{height:2.5mm}section{padding:2.5mm 0 0}.wifi{padding:1.5mm 0 0;font-size:9.5pt}.note,.website{padding:2.2mm 5mm;margin-top:2.2mm}footer{padding:2mm 0 0;margin-top:0}.online svg{width:22mm;height:22mm}
  h2{font-size:13pt;break-after:avoid;margin-bottom:1.5mm}tr{break-inside:avoid}td{padding:.6mm 3mm .6mm 0}.fiction{font-size:8pt}.places{gap:0 8mm}.places:not(.short){column-gap:8mm}.mail{margin-bottom:1mm}.places li{padding:1.3mm 0 1.6mm}
  a{color:inherit;text-decoration:none}
 }
