@@ -45,6 +45,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
 import exercise_builder
+from care import CHUNK, Care, CareProblem
 from exercise_builder import SOCIAL_SITES, Builder, Refused
 from exercise_report import Problem, Reports
 from team_log import TeamLog
@@ -68,6 +69,7 @@ DEFAULT_CONFIG = {
     "incident_type": "",                  # show exercises about this kind of incident (blank = all of them)
     "setup_command": "",                  # applies the wizard's server settings: gets them as JSON on standard input
     "network_command": "",                # shows and changes the server's address (ripple-net). Blank = no address settings
+    "care_command": "",                   # makes backups, restores them and updates RIPPLE (ripple-care). Blank = not on this server
     "logins_file": "",                    # "Label: details" lines, shown to signed-in facilitators
     # Mail
     "mail_domain": "ripple.rpl",
@@ -268,6 +270,7 @@ class Panel:
         self.sheets = Sheets(self)
         self.reports = Reports(self)
         self.team_log = TeamLog(self)
+        self.care = Care(self)
         self._catalogue = (None, [])
         self.state = self._load_state()
         self.logo = self._load_logo()
@@ -310,6 +313,7 @@ class Panel:
             "sheets_online": False,
             "sheets_note": "",
             "report": "",          # the report that this run is written to
+            "care_seen": 0,        # the backup, restore or update whose result the facilitator has seen
             "note_takers": {},     # team id: the people that team chose to keep its log
             "feedback_open": "",   # the report that participants' feedback goes in, while the form is open
             "log": [],
@@ -2746,6 +2750,7 @@ class Panel:
                 "own_sites": self.team_sites(ex)[1] if ex else [],
                 "services": self.services,
                 "network": self.net,
+                "care": self.care.brief(),
                 "log": self.state["log"][-300:],
             }
 
@@ -2783,6 +2788,17 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def send_big_file(self, path):
+        """A download, a piece at a time."""
+        with open(path, "rb") as f:
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Disposition", f"attachment; filename*=UTF-8''{quote(path.name)}")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(os.fstat(f.fileno()).st_size))
+            self.end_headers()
+            shutil.copyfileobj(f, self.wfile, CHUNK)
+
     def session(self):
         cookie = self.headers.get("Cookie", "")
         m = re.search(r"rp_session=([A-Za-z0-9_-]+)", cookie)
@@ -2803,7 +2819,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urlparse(self.path).path
         page = {"/": ("ui.html", "text/html"), "/index.html": ("ui.html", "text/html"), "/builder.js": ("builder.js", "text/javascript"),
-                "/sheets.js": ("sheets.js", "text/javascript"), "/report.js": ("report.js", "text/javascript")}.get(path)
+                "/sheets.js": ("sheets.js", "text/javascript"), "/report.js": ("report.js", "text/javascript"), "/care.js": ("care.js", "text/javascript")}.get(path)
         if page:
             body = (BASE / page[0]).read_bytes()
             self.send_response(200)
@@ -2824,6 +2840,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"authed": bool(self.session()),
                                    "needs_setup": not self.panel.cfg.get("admin_password_hash"),
                                    "platform_name": self.panel.cfg.get("platform_name"),
+                                   "care": self.panel.care.progress(),
                                    "logo": {k: self.panel.logo[k] for k in ("image", "tone")}})
         if not self.session():
             return self.send_json({"ok": False, "error": "Not signed in"}, 401)
@@ -2843,6 +2860,13 @@ class Handler(BaseHTTPRequestHandler):
                 f = self.panel.builder.file(q.get("id", ""), q.get("path", ""))
                 return self.send_file(f.name, f.read_bytes(), view=bool(q.get("view")))
             except Refused as e:
+                return self.send_json({"ok": False, "error": str(e)}, 400)
+        if path in ("/api/care", "/api/care/download"):
+            try:
+                if path == "/api/care":
+                    return self.send_json(self.panel.care.overview())
+                return self.send_big_file(self.panel.care.path(parse_qs(urlparse(self.path).query).get("file", [""])[0]))
+            except CareProblem as e:
                 return self.send_json({"ok": False, "error": str(e)}, 400)
         if path == "/api/sheets":
             return self.send_json(self.panel.sheets.overview())
@@ -2966,6 +2990,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"ok": False, "error": "Bad request"}, 400)
         if path in ("/api/builder/upload", "/api/builder/import"):
             return self.receive_file(path)
+        if path == "/api/care/upload":
+            return self.receive_care_file()
         try:
             n = int(self.headers.get("Content-Length", 0))
             if n > 5_000_000:
@@ -3031,8 +3057,29 @@ class Handler(BaseHTTPRequestHandler):
             self.panel.log("error", f"{path}: {type(e).__name__}: {e}")
             self.send_json({"ok": False, "error": "The file couldn't be saved. The Log tab says why."}, 500)
 
+    def receive_care_file(self):
+        """A backup or an update. Refused before any of it is read, unless a facilitator is signed in."""
+        self.close_connection = True
+        if not self.session():
+            return self.send_json({"ok": False, "error": "Not signed in"}, 401)
+        try:
+            size = int(self.headers.get("Content-Length", 0))
+            self.send_json(self.panel.care.receive(parse_qs(urlparse(self.path).query).get("name", [""])[0], size, self.rfile))
+        except (CareProblem, ValueError) as e:
+            self.send_json({"ok": False, "error": str(e)}, 400)
+        except OSError as e:
+            self.panel.log("error", f"Upload: {e}")
+            self.send_json({"ok": False, "error": "The file couldn't be saved. The Log tab says why."}, 500)
+
     def route(self, path, d, tok):
         P = self.panel
+        if path == "/api/care":
+            try:
+                return P.care.change(d)
+            except CareProblem as e:
+                return {"ok": False, "error": str(e)}
+        if path in ("/api/clock", "/api/server/power", "/api/server/network", "/api/exercise/select", "/api/teams", "/api/reset", "/api/setup/finish") and P.care.running():
+            return {"ok": False, "error": "Wait until the backup, restore or update has finished."}
         if path.startswith("/api/builder/"):
             B = P.builder
             do = {"create": B.create, "save": B.save, "check": B.check_unsaved, "delete": lambda d: B.delete(d.get("id")),

@@ -19,7 +19,8 @@ RIPPLE_LOCAL_LIST=/etc/apt/sources.list.d/ripple-local.list
 # apt-get, restricted to the local repo when offline. Waits for apt locks
 # (cloud-init / unattended-upgrades may hold them right after boot).
 apt_get() {
-  local opts=(-o DPkg::Lock::Timeout=600)
+  # On an update, the settings files that RIPPLE changed stay as they are, without asking
+  local opts=(-o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
   if [[ "$RIPPLE_OFFLINE" == 1 ]]; then
     opts+=(-o Dir::Etc::sourcelist="$RIPPLE_LOCAL_LIST"
            -o Dir::Etc::sourceparts=-
@@ -80,6 +81,17 @@ check_components() {
     echo "The control panel needs mail. Turn mail on, or leave out the control panel too." >&2
     return 1
   fi
+}
+
+# installer_settings: what the scripts need to know, to run them again later. Kept in build.env
+installer_settings() {
+  local v
+  for v in RIPPLE_TLD RIPPLE_DOMAIN MAIL_DOMAIN WP_ADMIN_USER WP_ADMIN_PASSWORD WP_ADMIN_EMAIL \
+           PARTICIPANT_SMB_USER PARTICIPANT_SMB_PASSWORD ${!RIPPLE_ENABLE_@} RIPPLE_SOCIAL_SITES CTFD_USER_MODE RIPPLE_USER \
+           ROUNDCUBE_VERSION CYBERCHEF_VERSION CYBERCHEF_COMMIT CTFD_IMAGE CTFD_DB_IMAGE CTFD_CACHE_IMAGE \
+           RIPPLE_VERSION RIPPLE_GIT_SHA; do
+    printf '%s=%q\n' "$v" "${!v}"
+  done
 }
 
 # ---- passwords

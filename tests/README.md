@@ -18,11 +18,13 @@ GitHub runs these on every pull request and before every release. You can run th
 | `python3 apps/control-panel/tests/team_sheets.py` | Making teams, printing their sheets, opening one with a team's code, and that no team sees another's | Playwright, Chrome |
 | `python3 apps/control-panel/tests/report.py` | Notes, results, participants' feedback and the printed report, and that nobody else can read them | Playwright, Chrome |
 | `python3 apps/control-panel/tests/team_log.py` | Two teams and one group keeping their logs, that no team sees another's, and what the facilitator puts in the report | Playwright, Chrome |
+| `python3 apps/control-panel/tests/care.py` | Backups, restoring and updating on the Settings tab, with a stand-in doing the work | Playwright, Chrome |
 | `python3 apps/control-panel/tests/mailboxes.py` | Choosing a mailbox for each role or for each person | Playwright, Chrome |
 | `python3 apps/control-panel/tests/settings.py` | The Settings tab, the facilitator's login and the reminders, on a computer and a phone. Changes nothing | Playwright, Chrome |
 | `python3 apps/control-panel/tests/builder.py` | Making, editing, sharing and running an exercise in the builder, and refusing harmful files | Playwright, Chrome |
 | `sudo python3 tests/check-installed-server.py --wipe` | A whole exercise on an installed server, the reset, two teams side by side, then the first-start wizard | A new **test** RIPPLE server. It wipes participants and changes the password |
+| `sudo python3 tests/check-backup-and-update.py --wipe` | Backing up a server, spoiling it and restoring it, then updating it: once properly, once with an update that fails and once with the power cut half way | A new **test** RIPPLE server |
 | `sudo bash tests/check-partial-install.sh --wipe` | Installing only some components, then adding others | A clean **test** Ubuntu 26.04 machine |
-| `sudo bash tests/check-image.sh <image.iso>` | Installing a PC image on a virtual machine with no internet, and its first start. Release runs it | QEMU and `/dev/kvm` |
+| `sudo bash tests/check-image.sh <image.iso>` | Installing a PC image on a virtual machine with no internet, and its first start. With an update file as well, updating it from a USB stick and from the file. Release runs it | QEMU and `/dev/kvm` |
 
-The first sixteen don't build or start a RIPPLE server. To check an image by hand, use the validation checklist in `platform-build/docs/BUILD-GUIDE.md`.
+The first seventeen don't build or start a RIPPLE server. To check an image by hand, use the validation checklist in `platform-build/docs/BUILD-GUIDE.md`.

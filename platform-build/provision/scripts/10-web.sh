@@ -68,6 +68,23 @@ proxy_send_timeout 3600s;
 proxy_buffering off;
 EOF
 
+# The control panel, on ripple.<tld> and at the server's address. Backups and updates are big, so
+# they go straight to the panel, which refuses them at once unless a facilitator is signed in
+cat > /etc/nginx/snippets/ripple-panel.conf <<'EOF'
+location = /control { return 301 /control/; }
+location /control/ {
+    proxy_pass http://127.0.0.1:8090/;
+    include snippets/ripple-proxy.conf;
+}
+location = /control/api/care/upload {
+    proxy_pass http://127.0.0.1:8090/api/care/upload;
+    include snippets/ripple-proxy.conf;
+    proxy_request_buffering off;
+    client_max_body_size 0;
+    client_body_timeout 300s;
+}
+EOF
+
 # Landing page on the default server (anything not matching a named site).
 # 75-landing.sh writes the page once it's known what is installed.
 install -d /var/www/ripple-landing
@@ -83,11 +100,7 @@ server {
 
     # The control panel by the server's address, for the first-start wizard:
     # .rpl names don't work until the exercise's router points at this server
-    location /control/ {
-        proxy_pass http://127.0.0.1:8090/;
-        include snippets/ripple-proxy.conf;
-    }
-    location = /control { return 301 /control/; }
+    include snippets/ripple-panel.conf;
     error_page 502 503 504 /_ripple/not-installed.html;
     location ^~ /_ripple/ { internal; }
 }

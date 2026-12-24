@@ -25,11 +25,7 @@ server {
     server_name ${RIPPLE_DOMAIN} www.${RIPPLE_DOMAIN};
 
     # Facilitator control panel (prefix stripped before it reaches the app)
-    location /control/ {
-        proxy_pass http://127.0.0.1:8090/;
-        include snippets/ripple-proxy.conf;
-    }
-    location = /control { return 301 /control/; }
+    include snippets/ripple-panel.conf;
 
 ${home}
 

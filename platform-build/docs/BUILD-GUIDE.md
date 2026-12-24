@@ -237,6 +237,14 @@ login, the sector, the kind of incident, a name, the Wi-Fi details, the time zon
 - `ripple-setup-apply` makes the server changes. The rest is in the control panel's settings.
 - To run it again, open Settings and choose **Run set-up again**.
 
+**Backups and updates** are on the control panel's Settings tab, and `ripple-care` does the work. It needs no internet.
+- A backup is one `.ripple-backup` file with everything people set up or wrote. It isn't tied to a server, so it's also how to move to a new one. It has passwords in it.
+- An update comes from a small `.ripple-update` file, or from the new version's installer on a USB stick, which also brings Ubuntu's updates. Both run the numbered steps
+  again with this server's own choices, from `/opt/ripple-installer/build.env`.
+- Both make a backup first. If they fail, the server goes back by itself. If the power goes off, `ripple-care-resume` finishes the job at the next start.
+- The log is `journalctl -u ripple-care -u ripple-care-resume`. Backups are in `/var/lib/ripple/backups`.
+- So every numbered step has to be safe to run again on a server in use, and must bring older data up to date itself.
+
 **Either app** starts from an executable `start.sh` or a Node.js
 `package.json`. To install or update one on a running server, run
 `sudo ripple-install-app <slidesynq|control-panel> <folder>`.

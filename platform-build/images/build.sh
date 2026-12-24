@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Build standalone, fully offline RIPPLE installer images.
 #
-#   platform-build/images/build.sh [all | iso-amd64 | iso-arm64 | pi] ...
+#   platform-build/images/build.sh [all | iso-amd64 | iso-arm64 | pi | update] ...
 #
 #   iso-amd64  x86-64 PCs/servers (BIOS + UEFI). Ubuntu Server autoinstall onto
 #              the largest internal disk, then provisions on first boot. No network.
 #   iso-arm64  ARM64 UEFI machines and VMs (Apple Silicon UTM/Parallels/Fusion,
 #              Ampere, etc.). Same flow as iso-amd64.
 #   pi         Raspberry Pi 4/5 SD-card image (.img.xz). Pis don't boot ISOs.
+#   update     Small file that updates a running server from its control panel.
+#              The same one for every kind of computer.
 #
 # Needs only bash + Docker on the host (Linux, macOS, or Windows WSL2).
 # Output: build/ripple/ in the repo root, plus SHA256SUMS.
@@ -36,10 +38,10 @@ export RIPPLE_GIT_SHA RIPPLE_VERSION
 
 targets=("$@")
 if [[ ${#targets[@]} -eq 0 || "${targets[0]}" == all ]]; then
-  targets=(iso-amd64 iso-arm64 pi)
+  targets=(iso-amd64 iso-arm64 pi update)
 fi
 for t in "${targets[@]}"; do
-  case "$t" in iso-amd64|iso-arm64|pi) ;; *) echo "Unknown target: $t" >&2; exit 2;; esac
+  case "$t" in iso-amd64|iso-arm64|pi|update) ;; *) echo "Unknown target: $t" >&2; exit 2;; esac
 done
 
 if [[ "${RIPPLE_ENABLE_CONTROL_PANEL:-1}" == 1 && "${RIPPLE_ENABLE_MAIL:-1}" != 1 ]]; then
@@ -102,6 +104,7 @@ run_builder fetch-payload.sh
 
 # Base images first: their package manifests decide what goes in the offline repo
 for t in "${targets[@]}"; do
+  [[ "$t" == update ]] && continue
   log "Fetching Ubuntu base image for $t"
   run_builder fetch-base.sh "$t"
 done
@@ -151,6 +154,7 @@ for t in "${targets[@]}"; do
     iso-amd64) log "Building x86-64 ISO";         run_builder build-iso.sh amd64 ;;
     iso-arm64) log "Building ARM64 ISO";          run_builder build-iso.sh arm64 ;;
     pi)        log "Building Raspberry Pi image"; run_builder --pi build-pi.sh ;;
+    update)    log "Building the update file";    run_builder build-update.sh /src/provision /out/work/payload/cache /out ;;
   esac
 done
 

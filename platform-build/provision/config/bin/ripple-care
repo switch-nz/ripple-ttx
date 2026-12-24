@@ -1,0 +1,792 @@
+#!/usr/bin/env python3
+"""ripple-care backup                 makes a backup of everything set up on this server
+ripple-care restore <file>         puts a backup back, on this server or a new one
+ripple-care update <file>          installs a newer RIPPLE, from an update file or the installer's USB stick
+ripple-care copy <backup> <stick>  puts a backup on a USB stick
+ripple-care info | usb | check <file>   what there is, for the control panel, as JSON
+ripple-care resume                 finishes what a power cut stopped (run when the server starts)
+
+Run by the control panel, and everything works with no internet. <file> is a path on this server, or
+usb:<device>:<path> for something on a stick. A restore and an update both make a backup first, and
+go back to it by themselves if they fail.
+
+A backup holds what people made or chose: settings, exercises, reports, slides, mailboxes, websites, social posts,
+the CTF and shared files. RIPPLE itself isn't in it, so a backup also fits a newer version. The server's own
+sign-in and network address belong to the machine, so they aren't either.
+"""
+import fcntl, json, os, pathlib, platform, re, shutil, sqlite3, subprocess, sys, tarfile, tempfile, time, urllib.request
+
+P = pathlib.Path
+CARE, BACKUPS, UPDATES = P("/var/lib/ripple/care"), P("/var/lib/ripple/backups"), P("/var/lib/ripple/updates")
+STATUS, JOURNAL, STAGE, STICKS = CARE / "status.json", CARE / "journal.json", CARE / "stage", P("/run/ripple-care")
+PAYLOAD, CACHE = P("/opt/ripple-installer"), P("/opt/ripple/cache")
+PANEL, ETC, SITES, CREDS = P("/var/lib/ripple/control-panel"), P("/etc/ripple"), P("/var/www/html"), P("/root/ripple/credentials.txt")
+AVAILABLE, ENABLED = P("/etc/nginx/sites-available"), P("/etc/nginx/sites-enabled")
+ROUNDCUBE, CTFD, CTFD_DATA = P("/var/lib/roundcube/roundcube.db"), P("/opt/ripple/ctfd"), P("/var/lib/ripple/ctfd")
+SOCIAL = ("why", "fakebook", "linkup", "things")
+# Copied whole, and put back whole
+FOLDERS = [PANEL, P("/var/lib/ripple/slidesynq"), P("/var/lib/ripple/wordpress-before"), P("/var/mail/vhosts"), P("/srv/ripple/shares"),
+           CTFD_DATA / "uploads", *(P("/var/www") / a / "uploads" for a in SOCIAL)]
+# What /etc/ripple holds about this exercise platform, and not about the software that's installed
+SETTINGS = ["mail-users.list", "participants.list", "social.env", "social-signup", "wordpress.env", "slidesynq.env", "ctfd.env",
+            "control-panel.env", "share-password", "teams.json", "dns-extra.zone"]
+WP_CORE = ("wp-admin", "wp-includes", "index.php", "xmlrpc.php", "license.txt", "readme.html")
+# Chosen on this server, so an update leaves them alone. The rest of build.env comes with the update
+OWN_CHOICES = re.compile(r"(RIPPLE_TLD|RIPPLE_DOMAIN|MAIL_DOMAIN|WP_ADMIN_\w+|PARTICIPANT_SMB_\w+|RIPPLE_ENABLE_\w+|RIPPLE_SOCIAL_SITES|CTFD_USER_MODE|RIPPLE_USER)=")
+BACKUP, UPDATE = ".ripple-backup", ".ripple-update"
+MB = 1024 * 1024
+
+
+class Refused(Exception):
+    """Something the facilitator can understand and act on. Nothing has been changed."""
+
+
+def run(*cmd, text=None, ok=(0,), **kw):
+    r = subprocess.run([str(c) for c in cmd], input=text, capture_output=True, text=True, **kw)
+    if r.returncode not in ok:
+        raise RuntimeError(f"{P(str(cmd[0])).name}: {(r.stderr.strip() or r.stdout.strip())[-400:]}")
+    return r.stdout.strip()
+
+
+def write(path, text, mode=0o600):
+    """In one go, and safely on the disk, because these say what to do after a power cut."""
+    tmp = path.with_name(path.name + ".new")
+    with open(tmp, "w", encoding="utf-8") as f:
+        os.fchmod(f.fileno(), mode)
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
+    tmp.replace(path)
+
+
+def read_json(path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def env_file(path):
+    try:
+        return dict(x.split("=", 1) for x in path.read_text(encoding="utf-8").splitlines() if "=" in x and x[0] != "#")
+    except OSError:
+        return {}
+
+
+def size_of(path):
+    return int(run("du", "-sxB1", path, ok=(0, 1)).split()[0]) if path.exists() else 0
+
+
+def need_space(size, where=CARE):
+    if shutil.disk_usage(where).free < size + 500 * MB:
+        raise Refused(f"There isn't enough free space on this server. It needs about {(size + 500 * MB) / 1e9:.1f} GB. Delete old backups, then try again.")
+
+
+# ---- what's happening, for the control panel
+job = {}
+
+
+def begin(what):
+    job.clear()
+    job.update(job=what, state="working", step="Starting", started=time.time(), ended=0, message="")
+    write(STATUS, json.dumps(job))
+
+
+def step(words):
+    print(f"==> {words}", flush=True)
+    job["step"] = words
+    write(STATUS, json.dumps(job))
+
+
+def finish(state, message, **more):
+    job.update(state=state, message=message, ended=time.time(), step="", **more)
+    write(STATUS, json.dumps(job))
+    print(f"==> {message}", flush=True)
+
+
+# ---- versions
+def version():
+    return env_file(ETC / "release").get("RIPPLE_VERSION", "")
+
+
+def order(v):
+    """2026.12.24-30 -> (20261224, 30), so that versions can be compared. None: a version made by hand."""
+    m = re.search(r"(\d{4})\.?(\d\d)\.?(\d\d)(?:-(\d+)$)?", v)
+    return (int(m[1] + m[2] + m[3]), int(m[4] or 0)) if m else None
+
+
+def older(a, b):
+    return bool(order(a) and order(b) and order(a) < order(b))
+
+
+# ---- USB sticks
+def sticks():
+    """[(device, name, file system, size)] for what's plugged in. A disk this server runs from is never one of them."""
+    test = os.environ.get("RIPPLE_CARE_TEST_DISKS", "").split()
+    out = []
+    for disk in json.loads(run("lsblk", "-Jpbo", "PATH,TYPE,TRAN,FSTYPE,LABEL,SIZE,MODEL,MOUNTPOINTS"))["blockdevices"]:
+        if disk["tran"] != "usb" and disk["path"] not in test:
+            continue
+        parts = [disk] if disk.get("fstype") else disk.get("children") or []  # the installer's stick has one across the whole of it
+        if any(m and not m.startswith(str(STICKS)) for x in [disk, *(disk.get("children") or [])] for m in x["mountpoints"]):
+            continue
+        name = (disk.get("model") or "USB stick").strip()
+        out += [(p["path"], (p.get("label") or name).strip(), p["fstype"], int(p["size"])) for p in parts if p.get("fstype")]
+    return out
+
+
+class Stick:
+    """with Stick("/dev/sdb1") as folder:   mounts it, and always takes it off again."""
+    def __init__(self, device, writing=False):
+        self.device, self.writing = device, writing
+        if device not in [s[0] for s in sticks()]:
+            raise Refused("That USB stick isn't there any more. Plug it in and try again.")
+
+    def __enter__(self):
+        self.folder = STICKS / P(self.device).name
+        self.folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+        try:
+            run("mount", "-o", ("rw" if self.writing else "ro") + ",nosuid,nodev,noexec", self.device, self.folder)
+        except RuntimeError as e:
+            print(e, file=sys.stderr)
+            raise Refused("This server can't read that USB stick. Use one formatted as exFAT or FAT32, which most are.")
+        return self.folder
+
+    def __exit__(self, *_):
+        run("umount", self.folder, ok=(0, 1, 32))
+        self.folder.rmdir()
+
+
+class Source:
+    """with Source("usb:/dev/sdb1:My backup.ripple-backup") as path:"""
+    def __init__(self, where):
+        m = re.fullmatch(r"usb:(/dev/\w+):(.*)", where)
+        self.stick, self.path = (Stick(m[1]), m[2]) if m else (None, where)
+
+    def __enter__(self):
+        if not self.stick:
+            return P(self.path)
+        folder = self.stick.__enter__()
+        path = (folder / self.path.lstrip("/")).resolve()
+        if not path.is_relative_to(folder):
+            self.stick.__exit__()
+            raise Refused("That file isn't on the USB stick.")
+        return path
+
+    def __exit__(self, *_):
+        if self.stick:
+            self.stick.__exit__()
+
+
+def look_at_sticks():
+    out = []
+    for device, name, kind, size in sticks():
+        d = {"device": device, "name": name, "size": size, "writable": kind != "iso9660", "items": []}
+        try:
+            with Stick(device) as folder:
+                d["free"] = shutil.disk_usage(folder).free
+                found = [p for p in [*folder.glob("*"), *folder.glob("*/*")] if p.suffix in (BACKUP, UPDATE) and p.is_file() and not p.name.startswith(".")]
+                if (folder / "ripple/VERSION").exists():
+                    found.append(folder / "ripple")
+                for p in sorted(found):
+                    d["items"].append(dict(describe(p), file=f"usb:{device}:{p.relative_to(folder)}"))
+        except Refused as e:
+            d["problem"] = str(e)
+        out.append(d)
+    return out
+
+
+# ---- what a file is
+def first_files(path, wanted):
+    """The first few files of a backup or an update, without unpacking the rest."""
+    out = {}
+    try:
+        with tarfile.open(path, "r|gz") as t:
+            for m in t:
+                name = m.name.removeprefix("./")
+                if name in wanted and m.isfile() and m.size < 5 * MB:
+                    out[name] = t.extractfile(m).read().decode("utf-8")
+                if len(out) == len(wanted) or m.offset > 50 * MB:
+                    break
+    except (tarfile.TarError, OSError, EOFError, UnicodeDecodeError):
+        pass
+    return out
+
+
+def describe(path):
+    """What a file is, and in "problem" why it can't be used here."""
+    d = {"name": path.name, "kind": "backup" if path.suffix == BACKUP else "update", "version": "", "problem": "", "size": path.stat().st_size if path.is_file() else 0}
+    if d["kind"] == "backup":
+        try:
+            info = json.loads(first_files(path, ["backup.json"])["backup.json"])
+            d.update({k: info[k] for k in ("version", "made", "why", "platform", "exercise", "domain")})
+        except (KeyError, ValueError, TypeError):
+            d["problem"] = "This isn't a RIPPLE backup, or it's damaged."
+            return d
+        here = env_file(ETC / "ripple.env").get("RIPPLE_DOMAIN")
+        if older(version(), d["version"]):
+            d["problem"] = f"This backup is from a newer version of RIPPLE ({d['version']}). Update this server first."
+        elif d["domain"] != here:
+            d["problem"] = f"This backup is from a server called {d['domain']}, and this one is {here}."
+        return d
+    wanted = ["VERSION", "build.env", "provision/config/packages.list"]
+    if path.is_dir():
+        files = {n: (path / n).read_text(encoding="utf-8") for n in wanted if (path / n).exists()}
+        d["name"] = "RIPPLE installer"
+    else:
+        files = {k.removeprefix("ripple/"): v for k, v in first_files(path, ["ripple/" + n for n in wanted]).items()}
+    m = re.match(r"RIPPLE (\S+) \(\S+\) Ubuntu (\d+\.\d+)\S* (\w+)", files.get("VERSION", ""))
+    if not m or len(files) < len(wanted):
+        d["problem"] = "This isn't a RIPPLE update, or it's damaged."
+        return d
+    d["version"], full = m[1], path.is_dir()
+    release = env_file(P("/etc/os-release")).get("VERSION_ID", "").strip('"')
+    arch = {"x86_64": "amd64", "aarch64": "arm64"}.get(platform.machine(), platform.machine())
+    if older(d["version"], version()):
+        d["problem"] = f"This is an older version ({d['version']}) than the one on this server ({version()})."
+    elif m[2] != release:
+        d["problem"] = "This version runs on a different release of Ubuntu, so the server has to be installed again. Make a backup, install it, then restore the backup."
+    elif not (PAYLOAD / "build.env").exists():
+        d["problem"] = "This server was set up before RIPPLE could update itself. Make a backup, install the new version, then restore the backup."
+    elif full and m[3] != arch:
+        d["problem"] = f"This installer is for another kind of computer ({m[3]}). This server needs {arch}."
+    elif not full:
+        packages = [x.split()[0] for x in files["provision/config/packages.list"].splitlines() if x.strip() and x.strip()[0] != "#"]
+        have = set(run("dpkg-query", "-Wf", "${db:Status-Status} ${Package}\n").splitlines())
+        wanted = [p for p in packages if f"installed {p}" not in have]
+        if (CTFD / "compose.yaml").exists():
+            wanted += [i for i in re.findall(r"^CTFD_\w*IMAGE=(\S+)", files["build.env"], re.M) if subprocess.run(["docker", "image", "inspect", i], capture_output=True).returncode]
+        if wanted:
+            print("not on this server:", *wanted, file=sys.stderr)
+            d["problem"] = "This update brings new software that isn't in the small file. Use the full installer on a USB stick instead. It updates the server without wiping it."
+    return d
+
+
+# ---- making a backup
+def database_of(root):
+    """(database, user, password) from a WordPress site's own settings."""
+    text = (root / "wp-config.php").read_text(encoding="utf-8")
+    got = [re.search(rf"^\s*define\(\s*['\"]{k}['\"],\s*['\"]([^'\"\\]+)['\"]", text, re.M) for k in ("DB_NAME", "DB_USER", "DB_PASSWORD")]
+    if not all(got) or not all(re.fullmatch(r"[A-Za-z0-9_]+", g[1]) for g in got):
+        raise RuntimeError(f"{root.name}: can't read its database settings")
+    return tuple(g[1] for g in got)
+
+
+def dump(name, to):
+    with open(to, "wb") as f:
+        r = subprocess.run(["mariadb-dump", "--single-transaction", name], stdout=f, stderr=subprocess.PIPE)
+    if r.returncode:
+        raise RuntimeError(f"couldn't copy the database {name}: {r.stderr.decode()[-200:]}")
+
+
+def ctfd_db(tool, *args, **kw):
+    """Runs a MariaDB tool in the CTF's own database container. The password goes in the environment there."""
+    return subprocess.run(["docker", "compose", "-f", CTFD / "compose.yaml", "--env-file", CTFD / ".env", "exec", "-T", "db", "sh", "-c",
+                           f'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec {tool} -uroot "$@"', "sh", *args], stderr=subprocess.PIPE, **kw)
+
+
+def copy_webmail(to):
+    with sqlite3.connect(ROUNDCUBE) as a, sqlite3.connect(to) as b:
+        a.backup(b)
+
+
+def dump_ctf(to):
+    with open(to, "wb") as f:
+        r = ctfd_db("mariadb-dump", "--single-transaction", "ctfd", stdout=f)
+    if r.returncode:
+        raise RuntimeError(r.stderr.decode()[-200:])
+
+
+def backup():
+    path, missing = make_backup()
+    finish("done", "The backup is ready." if not missing else f"The backup is ready, but these parts couldn't be read, so they aren't in it: {', '.join(missing)}.", file=path.name)
+
+
+def make_backup(why="manual"):
+    """Returns the file, and what had to be left out of it."""
+    BACKUPS.mkdir(parents=True, exist_ok=True)
+    BACKUPS.chmod(0o700)
+    for left in [*BACKUPS.glob(".work-*"), *BACKUPS.glob("*.part")]:  # from one that was cut off
+        shutil.rmtree(left) if left.is_dir() else left.unlink()
+    sites = [p for p in sorted(SITES.iterdir()) if p.is_dir() and "." in p.name] if SITES.exists() else []
+    databases = {a: f"{a}_db" for a in SOCIAL if (P("/var/www") / a / "api.php").exists()}
+    need_space(sum(size_of(f) for f in FOLDERS) + sum(size_of(s / "wp-content" if (s / "wp-config.php").exists() else s) for s in sites))
+    work = P(tempfile.mkdtemp(prefix=".work-", dir=BACKUPS))
+    try:
+        (work / "db").mkdir()
+        missing = []
+
+        def copy_database(name, what, do):
+            """One that's broken doesn't stop the rest. It may be why someone is restoring a backup."""
+            try:
+                do(work / "db" / name)
+            except (RuntimeError, OSError, sqlite3.Error) as e:
+                (work / "db" / name).unlink(missing_ok=True)
+                missing.append(what)
+                print(f"    left out: {what}: {e}", file=sys.stderr)
+
+        for app, db in databases.items():
+            copy_database(f"{app}.sql", app, lambda to: dump(db, to))
+        leave_out = []
+        for s in sites:
+            if (s / "wp-config.php").exists():
+                copy_database(f"{s.name}.sql", s.name, lambda to: dump(database_of(s)[0], to))
+                core = [s / n for n in WP_CORE] + [p for p in s.glob("wp-*.php") if p.name != "wp-config.php"]
+                leave_out += [f"--exclude={str(p)[1:]}" for p in core]
+        if ROUNDCUBE.exists():
+            copy_database("roundcube.db", "webmail settings", copy_webmail)
+        if (CTFD / "compose.yaml").exists():
+            copy_database("ctfd.sql", "the CTF", dump_ctf)
+        cfg, state = read_json(PANEL / "config.json"), read_json(PANEL / "state.json")
+        pack = read_json(PANEL / "exercises" / str(state.get("active_exercise")) / "exercise.json")
+        made = time.time()
+        write(work / "backup.json", json.dumps({
+            "format": 1, "version": version(), "made": made, "why": why, "platform": cfg.get("platform_name", "RIPPLE"), "exercise": pack.get("title", ""),
+            "domain": env_file(ETC / "ripple.env").get("RIPPLE_DOMAIN"), "missing": missing, "time_zone": os.path.realpath("/etc/localtime").partition("zoneinfo/")[2],
+            "sites_on": sorted(p.name for p in ENABLED.iterdir() if p.name in {s.name for s in sites})}))
+        confs = [c for s in sites for c in (AVAILABLE / s.name, AVAILABLE / f"{s.name}.ripple-orig") if c.exists()]
+        files = [p for p in [*FOLDERS, *(ETC / n for n in SETTINGS), CREDS, *sites, *confs] if p.exists()]
+        name = time.strftime("ripple-%Y-%m-%d-%H%M%S", time.localtime(made)) + BACKUP
+        part = BACKUPS / (name + ".part")
+        # 1: a file changed while it was being read, such as a mailbox that got a message
+        run("tar", "-czf", part, "--anchored", *leave_out, "-C", work, "backup.json", "db", "-C", "/", *(str(p)[1:] for p in files), ok=(0, 1))
+        part.chmod(0o600)
+        with open(part, "rb") as f:
+            os.fsync(f.fileno())
+        part.rename(BACKUPS / name)
+        return BACKUPS / name, missing
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def safety_backup(why):
+    step("Making a backup of how it is now")
+    new, _ = make_backup(why)
+    # The last two of these are enough. Ones that a person made are never deleted here
+    auto = sorted((b for b in list_backups() if b["why"] != "manual" and not b["problem"]), key=lambda b: -b["made"])
+    for old in auto[2:]:
+        (BACKUPS / old["name"]).unlink()
+    return new
+
+
+def list_backups():
+    found = [dict({"made": p.stat().st_mtime, "why": "", "platform": "", "exercise": ""}, **describe(p)) for p in BACKUPS.glob("*" + BACKUP)] if BACKUPS.exists() else []
+    return sorted(found, key=lambda b: -b["made"])
+
+
+# ---- putting one back
+def unpack(backup):
+    """All of it, before anything on the server changes, so a damaged file does no harm."""
+    shutil.rmtree(STAGE, ignore_errors=True)
+    STAGE.mkdir(parents=True, mode=0o700)
+    with open(backup, "rb") as f:
+        need_space(int(run("sh", "-c", "gzip -dc | wc -c", stdin=f)))
+    try:
+        run("tar", "-xpzf", backup, "-C", STAGE, "--same-owner")
+    except RuntimeError as e:
+        print(e, file=sys.stderr)
+        raise Refused("The backup is damaged, so nothing was changed.")
+    run("sync")
+
+
+def mirror(from_, to, *how):
+    to.mkdir(parents=True, exist_ok=True)
+    run("rsync", "-a", *how, f"{from_}/", f"{to}/")
+
+
+def load(name, sql):
+    run("mariadb", text=f"DROP DATABASE IF EXISTS `{name}`; CREATE DATABASE `{name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;")
+    with open(sql, "rb") as f:
+        run("mariadb", name, stdin=f)
+
+
+def put_back():
+    """Makes the server what STAGE says. Safe to run again after stopping half way."""
+    info = json.loads((STAGE / "backup.json").read_text(encoding="utf-8"))
+    there = lambda p: STAGE / str(p)[1:]
+    step("Stopping the control panel, email and websites")
+    php = "php" + (ETC / "php-version").read_text().strip() + "-fpm"
+    for unit in ("ripple-control-panel", "ripple-slidesynq", "postfix", "dovecot", php):
+        run("systemctl", "stop", unit, ok=(0, 5))
+    if (ETC / "teams.json").exists():  # clears away this server's own exercise: its websites, teams and shares
+        nothing = {"teams": [], "single": {"password": "none"}, "copy": [], "own": [], "tidy": True, "fresh": True, "mail_domain": info["domain"]}
+        try:
+            run("/usr/local/sbin/ripple-teams", text=json.dumps(nothing))
+        except RuntimeError as e:
+            print(f"    clearing the last exercise: {e}", file=sys.stderr)
+
+    step("Putting back settings, email and files")
+    for name in SETTINGS:
+        (ETC / name).unlink(missing_ok=True)
+        if there(ETC / name).exists():
+            shutil.copy2(there(ETC / name), ETC / name)
+            shutil.chown(ETC / name, "root", "root")
+    for f in FOLDERS:
+        if f.name == "wordpress-before":  # only there while a reset has something to go back to
+            delete(f)
+        elif not f.exists():  # that part of RIPPLE isn't on this server
+            continue
+        if there(f).exists():
+            mirror(there(f), f, "--delete")
+    if (STAGE / "db/roundcube.db").exists() and ROUNDCUBE.parent.exists():
+        shutil.copyfile(STAGE / "db/roundcube.db", ROUNDCUBE)
+        shutil.chown(ROUNDCUBE, "www-data", "www-data")
+        ROUNDCUBE.chmod(0o640)
+    if info.get("time_zone") and ".." not in info["time_zone"] and P("/usr/share/zoneinfo", info["time_zone"]).is_file():
+        run("timedatectl", "set-timezone", info["time_zone"], ok=(0, 1))
+    merge_credentials(there(CREDS))
+
+    step("Putting back the websites")
+    for app in SOCIAL:
+        if (P("/var/www") / app / "api.php").exists() and (STAGE / f"db/{app}.sql").exists():
+            load(f"{app}_db", STAGE / f"db/{app}.sql")
+    comes_with = [P("/var/www") / a for a in SOCIAL] + [*SITES.glob("viruspartial.*")]
+    for root in comes_with:
+        # An exercise may have put a page over this site, or taken it down. The steps below bring back the original
+        delete(root / ".ripple-web-backup")
+        for orig in [*AVAILABLE.glob(f"{root.name}.*.ripple-orig"), *AVAILABLE.glob(f"{root.name}.ripple-orig")]:
+            orig.unlink(missing_ok=True)
+    kept = [p for p in sorted(there(SITES).iterdir()) if p.is_dir()] if there(SITES).exists() else []
+    for from_ in kept:
+        put_back_site(from_, SITES / from_.name, there(AVAILABLE), from_.name in info["sites_on"])
+    state = read_json(PANEL / "state.json")
+    if state:  # what an exercise did to the sites that come with RIPPLE is undone now
+        state["site_state"] = {k: v for k, v in state.get("site_state", {}).items() if (SITES / k).exists() and SITES / k not in comes_with}
+        write(PANEL / "state.json", json.dumps(state, indent=1))
+    if (CTFD / "compose.yaml").exists() and (STAGE / "db/ctfd.sql").exists():
+        step("Putting back the CTF")
+        put_back_ctf()
+    step("Connecting everything again")
+    # These steps make the passwords in /etc/ripple the ones in use, and bring older data up to date
+    run_steps([20, 30, 40, 45, 50, 55, 57, 60, 70, 75])
+    run("systemctl", "start", php)
+    teams = read_json(ETC / "teams.json")
+    if teams:
+        try:
+            run("/usr/local/sbin/ripple-teams", text=json.dumps(dict(teams, tidy=False, fresh=False)))
+        except RuntimeError as e:  # the panel shows this, with a button to try again
+            print(f"    the teams' logins: {e}", file=sys.stderr)
+    run("nginx", "-t", "-q")
+    run("systemctl", "reload", "nginx")
+    run_steps([80])
+
+
+def put_back_site(from_, to, confs, on):
+    wordpress = (from_ / "wp-config.php").exists()
+    if wordpress and not shutil.which("wp"):
+        return print(f"    {to.name}: left out, because WordPress isn't on this server", file=sys.stderr)
+    if wordpress and not (STAGE / f"db/{to.name}.sql").exists():
+        return print(f"    {to.name}: left out, because its database couldn't be read when the backup was made", file=sys.stderr)
+    if to.name.startswith("viruspartial."):  # comes with RIPPLE. Only results added on the other server are missing here
+        return mirror(from_, to, "--ignore-existing", "--exclude=.ripple-web-backup") if to.exists() else None
+    if wordpress:
+        shutil.rmtree(to, ignore_errors=True)
+        to.mkdir(parents=True)
+        run("tar", "-xzf", CACHE / "wordpress-latest.tar.gz", "-C", to, "--strip-components=1", "--exclude=*/wp-content/themes/twenty*")
+        run("chown", "-R", "www-data:www-data", to)
+    mirror(from_, to, *([] if wordpress else ["--delete"]))
+    if wordpress:
+        db, user, password = database_of(to)
+        load(db, STAGE / f"db/{to.name}.sql")
+        run("mariadb", text=f"CREATE USER IF NOT EXISTS '{user}'@'localhost' IDENTIFIED BY '{password}'; ALTER USER '{user}'@'localhost' IDENTIFIED BY '{password}';"
+                            f"GRANT ALL PRIVILEGES ON `{db}`.* TO '{user}'@'localhost'; FLUSH PRIVILEGES;")
+        run("runuser", "-u", "www-data", "--", "env", "WP_CLI_CACHE_DIR=/tmp/wp-cli-cache", "wp", f"--path={to}", "core", "update-db", "--quiet", cwd="/")
+    for conf in (to.name, f"{to.name}.ripple-orig"):
+        (AVAILABLE / conf).unlink(missing_ok=True)
+        if (confs / conf).exists():
+            shutil.copy(confs / conf, AVAILABLE / conf)
+    link = ENABLED / to.name
+    link.unlink(missing_ok=True)
+    if on and (AVAILABLE / to.name).exists():
+        link.symlink_to(AVAILABLE / to.name)
+
+
+def put_back_ctf():
+    run("systemctl", "start", "ripple-ctfd")
+    for _ in range(60):
+        if ctfd_db("mariadb", "-e", "SELECT 1", stdout=subprocess.DEVNULL, stdin=subprocess.DEVNULL).returncode == 0:
+            break
+        time.sleep(3)
+    compose = ["docker", "compose", "-f", CTFD / "compose.yaml", "--env-file", CTFD / ".env"]
+    run(*compose, "stop", "ctfd")
+    new = "DROP DATABASE IF EXISTS ctfd; CREATE DATABASE ctfd CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; USE ctfd;\n"
+    r = ctfd_db("mariadb", input=new.encode() + (STAGE / "db/ctfd.sql").read_bytes(), stdout=subprocess.DEVNULL)
+    if r.returncode:
+        raise RuntimeError(f"the CTF's database: {r.stderr.decode()[-300:]}")
+    run(*compose, "exec", "-T", "cache", "redis-cli", "FLUSHALL")  # it remembers the old one otherwise
+
+
+def merge_credentials(from_):
+    """The backup's list of passwords, with this server's own sign-in."""
+    if not from_.exists():
+        return
+    own = [x for x in CREDS.read_text(encoding="utf-8").splitlines() if x.startswith("Server sign-in: ")] if CREDS.exists() else []
+    lines = [x for x in from_.read_text(encoding="utf-8").splitlines() if not x.startswith("Server sign-in: ")]
+    write(CREDS, "\n".join(lines + own) + "\n")
+    if any(x.startswith("Control panel: ") and "you chose" in x for x in lines):
+        # The first login isn't right any more, so take it off the server's screen and the SD card
+        P("/etc/issue.d/ripple-setup.issue").unlink(missing_ok=True)
+        card = P("/boot/firmware/ripple-password.txt")
+        if card.exists():
+            run("sed", "-i", "/^To set up RIPPLE/d", card)
+        run("agetty", "--reload", ok=range(256))
+
+
+# ---- the installer's own steps, without internet
+def run_steps(only=None, packages=False):
+    scripts = sorted((PAYLOAD / "provision/scripts").glob("[0-9][0-9]-*.sh"))
+    skip = [] if packages else [90]
+    chosen = [s for s in scripts if (int(s.name[:2]) in only if only else int(s.name[:2]) not in skip)]
+    env = {k: v for k, v in os.environ.items() if k in ("PATH", "LANG", "HOME")}
+    env.update(RIPPLE_CONFIG_DIR=str(PAYLOAD / "provision/config"), RIPPLE_FILES_DIR=str(PAYLOAD / "provision/files"), RIPPLE_OFFLINE="1", RIPPLE_FIRSTBOOT="1",
+               RIPPLE_PACKAGES=str(int(packages)), PATH=env.get("PATH") or "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", HOME="/root")
+    # The websites' administrator password is this server's own, in /etc/ripple/wordpress.env
+    go = 'set -a; source "$1/build.env"; set +a; if [[ -s /etc/ripple/wordpress.env ]]; then WP_ADMIN_PASSWORD=""; fi; exec bash "$2"'
+    for s in chosen:
+        print(f"--- {s.name}", flush=True)
+        r = subprocess.run(["bash", "-c", go, "bash", str(PAYLOAD), str(s)], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+        print(r.stdout, flush=True)
+        if r.returncode:
+            raise RuntimeError(f"{s.name}: {' '.join(r.stdout.strip().splitlines()[-2:])[-300:]}")
+
+
+def healthy():
+    """Whether people can use it: the web server answers, and so does the control panel behind it."""
+    domain = env_file(ETC / "ripple.env").get("RIPPLE_DOMAIN", "ripple.rpl")
+    if not (P("/opt/ripple/control-panel/.ripple-installed").exists()):
+        return subprocess.run(["systemctl", "is-active", "-q", "nginx"]).returncode == 0
+    web = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    for _ in range(45):
+        try:
+            if "authed" in json.load(web.open(urllib.request.Request("http://127.0.0.1/control/api/session", headers={"Host": domain}), timeout=10)):
+                return True
+        except (OSError, ValueError):
+            pass
+        time.sleep(2)
+    return False
+
+
+# ---- the jobs
+def journal(**d):
+    """What to finish if the power goes. Nothing on the server changes before it's written."""
+    write(JOURNAL, json.dumps(dict(read_json(JOURNAL), **d)))
+
+
+def go_back(safety, why):
+    """After a restore or an update that failed."""
+    print(f"FAILED: {why}", file=sys.stderr, flush=True)
+    step("That didn't work. Going back to how it was")
+    journal(do="back", safety=str(safety), why=why)
+    if (PAYLOAD / "previous").exists():
+        journal(reinstall=True)  # first, because a power cut may come between moving the files and using them
+        swap_back()
+    if read_json(JOURNAL).get("reinstall"):
+        run_steps()
+    unpack(safety)
+    put_back()
+    if not healthy():
+        raise RuntimeError("the control panel didn't start again")
+
+
+def back_message(what, why):
+    return f"The {what} didn't work, so the server is back to how it was before. Nothing was lost. ({why})"
+
+
+def restore(where):
+    with Source(where) as path:
+        d = describe(path)
+        if d["kind"] != "backup" or d["problem"]:
+            raise Refused(d["problem"] or "That isn't a backup.")
+        step("Checking the backup")
+        unpack(path)
+    safety = safety_backup("restore")
+    journal(do="restore", safety=str(safety), made=d["made"])
+    finish_restore()
+
+
+def finish_restore():
+    j = read_json(JOURNAL)
+    try:
+        put_back()
+        if not healthy():
+            raise RuntimeError("the control panel didn't start")
+    except (RuntimeError, OSError, ValueError, KeyError) as e:
+        go_back(j["safety"], str(e))
+        return finish("undone", back_message("restore", e))
+    finish("done", f"Everything is back to how it was on {time.strftime('%-d %B %Y at %H:%M', time.localtime(j['made']))}.")
+
+
+def update(where):
+    try:
+        stage_update(where)
+    finally:  # it's unpacked now, or no use
+        if not where.startswith("usb:") and P(where).parent == UPDATES:
+            P(where).unlink(missing_ok=True)
+    finish_update()
+
+
+def stage_update(where):
+    new = PAYLOAD / "new"
+    delete(new)
+    delete(PAYLOAD / "previous")
+    with Source(where) as path:
+        d = describe(path)
+        if d["kind"] != "update" or d["problem"]:
+            raise Refused(d["problem"] or "That isn't an update.")
+        step("Copying the new version")
+        need_space(size_of(path) * (1 if path.is_dir() else 4), PAYLOAD)
+        new.mkdir(mode=0o700)
+        try:
+            if path.is_dir():
+                run("rsync", "-rlt", "--chmod=u+w", "--exclude=/nocloud", f"{path}/", f"{new}/")
+            else:
+                run("tar", "-xzf", path, "-C", new, "--strip-components=1", "--no-same-owner")
+        except RuntimeError as e:
+            print(e, file=sys.stderr)
+            shutil.rmtree(new, ignore_errors=True)
+            raise Refused("The update is damaged, or the USB stick was taken out. Nothing was changed. Download it again, then try again.")
+    keep = [x for x in (PAYLOAD / "build.env").read_text(encoding="utf-8").splitlines() if OWN_CHOICES.match(x)]
+    names = {x.split("=")[0] for x in keep}
+    fresh = [x for x in (new / "build.env").read_text(encoding="utf-8").splitlines() if x.split("=")[0] not in names]
+    write(new / "build.env", "\n".join(fresh + keep) + "\n")
+    try:
+        safety = safety_backup("update")
+    except BaseException:
+        shutil.rmtree(new, ignore_errors=True)
+        raise
+    run("sync")
+    journal(do="update", safety=str(safety), version=d["version"], was=version(), packages=(new / "repo").exists())
+    swap_in()
+
+
+def moves():
+    """(new, where it goes, where the old one waits) for each part of a version."""
+    new, old = PAYLOAD / "new", PAYLOAD / "previous"
+    out = [(new / n, PAYLOAD / n, old / n) for n in ("provision", "build.env", "VERSION", "repo")]
+    names = {p.name for d in (new / "cache", old / "cache") if d.exists() for p in d.iterdir()}
+    return out + [(new / "cache" / n, CACHE / n, old / "cache" / n) for n in sorted(names)]
+
+
+def swap_in():
+    """The new version's files take the old one's place. Moves only, so it can carry on after a power cut."""
+    CACHE.mkdir(parents=True, exist_ok=True)
+    for new, here, old in moves():
+        if new.exists():
+            old.parent.mkdir(parents=True, exist_ok=True)
+            if here.exists() and not old.exists():
+                shutil.move(here, old)
+            delete(here)
+            shutil.move(new, here)
+
+
+def swap_back():
+    for _, here, old in moves():
+        if old.exists():
+            delete(here)
+            shutil.move(old, here)
+    delete(PAYLOAD / "previous")
+    delete(PAYLOAD / "new")
+
+
+def delete(path):
+    if path.is_dir():
+        shutil.rmtree(path)
+    path.unlink(missing_ok=True)
+
+
+def finish_update():
+    j = read_json(JOURNAL)
+    try:
+        step(f"Installing RIPPLE {j['version']}")
+        if j["packages"]:
+            write(P("/etc/apt/sources.list.d/ripple-local.list"), f"deb [trusted=yes] file:{PAYLOAD}/repo ./\n", 0o644)
+        run_steps(packages=j["packages"])
+        step("Checking that it works")
+        if not healthy() or version() != j["version"]:
+            raise RuntimeError("the control panel didn't start")
+    except (RuntimeError, OSError, ValueError, KeyError) as e:
+        go_back(j["safety"], str(e))
+        return finish("undone", back_message("update", e))
+    for left in ("previous", "new", "cache"):  # cache: the first installation's copy of what's now in CACHE
+        shutil.rmtree(PAYLOAD / left, ignore_errors=True)
+    finish("done", f"RIPPLE is updated to version {j['version']}.")
+
+
+def resume():
+    j = read_json(JOURNAL)
+    if not j:
+        return
+    job.update(read_json(STATUS) or {"job": "update"}, state="working")
+    tries = j.get("tries", 0) + 1
+    journal(tries=tries)
+    print(f"Carrying on with: {j['do']} (try {tries})", flush=True)
+    if j["do"] == "back" or tries > 2:
+        go_back(j["safety"], j.get("why", "it was stopped more than once"))
+        return finish("undone", back_message(job["job"], j.get("why", "the power went off")))
+    if j["do"] == "update":
+        swap_in()
+        return finish_update()
+    finish_restore()
+
+
+def copy_to_stick(name, device):
+    path = BACKUPS / P(name).name
+    if path.suffix != BACKUP or not path.is_file():
+        raise Refused("That backup isn't here any more.")
+    step("Copying the backup to the USB stick")
+    with Stick(device, writing=True) as folder:
+        if shutil.disk_usage(folder).free < path.stat().st_size + MB:
+            raise Refused("There isn't enough room on that USB stick.")
+        part = folder / (path.name + ".part")
+        try:
+            shutil.copyfile(path, part)
+            with open(part, "rb+") as f:
+                os.fsync(f.fileno())
+            part.replace(folder / path.name)
+        except OSError as e:
+            part.unlink(missing_ok=True)
+            print(e, file=sys.stderr)
+            raise Refused("The backup didn't fit, or the stick can't be written to. FAT32 sticks can't hold a file over 4 GB, but exFAT ones can.")
+        run("sync", "-f", folder)
+    finish("done", "The backup is on the USB stick. You can take the stick out.")
+
+
+def main():
+    do, args = (sys.argv[1:2] or [""])[0], sys.argv[2:]
+    os.umask(0o022)
+    CARE.mkdir(parents=True, exist_ok=True)
+    CARE.chmod(0o700)
+    if do == "info" and not args:
+        return print(json.dumps({"version": version(), "backups": list_backups(), "free": shutil.disk_usage(CARE).free}))
+    if (do, len(args)) not in (("check", 1), ("usb", 0), ("backup", 0), ("restore", 1), ("update", 1), ("copy", 2), ("resume", 0)):
+        sys.exit(__doc__)
+    lock = open("/run/ripple-care.lock", "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        sys.exit("A backup, restore or update is already running.")
+    if do == "usb":
+        return print(json.dumps(look_at_sticks()))
+    if do == "check":
+        with Source(args[0]) as path:
+            return print(json.dumps(describe(path)))
+    if do == "resume":
+        what = resume
+    else:
+        begin(do)
+        what = {"backup": backup, "restore": restore, "update": update, "copy": copy_to_stick}[do]
+    try:
+        what(*args)
+    except Refused as e:
+        finish("failed", str(e))
+        sys.exit(1)
+    except Exception as e:
+        finish("failed", f"It stopped because of a problem: {str(e)[:300]}" + (f" Your last backup is safe on this server, in {BACKUPS}." if JOURNAL.exists() else " Nothing was changed."))
+        raise
+    finally:
+        JOURNAL.unlink(missing_ok=True)
+        shutil.rmtree(STAGE, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    main()
