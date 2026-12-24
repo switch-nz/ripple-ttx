@@ -1,7 +1,7 @@
 "use strict";
 /* The Report tab: notes, results, actions and participants' feedback for each run, and the page to print. Uses the helpers in ui.html. */
 const Report = (() => {
-  let d = null, seen = "", chosen = "";   // chosen: the report being looked at, blank for the latest
+  let d = null, seen = "", chosen = "", logOf = "*";   // chosen: the report being looked at, blank for the latest. logOf: the team whose log is shown, * for all
 
   async function load(){
     d = await api("/api/report?id=" + encodeURIComponent(chosen));
@@ -31,6 +31,7 @@ const Report = (() => {
     }
     const cols = r.teams.length ? r.teams : [{id:"", name:""}], notes = [...r.notes].sort((a,b) => b.el - a.el);
     const live = r.id === d.current && ["running","paused"].includes(S.st.clock.status);
+    const top = $(".rp-logs")?.scrollTop || 0;   // a new entry mustn't move the one being read
     $("#view").innerHTML = `<div class="grid">
       <div class="card">
         <div class="row"><div style="flex:1;min-width:240px"><b style="font-size:17px">${esc(r.title)}</b> ${r.rehearsal ? `<span class="chip">Rehearsal</span>` : ""}
@@ -45,6 +46,8 @@ const Report = (() => {
             <div class="small muted">${[d.kinds[n.kind], teamOf(n.team), r.objectives.find(o => o.id === n.objective)?.text].filter(Boolean).map(esc).join(" · ")}</div></div>
             <button class="btn sm ghost" data-act="rp-note" data-id="${n.id}">Edit</button></div>`).join("")
           : `<p class="muted">Write down what you see as it happens. Each note keeps the exercise time, and there's a button on the Run tab too. Participants never see them.</p>`}</div>
+
+      ${logs(r)}
 
       <div class="card"><h2>Objectives</h2>
         ${r.objectives.map((o, i) => `<div class="rp-obj"><div style="flex:1 1 320px"><b>${i+1}. ${esc(o.text)}</b>
@@ -63,6 +66,22 @@ const Report = (() => {
 
       ${feedback(r)}
     </div>`;
+    if(top) $(".rp-logs")?.scrollTo(0, top);
+  }
+
+  function logs(r){
+    if(r.teams.length && logOf !== "*" && !teamOf(logOf)) logOf = "*";
+    const shown = r.log.filter(e => logOf === "*" || e.team === logOf).reverse(), picked = r.log.filter(e => e.pick).length;
+    const keepers = (r.teams.length ? r.teams : [{id:"", name:""}]).map(t => `${t.name ? esc(t.name) + ": " : "Kept by "}${r.takers[t.id] ? `<b>${esc(r.takers[t.id])}</b>` : "nobody chosen yet"}`).join(" · ");
+    return `<div class="card"><div class="row"><h2 style="margin:0;flex:1">${r.teams.length ? "Teams' logs" : "The team's log"}</h2>
+        ${r.teams.length ? `<select id="rpLogOf" aria-label="Whose log to show" style="max-width:220px">${pick([["*", "Every team"], ...r.teams.map(t => [t.id, t.name])], logOf)}</select>` : ""}</div>
+      <div class="small muted" style="margin-top:6px">${keepers}</div>
+      ${r.log.length ? `<p class="small muted">Written by the ${r.teams.length ? "teams" : "team"}. Choose the entries that matter for the main part of the report${picked ? ` (${picked} so far)` : ""}.</p>
+        <div class="rp-logs">${shown.map(e => `<div class="rp-note k-${e.kind === "decision" ? "decision" : e.kind === "action" ? "well" : "note"}"><b class="rp-time">${when(e.el)}</b><div style="flex:1;min-width:0"><div class="rp-text">${esc(e.text)}</div>
+          <div class="small muted">${[teamOf(e.team), d.log_kinds[e.kind], e.edited ? "changed later" : ""].filter(Boolean).map(esc).join(" · ")}</div></div>
+          <button class="btn sm ${e.pick ? "primary" : ""}" data-act="rp-pick" data-id="${e.id}" data-on="${e.pick ? "" : 1}" aria-pressed="${e.pick}">${e.pick ? "✓ In the report" : "Add to report"}</button></div>`).join("") || `<p class="muted">This team hasn't written anything yet.</p>`}</div>
+        <label class="small" style="display:block;margin-top:14px"><input type="checkbox" id="rpFull" ${r.full_log ? "checked" : ""}> Print the full ${r.teams.length ? "logs" : "log"} at the end of the report as well</label>`
+      : `<p class="muted">${d.log_address ? `Each team chooses one or two note takers. They write at <b>${esc(d.log_address)}</b>, using the code on their team sheet.` : "This panel has no address for team logs. It can be added in Settings, under Team sheets."}</p>`}</div>`;
   }
 
   function feedback(r){
@@ -116,6 +135,7 @@ const Report = (() => {
     if(!/^rp-/.test(act || "")) return;
     const {id, kind} = el.dataset;
     if(act === "rp-note") return noteModal(id);
+    if(act === "rp-pick") return change({do:"log-pick", item: id, on: !!el.dataset.on});
     if(act === "rp-save") return saveNote(el);
     if(act === "rp-add"){
       const box = $(kind === "action" ? "#rpAct" : "#rpObj");
@@ -131,6 +151,8 @@ const Report = (() => {
   document.addEventListener("change", async e => {
     const el = e.target;
     if(el.id === "rpPick"){ chosen = el.value; el.blur(); try{ await load(); draw(); }catch(x){ toast(x.message, true); } return; }
+    if(el.id === "rpLogOf"){ logOf = el.value; el.blur(); return draw(); }
+    if(el.id === "rpFull"){ el.blur(); return change({do:"full-log", on: el.checked}); }
     if(el.id === "rpOpen"){ el.blur(); return change({do:"feedback", open: el.checked}); }
     const {rp, id, k, team} = el.dataset;
     if(rp) change(rp === "summary" ? {do:"summary", text: el.value} : {do: rp, item: id, [k]: el.value, team}, true);

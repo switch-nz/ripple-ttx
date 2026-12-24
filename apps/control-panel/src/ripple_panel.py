@@ -47,6 +47,7 @@ from urllib.parse import parse_qs, quote, urlparse
 import exercise_builder
 from exercise_builder import SOCIAL_SITES, Builder, Refused
 from exercise_report import Problem, Reports
+from team_log import TeamLog
 from team_sheets import Sheets
 
 VERSION = "2.2"
@@ -266,6 +267,7 @@ class Panel:
         self.builder = Builder(self)
         self.sheets = Sheets(self)
         self.reports = Reports(self)
+        self.team_log = TeamLog(self)
         self._catalogue = (None, [])
         self.state = self._load_state()
         self.logo = self._load_logo()
@@ -308,6 +310,7 @@ class Panel:
             "sheets_online": False,
             "sheets_note": "",
             "report": "",          # the report that this run is written to
+            "note_takers": {},     # team id: the people that team chose to keep its log
             "feedback_open": "",   # the report that participants' feedback goes in, while the form is open
             "log": [],
         }
@@ -689,6 +692,7 @@ class Panel:
                     self.state[key].pop(sid)
             for tid in gone:
                 self.state["roles_off"].pop(tid, None)
+                self.state["note_takers"].pop(tid, None)
                 self.state["role_passwords"] = {a: p for a, p in self.state["role_passwords"].items() if not a.endswith("@" + self.domain(tid))}
             for st in self.state["injects"].values():
                 st.pop("teams", None)
@@ -2240,6 +2244,7 @@ class Panel:
         if "run" in steps:
             with self.lock:
                 self._rewind()
+                self.state["note_takers"] = {}  # the next group chooses its own
             self.load_slides(restart=True)
             report.append({"step": "Run", "ok": True, "msg": "Clock and injects rewound"})
         if "mail" in steps:
@@ -2736,6 +2741,7 @@ class Panel:
                 "web_pages": self.web_pages(),
                 "adhoc": self.state["adhoc"][-50:],
                 "report": self.reports.brief(),
+                "team_logs": self.team_log.brief(),
                 "config": {k: self.cfg.get(k) for k in EDITABLE},
                 "own_sites": self.team_sites(ex)[1] if ex else [],
                 "services": self.services,
@@ -2810,6 +2816,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/team/feedback":
             m = re.search(r"rp_feedback=([a-z0-9-]+)", self.headers.get("Cookie", ""))
             return self.send_page(*self.panel.reports.feedback_page(m[1] if m else ""))
+        if path == "/team/log" or path.startswith("/team/log/"):
+            return self.log_page(path[len("/team/log/"):])
         if path == "/team" or path.startswith("/team/"):
             return self.team_sheet(path[len("/team/"):])
         if path == "/api/session":
@@ -2878,6 +2886,50 @@ class Handler(BaseHTTPRequestHandler):
         team = sheets.team_for(m[1]) if m and not wrong else None
         self.send_page(*(sheets.team_page(team) if team else sheets.code_page(wrong)))
 
+    # A team's log. The code opens it, as it does the team's sheet, and a team only ever reaches its own.
+    def log_page(self, code="", posted=None):
+        L, sheets = self.panel.team_log, self.panel.sheets
+        code = code or (posted or {}).get("code", [""])[0]
+        if code:
+            team = sheets.team_for(code, always=True)
+            if not team:
+                time.sleep(1)  # slows down guessing
+                return self.send_page(*L.code_page(wrong=True))
+            return self.go_to("log" if posted else "../log", f"rp_team={re.sub('[^A-Za-z0-9]', '', code)}")
+        m = re.search(r"rp_team=([A-Za-z0-9-]+)", self.headers.get("Cookie", ""))
+        team, live = sheets.team_for(m[1], always=True) if m else None, self.headers.get("X-Ripple") == "1"
+        query = parse_qs(urlparse(self.path).query, keep_blank_values=True)
+        if posted is None or not team:
+            if team and "list" in query:
+                return self.send_page(L.entries(team["id"]), "default-src 'none'")
+            if live:
+                return self.send_text("Your team's code has changed. Copy your words, then reload this page.", 403)
+            return self.send_page(*(L.page(team, query) if team else L.code_page()))
+        try:
+            L.change(team["id"], posted)
+        except Problem as e:
+            return self.send_text(str(e), 400) if live else self.send_page(*L.page(team, query, str(e), posted))
+        except OSError as e:
+            self.panel.log("error", f"A team's log couldn't be saved: {e}")
+            return self.send_text("The server couldn't save that. Tell your facilitator.", 500)
+        return self.send_text("Saved") if live else self.go_to("log")
+
+    def send_text(self, words, status=200):
+        body = words.encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def go_to(self, where, cookie=""):
+        self.send_response(303)
+        self.send_header("Location", where)
+        if cookie:
+            self.send_header("Set-Cookie", f"{cookie}; HttpOnly; SameSite=Lax; Path=/; Max-Age={SESSION_TTL}")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def feedback(self, form):
         m = re.search(r"rp_feedback=([a-z0-9-]+)", self.headers.get("Cookie", ""))
         again = m and m[1] == self.panel.state.get("feedback_open")  # one lot of answers from each browser
@@ -2901,12 +2953,14 @@ class Handler(BaseHTTPRequestHandler):
     # POST
     def do_POST(self):
         path = urlparse(self.path).path
-        if path in ("/team/", "/team/feedback"):
+        if path in ("/team/", "/team/feedback", "/team/log"):
             try:
-                n = min(int(self.headers.get("Content-Length", 0)), 60_000 if path.endswith("feedback") else 1000)
+                n = min(int(self.headers.get("Content-Length", 0)), 60_000 if path != "/team/" else 1000)
             except ValueError:
                 n = 0
             form = parse_qs(self.rfile.read(max(n, 0)).decode("utf-8", "replace"))
+            if path.endswith("log"):
+                return self.log_page(posted=form)
             return self.feedback(form) if path.endswith("feedback") else self.team_sheet(posted=form)
         if self.headers.get("X-Ripple") != "1":
             return self.send_json({"ok": False, "error": "Bad request"}, 400)

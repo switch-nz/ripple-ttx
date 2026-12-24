@@ -86,6 +86,7 @@ label.f>span{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
 .rp-time{font-family:var(--mono);min-width:3.2em} .rp-text{white-space:pre-wrap;overflow-wrap:anywhere}
 .rp-obj{display:flex;flex-wrap:wrap;gap:12px 20px;padding:13px 0;border-top:1px solid var(--line)} .rp-obj textarea{min-height:58px;margin-top:8px;font-family:var(--sans);font-size:14px}
 .rp-rates{display:grid;gap:8px;width:170px;align-content:start} .rp-rates label span{display:block;margin-bottom:2px}
+.rp-logs{max-height:520px;overflow:auto}
 .rp-open{margin-top:14px;gap:18px} .rp-open svg{width:120px;height:120px}
 
 /* run tab */
@@ -672,7 +673,7 @@ async function poll(force){
   let st;
   try{ st = await api("/api/status"); }catch(e){ return; }
   S.st = st; S.recv = performance.now(); S.localAt = Date.now()/1000;
-  const sig = JSON.stringify([st.clock.status, st.auto_fire, st.auto_slides, st.slides_ready, st.exercise, st.exercises, st.participants, st.config, st.services, st.log.length, st.log.at(-1), st.dry_run, st.adhoc.length, st.websites, st.web_pages, st.web_discovery, st.teams, st.mailboxes, st.role_mailboxes, st.default_login, st.username, st.network, st.team_setup, st.team_login, st.own_sites, st.report]);
+  const sig = JSON.stringify([st.clock.status, st.auto_fire, st.auto_slides, st.slides_ready, st.exercise, st.exercises, st.participants, st.config, st.services, st.log.length, st.log.at(-1), st.dry_run, st.adhoc.length, st.websites, st.web_pages, st.web_discovery, st.teams, st.mailboxes, st.role_mailboxes, st.default_login, st.username, st.network, st.team_setup, st.team_login, st.own_sites, st.team_logs, st.report]);
   if(force || sig !== S.sig){ S.sig = sig; render(); }
 }
 
@@ -780,6 +781,7 @@ function renderRun(){
       </div>
       <div class="card" id="nextCard"></div>
     </div>
+    ${st.team_logs.length ? `<div class="small" id="logLine"><b>Note takers</b> ${st.team_logs.map(t => `<span style="margin-left:12px">${t.name ? `${esc(t.name)}: ` : ""}${t.takers ? esc(t.takers) : `<span class="st-held" style="padding:2px 8px;border-radius:99px">nobody yet</span>`}${t.entries ? `, ${t.entries} ${t.entries === 1 ? "entry" : "entries"}` : ""}</span>`).join("")} <a href="#" data-tab-go="report" style="margin-left:12px">Read the logs</a></div>` : ""}
     <div class="row"><h2 style="margin:0;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)">Inject timeline</h2><span class="spacer"></span>
       <div class="filters">${["all","pending","done"].map(f => `<button class="${S.filter===f?"on":""}" data-act="filter" data-f="${f}">${f[0].toUpperCase()+f.slice(1)}</button>`).join("")}</div></div>
     <div>${list.map(injRow).join("") || `<div class="card empty">Nothing here.</div>`}</div>
