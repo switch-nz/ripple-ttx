@@ -27,6 +27,7 @@ dovecot-pop3d
 bind9
 bind9-dnsutils
 samba
+smbclient
 ufw
 
 # apps: SlideSynq (Node.js), CTFd (Docker)

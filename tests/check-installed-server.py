@@ -201,6 +201,41 @@ def team_log(form=None, code=code):
 check("a team chooses its note takers", team_log({"takers": "Ben and Ana"})[0] == 303 and "Ben and Ana" in team_log()[1], team_log())
 check("a wrong code doesn't open the log", "Ben and Ana" not in team_log(code="aaaa-aaaa")[1])
 
+# --- "Ready to start?"
+def ready():
+    """What the check finds that isn't fine, except the starting login, as [(part, what)]."""
+    r = panel("ready", {"time": time.time()})
+    for _ in range(240):
+        now = panel("status")["ready_check"]
+        if r.get("ok") and not now["busy"]:
+            print("   ", *(f"{p['label']}: {f['text']}" for p in now["parts"] for f in p["found"]), sep="\n      ")
+            return [(p["id"], f["text"]) for p in now["parts"] for f in p["found"] if f["status"] != "ok" and f["fix"] != "login"]
+        time.sleep(.5)
+    return [("", str(r))]
+
+
+def with_stopped(service):
+    sh("systemctl", "stop", service)
+    try:
+        return ready()
+    finally:
+        sh("systemctl", "start", service)
+        time.sleep(3)
+
+
+check("the ready check finds nothing to fix", (found := ready()) == [], found)
+check("and leaves nothing behind", inbox("ana@ripple.rpl", passwords["ana@ripple.rpl"]) == [] and not any("Test message" in s for s in inbox(first[0], first[1]))
+      and sh("find", "/srv/ripple/shares", "-type", "f") == "", sh("find", "/srv/ripple/shares"))
+for service, part in (("postfix", "email"), ("dovecot", "email"), ("smbd", "files"), ("ripple-slidesynq", "slides"), ("named", "server"), ("mariadb", "websites")):
+    found = with_stopped(service)
+    check(f"it notices that {service} has stopped", part in {p for p, _ in found} and not any("couldn't be checked" in t for _, t in found), found)
+for _ in range(60):  # the social sites need the database, and CTFd isn't affected
+    if page("why.rpl", "/api/config?platform=why")[0] == 200:
+        break
+    time.sleep(1)
+panel("slides", {"enabled": True})
+check("and that they all work again", (found := ready()) == [], found)
+
 # --- run every inject
 def slide():
     """The slide participants are sent, as (deck, slide id, everything sent)."""
@@ -397,6 +432,7 @@ if subprocess.run(["which", "smbclient"], capture_output=True).returncode == 0:
     check("a team can save in its own share", share_does("blue", login["blue"], "put /etc/hostname mine.txt"))
     check("not in its injects", share_does("blue-injects", login["blue"], "ls") and not share_does("blue-injects", login["blue"], "put /etc/hostname x.txt"))
     check("and can't open the other team's", not share_does("kakapo", login["blue"], "ls") and not share_does("kakapo-injects", login["blue"], "ls"))
+check("the ready check opens each team's websites, mailboxes and shares", (found := ready()) == [], found)
 check("the clock starts with two teams", panel("clock", {"action": "start"}).get("ok"))
 drop = next(i["id"] for i in PACK["injects"] if i.get("drop") and i.get("to_roles") == ["all"])
 r = panel("inject/fire", {"id": drop, "teams": ["blue"]})

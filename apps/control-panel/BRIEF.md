@@ -28,6 +28,10 @@ Includes 19 exercise packs, across five sectors and six incident types. `exercis
   ending shows the debrief. It talks to the presentation system at `slides_url` with the presenter password from `slides_key_file`, and
   `ripple-panel-setup` sets the address if that app is installed. Without it, or if it's stopped, everything else carries on. A switch on
   the Run tab turns it off, and a presenter who has opened another deck keeps the screen.
+- **Ready to start?** (`ready_check.py`, `ready.js`): a button on the Run tab that tries what the exercise needs the way participants will, and says what to fix, with a button for
+  it where there is one. It emails every mailbox and signs in to find the message, looks names up in the server's DNS, opens every website, opens the shares with the participants' password
+  (`smbclient`), and asks what's on the slides. It deletes what it made: test messages are found by their `X-Ripple-Check` header. It can't see the Wi-Fi or the projector, so it lists those for the
+  facilitator. It doesn't run during an exercise or stop one from starting, and its result is forgotten when the panel restarts. **A new part of an exercise should get a check here too.**
 - **Settings:** the General card holds what a facilitator might change: name, Wi-Fi, time zone, file share password, sign-up on the social sites and
   rehearsal mode. Paths and commands are under Advanced. A setting that belongs to the server goes as JSON to `setup_command`, like the wizard's.
 - **Wi-Fi name and password** are only printed: on team sheets, login slips and the wizard's last page. The router is set up by hand.
@@ -93,7 +97,7 @@ Includes 19 exercise packs, across five sectors and six incident types. `exercis
 - **Logins:** facilitators can see `credentials.txt` (`logins_file`) after signing in, without the server's own account or database passwords.
 - **Links must be relative** (`api/...`, not `/api/...`), or they break under `/control/`.
 
-**Test:** `python3 tests/exercise_packs.py` rehearses every pack, `python3 tests/teams.py` runs them with two teams, `python3 tests/mailboxes.py` tries the choice of mailboxes in a browser, and `python3 tests/slides.py` runs them with the real presentation system. `python3 tests/builder.py` tries the builder in a browser. `python3 tests/logo.py` tries the logo. `python3 tests/settings.py` tries the settings. `python3 tests/team_sheets.py` prints team sheets and opens them with a code. `python3 tests/report.py` writes notes, collects feedback and prints a report. `python3 tests/team_log.py` keeps the logs of two teams and puts them in a report. `python3 tests/care.py` tries backups and updates. `python3 tests/setup_wizard.py` tries the wizard in a browser and changes nothing. `tests/check-installed-server.py` at the top of
+**Test:** `python3 tests/exercise_packs.py` rehearses every pack, `python3 tests/teams.py` runs them with two teams, `python3 tests/mailboxes.py` tries the choice of mailboxes in a browser, and `python3 tests/slides.py` runs them with the real presentation system. `python3 tests/builder.py` tries the builder in a browser. `python3 tests/logo.py` tries the logo. `python3 tests/settings.py` tries the settings. `python3 tests/team_sheets.py` prints team sheets and opens them with a code. `python3 tests/report.py` writes notes, collects feedback and prints a report. `python3 tests/team_log.py` keeps the logs of two teams and puts them in a report. `python3 tests/ready_check.py` breaks things on purpose and tries the ready check. `python3 tests/care.py` tries backups and updates. `python3 tests/setup_wizard.py` tries the wizard in a browser and changes nothing. `tests/check-installed-server.py` at the top of
 the repository, on a test server only, runs a whole exercise, resets it and finishes the wizard.
 
 ## What's left

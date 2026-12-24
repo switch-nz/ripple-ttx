@@ -18,6 +18,7 @@ GitHub runs these on every pull request and before every release. You can run th
 | `python3 apps/control-panel/tests/team_sheets.py` | Making teams, printing their sheets, opening one with a team's code, and that no team sees another's | Playwright, Chrome |
 | `python3 apps/control-panel/tests/report.py` | Notes, results, participants' feedback and the printed report, and that nobody else can read them | Playwright, Chrome |
 | `python3 apps/control-panel/tests/team_log.py` | Two teams and one group keeping their logs, that no team sees another's, and what the facilitator puts in the report | Playwright, Chrome |
+| `python3 apps/control-panel/tests/ready_check.py` | The "Ready to start?" check: that it notices each thing broken on purpose, names the right fix, and leaves nothing behind | Playwright, Chrome |
 | `python3 apps/control-panel/tests/care.py` | Backups, restoring and updating on the Settings tab, with a stand-in doing the work | Playwright, Chrome |
 | `python3 apps/control-panel/tests/mailboxes.py` | Choosing a mailbox for each role or for each person | Playwright, Chrome |
 | `python3 apps/control-panel/tests/settings.py` | The Settings tab, the facilitator's login and the reminders, on a computer and a phone. Changes nothing | Playwright, Chrome |
