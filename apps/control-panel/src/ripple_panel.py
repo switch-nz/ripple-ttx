@@ -342,7 +342,7 @@ class Panel:
         if self.dry:
             return True, f"[dry-run] {shown}"
         try:
-            r = subprocess.run(argv, capture_output=True, text=True, timeout=120)
+            r = subprocess.run(argv, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120)
             out = (r.stdout + r.stderr).strip()
             return r.returncode == 0, f"{shown} -> exit {r.returncode}" + (f": {out[:300]}" if out else "")
         except FileNotFoundError:
