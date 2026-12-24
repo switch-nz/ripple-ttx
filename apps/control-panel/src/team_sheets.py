@@ -46,7 +46,7 @@ class Sheets:
         """One entry for each team, holding only what that team may see. Everything on a sheet comes from here.
 
         id and name are blank when the server has no teams, and everyone is on one sheet. In "places", a blank
-        username or password isn't shown. kind is website, email, files, social or other.
+        username or password isn't shown. kind is wifi, website, email, files, social or other.
         """
         P = self.p
         with P.lock:
@@ -65,6 +65,8 @@ class Sheets:
 
         def add(kind, label, url, username="", password="", note=""):
             places.append({"kind": kind, "label": label, "url": url, "username": username, "password": password, "note": note})
+        if cfg.get("wifi_name"):
+            add("wifi", "Wi-Fi", cfg["wifi_name"], password=cfg["wifi_password"], note="Join this first." + ("" if cfg["wifi_password"] else " It has no password."))
         org = self.organisation()
         runs = shared if shared["password"] and org and org["host"] in P.team_sites(P.active())[1] else None  # can it sign in to its website?
         if org and front + org["host"] in here:

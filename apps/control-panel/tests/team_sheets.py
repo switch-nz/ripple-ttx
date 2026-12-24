@@ -58,6 +58,7 @@ def sign_in(browser, port):
     page = browser.new_context(viewport={"width": 1280, "height": 900}).new_page()
     page.set_default_timeout(10000)
     page.goto(f"http://127.0.0.1:{port}/")
+    page.fill("#loginUser", "ripple")
     page.fill("#loginPw", PASSWORD)
     page.click("#loginBtn")
     page.wait_for_selector("#tabs button")

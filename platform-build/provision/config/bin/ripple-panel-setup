@@ -2,12 +2,12 @@
 """ripple-panel-setup: first-time settings for the facilitator control panel.
 
 Writes /var/lib/ripple/control-panel/config.json to suit this server, copies in
-the exercise packs, and sets a random facilitator password, recorded in
-/root/ripple/credentials.txt. On an image it's also shown on the server's screen
-until the first-start wizard is finished. Settings and passwords that exist already are kept.
+the exercise packs, and sets the starting facilitator login, ripple / ripple,
+recorded in /root/ripple/credentials.txt. On an image it's also shown on the server's screen.
+The panel asks for a new one until it's changed. Settings and passwords that exist already are kept.
 Run again after adding a component, it adds that component's sites and services.
 """
-import json, os, pathlib, secrets, shutil, subprocess, sys
+import json, os, pathlib, shutil, subprocess, sys
 
 APP = pathlib.Path("/opt/ripple/control-panel")
 DATA = pathlib.Path("/var/lib/ripple/control-panel")
@@ -82,15 +82,14 @@ for src in sorted((APP / "web_pages").glob("*.html")):
         shutil.copy2(src, DATA / "web_pages" / src.name)
 
 if not cfg.get("admin_password_hash"):
-    alphabet = "abcdefghjkmnpqrstuvwxyz23456789"
-    pw = "-".join("".join(secrets.choice(alphabet) for _ in range(4)) for _ in range(4))
+    user = pw = "ripple"  # the project owner's choice: easy to start with. The panel knows it as DEFAULT_PASSWORD
     r = subprocess.run([sys.executable, str(APP / "ripple_panel.py"), "--config", str(cfg_file), "--set-password-stdin"], input=pw + "\n", text=True, cwd=APP)
     if r.returncode:
         sys.exit("Could not set the facilitator password")
     creds = pathlib.Path("/root/ripple/credentials.txt")
     creds.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     with open(creds, "a", encoding="utf-8") as f:
-        f.write(f"Control panel: http://{domain}/control/   password {pw}\n")
+        f.write(f"Control panel: http://{domain}/control/   username {user}   password {pw}\n")
     creds.chmod(0o600)
     # From an image, nobody has a terminal open to read that file, so the server's
     # screen shows how to start. ripple-setup-apply takes it away. agetty fills in the address.
@@ -98,9 +97,9 @@ if not cfg.get("admin_password_hash"):
         issue = pathlib.Path("/etc/issue.d/ripple-setup.issue")
         issue.parent.mkdir(exist_ok=True)
         issue.write_text("\n  To set up RIPPLE, open this on a computer on the same network:\n"
-                         f"      http://\\4/control/     password:  {pw}\n\n", encoding="utf-8")
+                         f"      http://\\4/control/     username:  {user}   password:  {pw}\n\n", encoding="utf-8")
         card = pathlib.Path("/boot/firmware/ripple-password.txt")
         if card.exists():
             with open(card, "a", encoding="utf-8", newline="") as f:
-                f.write(f"To set up RIPPLE, open http://<the server's address>/control/   password: {pw}\r\n")
+                f.write(f"To set up RIPPLE, open http://<the server's address>/control/   username: {user}   password: {pw}\r\n")
 print("Control panel is set up")

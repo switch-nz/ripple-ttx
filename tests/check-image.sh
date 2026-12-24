@@ -75,7 +75,7 @@ is_password() { perl -e 'my ($pw, $hash) = @ARGV; exit(crypt($pw, $hash) eq $has
 shown="$(sed -n 's/.*sign-in:.*password:  *//p' mnt/etc/issue.d/ripple-password.issue || true)"
 check "the published password no longer works" no is_password ripple
 check "the password on the screen works" is_password "${shown:-none}"
-setup="$(sed -n 's/.*\/control\/ *password:  *//p' mnt/etc/issue.d/ripple-setup.issue || true)"
+setup="$(sed -n 's/.*\/control\/ .*password:  *//p' mnt/etc/issue.d/ripple-setup.issue || true)"
 opens_panel() {
   python3 - "$1" mnt/var/lib/ripple/control-panel/config.json <<'PY'
 import hashlib, json, sys

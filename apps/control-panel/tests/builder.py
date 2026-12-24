@@ -71,7 +71,7 @@ def listed(ex_id):
 try:
     for path, body in (("builder/open?id=water-ot-dosing", None), ("builder/export?id=water-ot-dosing", None), ("builder/create", {}), ("builder/upload?id=x&name=y", {})):
         check(f"{path.split('?')[0]} needs a sign-in", call(path, body)[0] == 401)
-    cookie = call("login", {"password": PASSWORD})[1]["Set-Cookie"].split(";")[0]
+    cookie = call("login", {"username": "ripple", "password": PASSWORD})[1]["Set-Cookie"].split(";")[0]
 
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path="/usr/bin/google-chrome")
@@ -80,6 +80,7 @@ try:
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("dialog", lambda d: d.accept())
         page.goto(f"http://127.0.0.1:{PORT}/")
+        page.fill("#loginUser", "ripple")
         page.fill("#loginPw", PASSWORD)
         page.click("#loginBtn")
         page.click('[data-tab="exercises"]')
