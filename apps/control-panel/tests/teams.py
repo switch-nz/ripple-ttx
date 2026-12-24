@@ -57,7 +57,7 @@ try:
     for host in social:
         (BOX / "var/www" / host.split(".")[0]).mkdir()
     (tmp / "panel/config.json").write_text(json.dumps({
-        "white_cell_address": WHITE_CELL, "postfix_virtual_file": "/etc/postfix/virtual", "dry_run": True, "share_path_template": "{shares_root}/injects/{role}",
+        "white_cell_address": WHITE_CELL, "postfix_virtual_file": "/etc/postfix/virtual", "dry_run": True, "site_looks_dir": str(REPO / "apps/wordpress-sites"), "share_path_template": "{shares_root}/injects/{role}",
         "websites": [f"{h.split('.')[0]} | http://{h} | /var/www/{h.split('.')[0]} | /etc/nginx/sites-available/{h}" for h in social]}))
     P = quietly(ripple_panel.Panel, tmp / "panel/config.json", False)
     site = lambda host: next((s for s in P.web_sites() if s["host"] == host), None)
