@@ -67,6 +67,7 @@ jobs:
       - run: python3 apps/control-panel/tests/report.py
       - run: python3 apps/control-panel/tests/team_log.py
       - run: python3 apps/control-panel/tests/ready_check.py
+      - run: python3 apps/control-panel/tests/care.py
 
   # Installs two components, checks the rest is absent, then adds more
   partial-install:
@@ -77,6 +78,26 @@ jobs:
       - run: bash tests/clear-github-runner.sh
       - run: bash platform-build/load-apps.sh
       - run: sudo bash tests/check-partial-install.sh --wipe
+
+  # Backs up a server, restores it, and updates it: once properly, once with an update that fails, once with the power cut
+  backup-and-update:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tests/clear-github-runner.sh
+      - run: bash platform-build/load-apps.sh
+      - name: Install RIPPLE
+        run: sudo platform-build/provision/install.sh
+      - name: Back up, restore and update
+        run: |
+          sudo apt-get install -y -qq smbclient dosfstools
+          sudo python3 tests/check-backup-and-update.py --wipe
+      - name: Show what went wrong
+        if: failure()
+        run: |
+          sudo journalctl -u ripple-care -u ripple-care-resume -n 150 --no-pager || true
+          tail -n 40 /var/log/ripple-install.log || true
 
   # Installs everything on a clean Ubuntu 26.04 machine, then runs and resets an exercise
   install:

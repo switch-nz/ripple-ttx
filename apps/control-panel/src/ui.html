@@ -249,6 +249,11 @@ details.collapse.setup>summary .sum-title{font-weight:600;color:var(--muted)}
 .b-drop{border:2px dashed var(--sky);border-radius:14px;padding:26px;text-align:center;background:var(--panel2)}
 .b-drop.over{background:var(--accent-soft);border-color:var(--accent)}
 .b-list{margin:0;padding:0;list-style:none} .b-list li{display:flex;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--panel2)}
+#careCover{position:fixed;inset:0;z-index:90;background:var(--bg);display:grid;place-items:center;padding:18px}
+#careCover .card{max-width:520px;width:100%} #careCover h1{font-size:22px;margin:0 0 14px}
+.ca-bar{height:7px;border-radius:99px;background:var(--sky-soft);overflow:hidden} .ca-bar i{display:block;width:35%;height:100%;border-radius:99px;background:var(--accent);animation:ca 1.6s ease-in-out infinite alternate}
+@keyframes ca{from{margin-left:0}to{margin-left:65%}}
+@media(prefers-reduced-motion:reduce){.ca-bar i{animation:none;width:100%;opacity:.5}}
 .b-thumb{width:54px;height:40px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
 .b-slide{border-radius:12px;padding:16px 18px;background:#0f172a;color:#fff;min-height:96px} .b-slide b{font-size:17px} .b-slide div{white-space:pre-wrap;font-size:13px;opacity:.85;margin-top:5px}
 #print{display:none}
@@ -300,6 +305,7 @@ details.collapse.setup>summary .sum-title{font-weight:600;color:var(--muted)}
     <button data-tab="settings">Settings</button>
     <button data-tab="log">Log</button>
   </nav>
+  <div id="careNote" class="notice"></div>
   <div id="defaultLogin" class="notice"></div>
   <div id="clockWrong" class="notice"></div>
   <div id="netTrial" class="notice"></div>
@@ -315,6 +321,7 @@ details.collapse.setup>summary .sum-title{font-weight:600;color:var(--muted)}
 <script src="sheets.js"></script>
 <script src="report.js"></script>
 <script src="ready.js"></script>
+<script src="care.js"></script>
 <script>
 "use strict";
 /* ------------------------------------------------------------------ state */
@@ -386,6 +393,7 @@ async function boot(){
     const s = await (await fetch("api/session")).json();
     document.title = (s.platform_name || "RIPPLE") + " Control";
     showLogo(s.logo);
+    if(s.care?.title) return Care.watch(s.care.title);
     if(s.authed) return startApp();
     showLogin(s.needs_setup);
   }catch(e){ document.body.innerHTML = '<p class="empty">Panel server unreachable.</p>'; }
@@ -565,7 +573,8 @@ const SETUP = {
     <label class="f"><span>Username</span><input type="text" data-w="username" maxlength="40" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(W.v.username)}"></label>
     <label class="f"><span>New password (8 or more characters)</span><input type="password" data-w="password" autocomplete="new-password" value="${esc(W.v.password)}"></label>
     <label class="f"><span>The same password again</span><input type="password" data-w="password2" autocomplete="new-password" value="${esc(W.v.password2)}"></label>
-    <p class="help">To keep the starting login for now, leave both passwords empty. Change it before participants join the network.</p>`,
+    <p class="help">To keep the starting login for now, leave both passwords empty. Change it before participants join the network.</p>
+    ${S.st.config.care_command ? `<p class="help">Moving from another server? Choose <b>Do this later</b>, then <b>Restore from a file</b> on the Settings tab. A backup brings all of these answers with it.</p>` : ""}`,
   sector: () => `<h1>What sector are you in?</h1>
     <p class="muted">It sets the organisation in the story, what information is at risk, and who has to be told.</p>
     <div class="pick">${W.o.sectors.map(s => pickRow("sector", s, s, setupCount({sector:s, incident_type:""}))).join("")}
@@ -684,7 +693,7 @@ async function poll(force){
   let st;
   try{ st = await api("/api/status"); }catch(e){ return; }
   S.st = st; S.recv = performance.now(); S.localAt = Date.now()/1000;
-  const sig = JSON.stringify([st.clock.status, st.auto_fire, st.auto_slides, st.slides_ready, st.exercise, st.exercises, st.participants, st.config, st.services, st.log.length, st.log.at(-1), st.dry_run, st.adhoc.length, st.websites, st.web_pages, st.web_discovery, st.teams, st.mailboxes, st.role_mailboxes, st.default_login, st.username, st.network, st.team_setup, st.team_login, st.own_sites, st.team_logs, st.report, st.ready_check]);
+  const sig = JSON.stringify([st.clock.status, st.auto_fire, st.auto_slides, st.slides_ready, st.exercise, st.exercises, st.participants, st.config, st.services, st.log.length, st.log.at(-1), st.dry_run, st.adhoc.length, st.websites, st.web_pages, st.web_discovery, st.teams, st.mailboxes, st.role_mailboxes, st.default_login, st.username, st.network, st.team_setup, st.team_login, st.own_sites, st.team_logs, st.report, st.care, st.ready_check]);
   if(force || sig !== S.sig){ S.sig = sig; render(); }
 }
 
@@ -693,6 +702,7 @@ function render(){
   const brand = st.config.platform_name;
   $("#brandword").innerHTML = brand === "RIPPLE" ? 'RIPP<span class="hl">LE</span>' : esc(brand);
   $("#hdrEx").textContent = st.exercise ? st.exercise.title : "No exercise selected";
+  $("#careNote").innerHTML = Care.notice();
   $("#defaultLogin").innerHTML = st.default_login ? `<div class="alert row"><span style="flex:1;min-width:240px"><b>This control panel still has its starting login.</b> Every RIPPLE server has the same one, so anyone on the network could take over this server. Change it before participants join.</span>
     <button class="btn" data-act="login-change">Change it</button></div>` : "";
   $("#clockWrong").innerHTML = Math.abs(clockGap()) > 120 && st.config.setup_command ? `<div class="alert row"><span style="flex:1;min-width:240px"><b>The server's clock is ${niceGap(clockGap())} ${clockGap() > 0 ? "ahead of" : "behind"} this device.</b> Emails and posts will show the wrong time.</span>
@@ -1326,6 +1336,7 @@ function renderSettings(){
         <div id="serverBasics">${serverBasics()}</div>
         ${field(["dry_run","Rehearsal mode","bool","For practising on your own. Nothing real happens: no emails are sent, no files arrive and no websites change. Turn it off before a real exercise."])}
         <div class="row"><span class="spacer"></span><button class="btn primary big" data-act="settings-save">Save settings</button></div></div>
+      ${Care.card()}
       <details class="collapse" data-section="advanced" ${S.sectionOpen.has("advanced")?"open":""}>
         <summary><span class="sum-title">Advanced settings</span><span class="spacer"></span><span class="small muted">Rarely needed</span></summary>
         <div class="collapse-body grid"><p class="small muted" style="margin:0">Addresses, folders and commands, set when RIPPLE was installed. A wrong one can stop part of the platform working.</p>
@@ -1424,7 +1435,7 @@ document.addEventListener("click", async e => {
   const tabBtn = e.target.closest("#tabs button");
   if(tabBtn){ return setTab(tabBtn.dataset.tab); }
   const el = e.target.closest("[data-act]");
-  if(!el || /^(b|ts|rp|rc)-/.test(el.dataset.act)) return;   // b-: the exercise builder's, in builder.js. ts-: the team sheets', in sheets.js. rp-: the report's, in report.js. rc-: the ready check's, in ready.js
+  if(!el || /^(b|ts|rp|rc|ca)-/.test(el.dataset.act)) return;   // b-: the exercise builder's, in builder.js. ts-: the team sheets', in sheets.js. rp-: the report's, in report.js. rc-: the ready check's, in ready.js. ca-: backups and updates, in care.js
   const a = el.dataset.act, id = el.dataset.id;
   if(a === "bg"){ if(e.target === el) closeModal(); return; }
   if(a === "auto" || a === "auto-slides") return;   // handled on 'change'; must not preventDefault the checkbox

@@ -14,14 +14,17 @@ postfix postfix/main_mailer_type select Internet Site
 postfix postfix/mailname string mail.${MAIL_DOMAIN}
 EOF
 
-mapfile -t PKGS < <(ripple_packages)
-apt_get update
-# Bring the base up to date (offline: from the local repo). --no-remove makes
-# apt stop rather than remove anything; a partial refresh is not fatal.
-if ! apt_get -y full-upgrade --no-remove; then
-  echo "WARNING: base system refresh incomplete — continuing with RIPPLE install" >&2
+# RIPPLE_PACKAGES=0: ripple-care has checked they're all here, and a small update file has none
+if [[ "${RIPPLE_PACKAGES:-1}" == 1 ]]; then
+  mapfile -t PKGS < <(ripple_packages)
+  apt_get update
+  # Bring the base up to date (offline: from the local repo). --no-remove makes
+  # apt stop rather than remove anything; a partial refresh is not fatal.
+  if ! apt_get -y full-upgrade --no-remove; then
+    echo "WARNING: base system refresh incomplete — continuing with RIPPLE install" >&2
+  fi
+  apt_get -y install --no-remove --no-install-recommends "${PKGS[@]}"
 fi
-apt_get -y install --no-remove --no-install-recommends "${PKGS[@]}"
 
 # Shared layout
 install -d -m 0755 /etc/ripple /opt/ripple /var/lib/ripple /var/www/html "$RIPPLE_CACHE"
@@ -56,6 +59,23 @@ EOF
 install -m 0755 "$RIPPLE_CONFIG_DIR"/bin/ripple-* /usr/local/sbin/
 install -D -m 0644 "$RIPPLE_CONFIG_DIR/lib/common.sh" /usr/local/lib/ripple/common.sh
 install -m 0644 "$RIPPLE_CONFIG_DIR/lib/social-account.php" /usr/local/lib/ripple/social-account.php
+
+# An update or a restore that a power cut stopped is finished when the server starts again
+cat > /etc/systemd/system/ripple-care-resume.service <<'EOF'
+[Unit]
+Description=RIPPLE: finish an update or a restore that was cut off
+After=network.target mariadb.service docker.service nginx.service
+ConditionPathExists=/var/lib/ripple/care/journal.json
+
+[Service]
+Type=exec
+ExecStart=/usr/local/sbin/ripple-care resume
+
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl daemon-reload
+systemctl enable ripple-care-resume.service
 
 hostnamectl set-hostname ripple 2>/dev/null || echo ripple > /etc/hostname
 grep -q '^127\.0\.1\.1' /etc/hosts \

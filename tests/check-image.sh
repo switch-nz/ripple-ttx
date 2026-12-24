@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Installs a PC image on a virtual machine with no internet, starts it, and
 # checks RIPPLE has set itself up with its own passwords.
-#   sudo bash tests/check-image.sh <image.iso> [folder for the disk and screenshots]
+#   sudo bash tests/check-image.sh <image.iso> [folder for the disk and screenshots] [update file]
+# With an update file, it also updates that server, first from the image on a USB stick and then from the file.
 # Needs qemu-system-x86, qemu-utils and python3, 40 GB of disk, and hardware
 # virtualisation (/dev/kvm). Takes about 20 minutes.
 set -euo pipefail
 iso="$(realpath "${1:?usage: check-image.sh <image.iso> [folder]}")"
 work="${2:-/tmp/ripple-image-check}"
+update="${3:+$(realpath "$3")}"
 [[ $EUID -eq 0 && -e /dev/kvm ]] || { echo "Needs root and /dev/kvm" >&2; exit 2; }
 mkdir -p "$work"; cd "$work"
 disk="$work/disk.qcow2"; mon="$work/monitor"; vm=""; fail=0
@@ -88,7 +90,7 @@ check "the screen shows how to open the wizard, with the right password" opens_p
 umount mnt; qemu-nbd -d /dev/nbd0 >/dev/null
 
 echo "== choosing an exercise, still with no internet"
-start
+start -device qemu-xhci -drive "if=none,id=stick,format=raw,readonly=on,file=$iso" -device usb-storage,drive=stick
 end=$((SECONDS + 600))
 until loads ripple.rpl /control/ || (( SECONDS > end )); do sleep 5; done
 choose() {  # an exercise's websites are made when it's chosen
@@ -111,6 +113,55 @@ PY
 }
 check "its websites are made" choose
 check "http://aquaflow-water.rpl loads" loads aquaflow-water.rpl /
+
+care() {  # care stick | care <update file>   as a facilitator does it, in the control panel
+  python3 - "${setup:-none}" "$1" <<'PY'
+import http.cookiejar, json, os, sys, time, urllib.request
+def panel(path, body=None, file=None):
+    headers = {"Host": "ripple.rpl", "Content-Type": "application/json", "X-Ripple": "1"}
+    if file:
+        headers["Content-Length"] = str(os.path.getsize(file))
+    data = open(file, "rb") if file else body and json.dumps(body).encode()
+    return json.load(web.open(urllib.request.Request("http://127.0.0.1:8880/control/api/" + path, data, headers), timeout=600))
+def sign_in():
+    global web
+    web = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    panel("login", {"username": "ripple", "password": sys.argv[1]})
+sign_in()
+if sys.argv[2] == "stick":
+    sticks = panel("care", {"do": "look"})["sticks"]
+    print("   ", sticks)
+    found = next(i for s in sticks for i in s["items"] if i["kind"] == "update")
+else:
+    found = panel("care/upload?name=" + os.path.basename(sys.argv[2]), file=sys.argv[2])
+    print("   ", found)
+if found["problem"]:
+    sys.exit(1)
+panel("care", {"do": "update", "file": found["file"]})
+began, seen = time.time(), []
+while time.time() - began < 1500:
+    time.sleep(3)
+    try:
+        s = panel("session")
+    except (OSError, ValueError):
+        continue
+    if not s["care"]:
+        break
+    if s["care"]["step"] not in seen:
+        seen.append(s["care"]["step"])
+sign_in()
+end = panel("status")
+print("   ", seen, end["care"], f"{time.time() - began:.0f} seconds")
+sys.exit(end["care"]["state"] != "done" or end["exercise"]["id"] != "water-ot-dosing")
+PY
+}
+if [[ -n "$update" ]]; then
+  echo "== updating it, still with no internet"
+  check "from the installer on a USB stick" care stick
+  check "from the small update file" care "$update"
+  check "http://aquaflow-water.rpl still loads" loads aquaflow-water.rpl /
+  check "so does the CTF" loads ctf.rpl /login
+fi
 tell system_powerdown
 wait_off 240 "shutting down again"
 exit "$fail"

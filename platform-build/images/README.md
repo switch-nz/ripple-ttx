@@ -13,6 +13,9 @@ described in [`../docs/BUILD-GUIDE.md`](../docs/BUILD-GUIDE.md).
 | `ripple-<ver>-arm64.iso` | ARM64 UEFI machines and VMs (UTM / Parallels / VMware Fusion on Apple Silicon, Ampere, etc.) | Same as above |
 | `ripple-<ver>-pi-arm64.img.xz` | Raspberry Pi 4B / 5 / CM4 / 400 | Flash to SD with Raspberry Pi Imager (*Use custom*) or Etcher. **Don't** use Imager's OS customisation; the image already sets the user, hostname and SSH. On first boot it resizes, applies its cloud-init settings, then provisions. |
 
+**Updating a server that has RIPPLE:** use `ripple-<ver>.ripple-update`, about 110 MB and the same for all three, on the control panel's
+Settings tab. It keeps everything on the server. Servers installed before this existed need the new image once.
+
 Raspberry Pis don't boot ISOs, so the Pi gets Ubuntu's preinstalled server
 image instead. Turing Pi / SOQuartz (RK3566) modules aren't covered by
 Ubuntu's Pi image and would need their own target.
@@ -29,7 +32,7 @@ Ubuntu's Pi image and would need their own target.
 bash platform-build/load-apps.sh   # copy in the apps first
 cp platform-build/images/defaults.env platform-build/images/ripple.env   # optional: edit passwords (git-ignored)
 platform-build/images/build.sh              # all three
-platform-build/images/build.sh iso-amd64    # or one at a time: iso-amd64 | iso-arm64 | pi
+platform-build/images/build.sh iso-amd64    # or one at a time: iso-amd64 | iso-arm64 | pi | update
 ```
 
 Output goes to `build/ripple/` with `SHA256SUMS`. The first build downloads
@@ -127,6 +130,7 @@ lib/fetch-base.sh         Ubuntu ISO / Pi image + manifest, checksum-verified
 lib/fetch-debs.sh         offline apt repo (runs as the target architecture)
 lib/stage.sh              assembles /ripple: payload, autoinstall, Pi user-data
 lib/build-iso.sh          remasters the Ubuntu live-server ISO
+lib/build-update.sh       small update file for servers that have RIPPLE
 lib/build-pi.sh           Ubuntu preinstalled Pi image + payload
 lib/target/               runs on the target: autoinstall, Pi user-data, firstboot
 ```

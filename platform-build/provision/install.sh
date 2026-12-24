@@ -88,5 +88,28 @@ for s in "$HERE"/scripts/[0-9][0-9]-*.sh; do
   if [[ ${#steps[@]} -gt 0 && " ${steps[*]} " != *" $n "* ]]; then continue; fi
   bash "$s" 2>&1 | tee -a "$log"
 done
+
+# What the control panel needs to update this server later, with no internet. Not after a few steps by hand
+if [[ ${#steps[@]} -eq 0 || "${adding:-0}" == 1 ]]; then
+  kept=/opt/ripple-installer
+  install -d "$kept"
+  if [[ "$HERE" != "$kept/provision" ]]; then
+    rm -rf "$kept/provision"
+    cp -R "$HERE" "$kept/provision"
+  fi
+  if [[ "${adding:-0}" == 1 ]]; then
+    # Only what was added changes. The other components stay as they were chosen
+    if [[ -f "$kept/build.env" ]]; then
+      for a in "$@"; do
+        v="${a^^}"; v="${v//-/_}"; [[ "$v" == CTF ]] && v=CTFD
+        sed -i "s/^RIPPLE_ENABLE_$v=.*/RIPPLE_ENABLE_$v=1/" "$kept/build.env"
+      done
+    fi
+  else
+    # shellcheck source=SCRIPTDIR/config/lib/common.sh
+    (umask 077; source "$HERE/config/lib/common.sh"; installer_settings > "$kept/build.env")
+    echo "RIPPLE $RIPPLE_VERSION ($RIPPLE_GIT_SHA) Ubuntu $UBUNTU_VERSION $(dpkg --print-architecture)" > "$kept/VERSION"
+  fi
+fi
 echo
 echo "Done. Credentials: /root/ripple/credentials.txt"

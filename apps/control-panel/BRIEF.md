@@ -37,6 +37,11 @@ Includes 19 exercise packs, across five sectors and six incident types. `exercis
 - **Wi-Fi name and password** are only printed: on team sheets, login slips and the wizard's last page. The router is set up by hand.
 - **This server:** shut down, restart, and set the clock from the facilitator's device. A Raspberry Pi's clock can be wrong after every start with no
   internet, so a notice appears when it's more than two minutes out. None of these work while the exercise clock is running.
+- **Backups and updates** (`care.py`, `care.js`): on the Settings tab, through `care_command` (`ripple-care` in `platform-build/provision/config/bin`). It runs in its own service,
+  because a restore and an update stop this panel. The page then waits, and says how it went after signing in again. Neither can start until the exercise has ended. An update can also
+  come from the new version's installer on a USB stick. **New data that must survive a move to another server** has to be in a folder that `ripple-care` copies (`FOLDERS` and `SETTINGS` there).
+  A backup holds passwords and commands that run as root, so only trusted ones should be restored. Update files aren't signed yet.
+- **Exercises that come with RIPPLE** are replaced by their newer versions in an update, unless someone changed the files by hand. `came_with.json` in the data folder is how it knows.
 - **Network address:** Settings shows it and can fix it, through `network_command` (`ripple-net`). A new address is on trial for 5 minutes: unless
   someone signs in at it and keeps it, `ripple-net` puts the old settings back by itself, even if the panel or the server stops meanwhile. The router
   steps beside it use TP-Link's menu names. Reserving the address on the router is the better way, so the steps come first.
@@ -92,7 +97,7 @@ Includes 19 exercise packs, across five sectors and six incident types. `exercis
 - **Logins:** facilitators can see `credentials.txt` (`logins_file`) after signing in, without the server's own account or database passwords.
 - **Links must be relative** (`api/...`, not `/api/...`), or they break under `/control/`.
 
-**Test:** `python3 tests/exercise_packs.py` rehearses every pack, `python3 tests/teams.py` runs them with two teams, `python3 tests/mailboxes.py` tries the choice of mailboxes in a browser, and `python3 tests/slides.py` runs them with the real presentation system. `python3 tests/builder.py` tries the builder in a browser. `python3 tests/logo.py` tries the logo. `python3 tests/settings.py` tries the settings. `python3 tests/team_sheets.py` prints team sheets and opens them with a code. `python3 tests/report.py` writes notes, collects feedback and prints a report. `python3 tests/team_log.py` keeps the logs of two teams and puts them in a report. `python3 tests/ready_check.py` breaks things on purpose and tries the ready check. `python3 tests/setup_wizard.py` tries the wizard in a browser and changes nothing. `tests/check-installed-server.py` at the top of
+**Test:** `python3 tests/exercise_packs.py` rehearses every pack, `python3 tests/teams.py` runs them with two teams, `python3 tests/mailboxes.py` tries the choice of mailboxes in a browser, and `python3 tests/slides.py` runs them with the real presentation system. `python3 tests/builder.py` tries the builder in a browser. `python3 tests/logo.py` tries the logo. `python3 tests/settings.py` tries the settings. `python3 tests/team_sheets.py` prints team sheets and opens them with a code. `python3 tests/report.py` writes notes, collects feedback and prints a report. `python3 tests/team_log.py` keeps the logs of two teams and puts them in a report. `python3 tests/ready_check.py` breaks things on purpose and tries the ready check. `python3 tests/care.py` tries backups and updates. `python3 tests/setup_wizard.py` tries the wizard in a browser and changes nothing. `tests/check-installed-server.py` at the top of
 the repository, on a test server only, runs a whole exercise, resets it and finishes the wizard.
 
 ## What's left

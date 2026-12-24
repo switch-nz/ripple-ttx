@@ -118,9 +118,20 @@ EOF
 # An empty RIPPLE_LOOK_VOLUMES leaves a blank line in the YAML, which is harmless.
 
 # Images: offline payload first, otherwise pull (online builds)
-if [[ -s "$RIPPLE_CACHE/docker-images.tar" ]]; then
-  echo "    loading CTFd images from the offline payload"
-  docker load -i "$RIPPLE_CACHE/docker-images.tar"
+saved="$RIPPLE_CACHE/docker-images.tar"
+have_images() { docker image inspect "$CTFD_IMAGE" "$CTFD_DB_IMAGE" "$CTFD_CACHE_IMAGE" >/dev/null 2>&1; }
+if [[ -s "$saved" ]]; then
+  # Loading takes minutes on a Raspberry Pi, so not again when it's the same file
+  this="$(stat -c '%s %Y' "$saved")"
+  if have_images && [[ "$(cat "$D/.images-loaded" 2>/dev/null)" == "$this" ]]; then
+    echo "    CTFd's images are loaded already"
+  else
+    echo "    loading CTFd images from the offline payload"
+    docker load -i "$saved"
+    echo "$this" > "$D/.images-loaded"
+  fi
+elif [[ "$RIPPLE_OFFLINE" == 1 ]] && have_images; then
+  echo "    CTFd's images are here already"
 elif [[ "$RIPPLE_OFFLINE" == 1 ]]; then
   echo "ERROR: offline and $RIPPLE_CACHE/docker-images.tar is missing" >&2
   exit 1

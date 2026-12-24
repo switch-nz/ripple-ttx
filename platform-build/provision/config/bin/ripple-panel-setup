@@ -7,7 +7,7 @@ recorded in /root/ripple/credentials.txt. On an image it's also shown on the ser
 The panel asks for a new one until it's changed. Settings and passwords that exist already are kept.
 Run again after adding a component, it adds that component's sites and services.
 """
-import json, os, pathlib, shutil, subprocess, sys
+import hashlib, json, os, pathlib, shutil, subprocess, sys
 
 APP = pathlib.Path("/opt/ripple/control-panel")
 DATA = pathlib.Path("/var/lib/ripple/control-panel")
@@ -66,6 +66,8 @@ if not cfg.get("site_content_command") and pathlib.Path("/etc/ripple/wordpress.e
     cfg["site_content_command"] = "/usr/local/sbin/ripple-wp-rewind"
 if not cfg.get("network_command"):
     cfg["network_command"] = "/usr/local/sbin/ripple-net"
+if not cfg.get("care_command"):
+    cfg["care_command"] = "/usr/local/sbin/ripple-care"
 if not cfg.get("social_command") and social:
     cfg["social_command"] = "/usr/local/sbin/ripple-social"
 if "sites_list_file" not in cfg and pathlib.Path("/etc/ripple/wordpress.env").exists():
@@ -77,15 +79,29 @@ tmp.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
 tmp.chmod(0o600)
 tmp.replace(cfg_file)
 
-# Packs and scenario pages live in the data folder, so your own are kept when the panel is updated
-for pack in sorted((APP / "exercises").glob("*/exercise.json")):
-    dest = DATA / "exercises" / pack.parent.name
+# Packs and scenario pages live in the data folder, so your own are kept when the panel is updated.
+# The ones that came with RIPPLE are replaced by their newer versions, unless someone changed them by hand.
+def digest(path):
+    h = hashlib.sha256()
+    for p in sorted(path.rglob("*")) if path.is_dir() else [path]:
+        if p.is_file():
+            h.update(str(p.relative_to(path)).encode() + b"\0" + p.read_bytes() + b"\0")
+    return h.hexdigest()
+
+
+came_with = DATA / "came_with.json"  # {"exercises/water-ot-dosing": what it was when it was copied here}
+known_as = json.loads(came_with.read_text(encoding="utf-8")) if came_with.exists() else {}
+for src in [p.parent for p in sorted((APP / "exercises").glob("*/exercise.json"))] + sorted((APP / "web_pages").glob("*.html")):
+    name = str(src.relative_to(APP))
+    dest, now = DATA / name, digest(src)
+    if dest.exists() and known_as.get(name) != now and known_as.get(name) == digest(dest):
+        shutil.rmtree(dest) if dest.is_dir() else dest.unlink()
     if not dest.exists():
-        shutil.copytree(pack.parent, dest)
-(DATA / "web_pages").mkdir(exist_ok=True)
-for src in sorted((APP / "web_pages").glob("*.html")):
-    if not (DATA / "web_pages" / src.name).exists():
-        shutil.copy2(src, DATA / "web_pages" / src.name)
+        dest.parent.mkdir(exist_ok=True)
+        shutil.copytree(src, dest) if src.is_dir() else shutil.copy2(src, dest)
+    if digest(dest) == now:
+        known_as[name] = now
+came_with.write_text(json.dumps(known_as, indent=1) + "\n", encoding="utf-8")
 
 if not cfg.get("admin_password_hash"):
     user = pw = "ripple"  # the project owner's choice: easy to start with. The panel knows it as DEFAULT_PASSWORD
