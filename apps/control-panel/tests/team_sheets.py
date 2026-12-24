@@ -14,7 +14,7 @@ TMP = pathlib.Path(tempfile.mkdtemp(prefix="ripple-team-sheets-"))
 PASSWORD = "facilitator-1"
 sys.path.insert(0, str(SRC))
 sys.dont_write_bytecode = True
-import team_sheets  # noqa: E402
+import ripple_panel, team_sheets  # noqa: E402
 failed = 0
 
 PEOPLE = [{"name": n, "email": f"{n.split()[0].lower()}@ripple.rpl", "role": r, "password": f"pw-{n.split()[0].lower()}-7788"} for n, r in
@@ -65,6 +65,47 @@ def sign_in(browser, port):
         headers: {'Content-Type': 'application/json', 'X-Ripple': '1'}, body: JSON.stringify(b)})).json()""", [path, body])
     post("api/participants/save", {"participants": PEOPLE})
     return page, post
+
+
+def file_shares(browser):
+    """A rehearsal has no file share login, so this gives the panel one."""
+    (TMP / "shares").mkdir()
+    (TMP / "shares/config.json").write_text(json.dumps({"exercises_dir": str(SRC / "exercises"), "site_looks_dir": str(LOOKS), "sheets_url": "http://team.rpl",
+                                                        "white_cell_address": "facilitator@ripple.rpl"}))
+    ripple_panel.BASE = TMP / "shares"  # a rehearsal writes its sandbox here
+    P = ripple_panel.Panel(TMP / "shares/config.json", True)
+    P.logins = lambda: [{"label": "File shares", "text": r"\\ripple.rpl\<share> user participant / everyones-1"}]
+    files = lambda: {t["id"]: [x for x in t["places"] if x["kind"] == "files"] for t in P.sheets.teams_access()}
+    check("one group gets the shared folder and login", [(x["url"], x["username"], x["password"]) for x in files()[""]]
+          == [(r"\\ripple.rpl\team", "participant", "everyones-1")], files())
+    P.state["teams"] = [{"id": t, "name": t.title(), "password": f"only-{t}"} for t in ("green", "red")]
+    got = files()
+    check("each team gets its own folders and login", all([x["url"] for x in got[t]] == [rf"\\ripple.rpl\{t}", rf"\\ripple.rpl\{t}-injects"]
+          and (got[t][0]["username"], got[t][0]["password"]) == (f"team-{t}", f"only-{t}") for t in got), got)
+    check("and the sheet says nobody else can open them", all("Only your team can open this" in x["note"] for t in got for x in got[t]))
+    P.state["participants"] = [{"name": "" if r == "Exec" else r, "role": r, "email": f"{r.lower()}@green.ripple.rpl", "password": "x", "team": "green"} for r in ("Comms", "Exec")]
+    sheet = P.sheets.print_page("green")[0]
+    check("mailboxes for roles are listed without names", "Your team's mailboxes" in sheet and "<th>Name</th>" not in sheet and "Share these out" in sheet)
+    P.state["participants"][0]["name"] = "Dana Fox"
+    sheet = P.sheets.print_page("green")[0]
+    check("with a person among them, names are shown", "<th>Name</th>" in sheet and "Dana Fox" in sheet and "exec@green.ripple.rpl" in sheet)
+    # A server with everything installed, six mailboxes and a note
+    place = lambda kind, label, url, login="", note="": {"kind": kind, "label": label, "url": url, "username": login, "password": login and "abcd-efgh-jkmn", "note": note}
+    places = [place("website", "Your organisation's website", "http://green.northgrid-energy.rpl", "team-green", "To change it, add /wp-admin to the address."),
+              place("email", "Email", "http://mail.rpl"), *got["green"], place("other", "Follow the slides", "http://ripple.rpl/audience")]
+    places += [place("social", "Social media", f"http://green.{s}.rpl", "northgrid_energy", "Your organisation's own account.") for s in ("why", "fakebook", "linkup")]
+    places += [place("other", label, url) for label, url in (("News", "http://green.things.rpl"), ("Check a suspicious file", "http://viruspartial.rpl"), ("Decode and convert data", "http://cyberchef.rpl"))]
+    boxes = [{"name": r, "role": r, "email": f"{r.lower()}@green.ripple.rpl", "password": "abcd-efgh-jkmn"} for r in ("Exec", "Security", "Operations", "Comms", "Legal", "Finance")]
+    P.sheets.teams_access = lambda: [{"id": "green", "name": "Green", "people": boxes, "places": places}]
+    P.state["sheets_online"], P.state["sheets_note"] = True, "Wi-Fi: RIPPLE, password drip-drop-2026\nWe start at 9.30 in the Harbour Room."
+    P.select_exercise("energy-dark-grid")
+    page = browser.new_page()
+    page.set_content(P.sheets.print_page()[0])
+    page.wait_for_timeout(300)
+    for size in ("A4", "Letter"):
+        n = len(re.findall(rb"/Type\s*/Page\b", page.pdf(path=TMP / f"full-{size}.pdf", format=size)))
+        check(f"a sheet with everything on it fits one {size} page", n == 1, n)
+    check("the login everyone shares isn't on a team's sheet", "everyones-1" not in str(got) and "participant" not in str(got))
 
 
 def one_team(browser):
@@ -201,6 +242,7 @@ try:
     check("square codes hold every address that fits", all(team_sheets.qr_matrix("x" * n) for n in (10, 42, 78, 106)) and not team_sheets.qr_matrix("x" * 107))
     with sync_playwright() as pw:
         chrome = pw.chromium.launch(channel="chrome")
+        file_shares(chrome)
         one_team(chrome)
         two_teams(chrome)
         chrome.close()
