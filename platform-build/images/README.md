@@ -20,8 +20,8 @@ Ubuntu's Pi image and would need their own target.
 ## Get the images
 
 - **Easiest:** download them from the repo's **Releases** page. CI rebuilds them
-  on every platform change. The ISOs are split into parts because GitHub caps file
-  size; the release notes give the one-line join command.
+  on every platform change. The release notes link to each image as one file. The
+  links need a GitHub sign-in and last 90 days.
 - **Build locally:** this needs only Docker. It works on Linux, macOS (Docker
   Desktop) and Windows (WSL2).
 

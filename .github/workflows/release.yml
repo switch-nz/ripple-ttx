@@ -90,14 +90,33 @@ jobs:
           path: ${{ runner.temp }}/vm/*.ppm
           retention-days: 7
 
-      - uses: actions/upload-artifact@v4
+      # Each image is kept as it is, not zipped or split, so it's one download
+      - uses: actions/upload-artifact@v7
+        if: matrix.name == 'x86_64'
         with:
-          name: ripple-${{ matrix.name }}
-          path: |
-            build/ripple/ripple-*.iso
-            build/ripple/ripple-*.img.xz
-          compression-level: 0
-          retention-days: 7
+          path: build/ripple/ripple-*-amd64.iso
+          archive: false
+          retention-days: 90
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: matrix.name == 'arm64'
+        with:
+          path: build/ripple/ripple-*-arm64.iso
+          archive: false
+          retention-days: 90
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: matrix.name == 'arm64'
+        with:
+          path: build/ripple/ripple-*-pi-arm64.img.xz
+          archive: false
+          retention-days: 90
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: checksums-${{ matrix.name }}
+          path: build/ripple/SHA256SUMS
+          retention-days: 90
           if-no-files-found: error
 
   release:
@@ -107,6 +126,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      actions: read   # to find the images' links
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
@@ -114,37 +134,42 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
-          path: dist
-          pattern: ripple-*
-          merge-multiple: true
+          path: checksums
+          pattern: checksums-*
 
       - name: Checksums and release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          (cd dist && sha256sum ripple-* > SHA256SUMS && cat SHA256SUMS)
-          # Release files must stay under the plan's Git LFS file-size limit
-          # (2 GB on Free/Pro). Ubuntu server ISOs are bigger, so split those;
-          # SHA256SUMS above covers the re-joined file.
-          split_files=""
-          for f in dist/ripple-*; do
-            if [ "$(stat -c%s "$f")" -gt 1990000000 ]; then
-              split -b 1900M -d -a 2 "$f" "$f.part"
-              rm "$f"
-              split_files="$split_files $(basename "$f")"
-            fi
-          done
+          mkdir -p dist
+          cat checksums/*/SHA256SUMS > dist/SHA256SUMS
+          cat dist/SHA256SUMS
+          # GitHub caps each release file at 2 GB, and splitting an image makes
+          # people join it again. So the notes link to the whole images instead.
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?per_page=100" \
+            --jq '.artifacts[] | [.name, .id] | @tsv' > artifacts.tsv
+          image() {   # the image's name, as a link to its download
+            local id
+            id=$(awk -F'\t' -v n="$1" '$1 == n { print $2; exit }' artifacts.tsv)
+            [ -n "$id" ] || { echo "No download found for $1" >&2; return 1; }
+            echo "[\`$1\`](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts/$id)"
+          }
+          pc=$(image "ripple-${VERSION}-amd64.iso")
+          arm=$(image "ripple-${VERSION}-arm64.iso")
+          pi=$(image "ripple-${VERSION}-pi-arm64.img.xz")
           set -a; source platform-build/images/defaults.env; set +a
           prev=$(git describe --tags --abbrev=0 --match 'ripple-v*' 2>/dev/null || true)
           {
             echo "Offline RIPPLE images built from \`${GITHUB_SHA::7}\`."
             echo
-            echo "| File | Use |"
+            echo "| Download | Use |"
             echo "|---|---|"
-            echo "| \`ripple-${VERSION}-amd64.iso\` | x86-64 PCs/servers (BIOS + UEFI): write to USB, boot, choose **Install RIPPLE** |"
-            echo "| \`ripple-${VERSION}-arm64.iso\` | ARM64 UEFI machines and VMs (e.g. UTM/Parallels/Fusion on Apple Silicon) |"
-            echo "| \`ripple-${VERSION}-pi-arm64.img.xz\` | Raspberry Pi 4/5/CM4/400: flash to SD with Raspberry Pi Imager (\"Use custom\", no OS customisation) or Etcher |"
+            echo "| $pc | x86-64 PCs/servers (BIOS + UEFI): write to USB, boot, choose **Install RIPPLE** |"
+            echo "| $arm | ARM64 UEFI machines and VMs (e.g. UTM/Parallels/Fusion on Apple Silicon) |"
+            echo "| $pi | Raspberry Pi 4/5/CM4/400: flash to SD with Raspberry Pi Imager (\"Use custom\", no OS customisation) or Etcher |"
             echo
             echo "All three run Ubuntu Server ${UBUNTU_VERSION} LTS. **The ISO installers erase the largest internal disk.**"
             echo
@@ -165,17 +190,9 @@ jobs:
             echo "- Roundcube ${ROUNDCUBE_VERSION}, WordPress (latest at build time)"
             echo "- $(grep -Evc '^\s*(#|$)' platform-build/provision/config/mail-users.list) mailboxes"
             echo
-            if [ -n "$split_files" ]; then
-              echo
-              echo "### Large files are split"
-              echo "GitHub caps each release file, so these come in parts. Download every part, then join them:"
-              echo
-              for f in $split_files; do
-                echo "- \`$f\`: macOS/Linux \`cat $f.part* > $f\` · Windows \`copy /b $f.part00+$f.part01 $f\` (add any further parts)"
-              done
-            fi
+            echo "Each image is one download. You need to be signed in to GitHub, and the links stop working after 90 days."
             echo
-            echo "Verify downloads (after joining): \`sha256sum -c SHA256SUMS --ignore-missing\`"
+            echo "Verify downloads: \`sha256sum -c SHA256SUMS --ignore-missing\`"
           } > notes.md
           cat notes.md
 
@@ -189,5 +206,4 @@ jobs:
           # release" in 00-START-HERE.md is done.
           draft: true
           files: |
-            dist/ripple-*
             dist/SHA256SUMS
