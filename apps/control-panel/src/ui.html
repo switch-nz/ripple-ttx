@@ -89,6 +89,15 @@ label.f>span{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
 .rp-logs{max-height:520px;overflow:auto}
 .rp-open{margin-top:14px;gap:18px} .rp-open svg{width:120px;height:120px}
 
+/* ready check */
+.rc-parts{display:grid;gap:0;margin:14px 0 0}
+.rc-part{display:grid;grid-template-columns:26px 150px minmax(0,1fr);gap:4px 10px;padding:11px 0;border-top:1px solid var(--line);align-items:start}
+.rc-part>b:first-child{font-size:17px;line-height:1.3;text-align:center}
+.rc-ok>b:first-child{color:var(--green)} .rc-warn>b:first-child{color:var(--amber)} .rc-problem>b:first-child{color:var(--red)}
+.rc-waiting,.rc-skipped{color:var(--muted)}
+.rc-find{display:flex;gap:10px;align-items:center;flex-wrap:wrap} .rc-find+.rc-find{margin-top:10px} .rc-find>div{flex:1;min-width:200px;overflow-wrap:anywhere}
+@media(max-width:600px){.rc-part{grid-template-columns:26px minmax(0,1fr)}.rc-part>.rc-said{grid-column:2}}
+
 /* run tab */
 .run-top{display:grid;grid-template-columns:1.35fr 1fr;gap:16px}
 @media(max-width:860px){.run-top{grid-template-columns:1fr}}
@@ -305,6 +314,7 @@ details.collapse.setup>summary .sum-title{font-weight:600;color:var(--muted)}
 <script src="builder.js"></script>
 <script src="sheets.js"></script>
 <script src="report.js"></script>
+<script src="ready.js"></script>
 <script>
 "use strict";
 /* ------------------------------------------------------------------ state */
@@ -650,6 +660,7 @@ async function setupDone(){
       <li>Join a phone or laptop to that Wi-Fi and open <b>http://${esc(S.st.config.nginx_panel_vhost || "ripple.rpl")}/control/</b>. If it loads, participants' devices will work too.</li>
       <li>To put your logo on the slides and login slips, open Settings and choose it under Your logo.</li>
       <li>Check the mailboxes on the Participants tab, add teams if there are several groups, and print the team sheets.</li>
+      <li>On the day, choose <b>Check everything</b> on the Run tab. It tries the emails, websites, files and slides, and says what to fix.</li>
     </ol>
     ${r.logins.length ? `<details class="collapse"><summary><span class="sum-title">Logins for this server</span></summary><div class="collapse-body">${loginsTable(r.logins)}</div></details>
       <p class="help">For facilitators only. They're also under Settings.</p>` : ""}
@@ -673,7 +684,7 @@ async function poll(force){
   let st;
   try{ st = await api("/api/status"); }catch(e){ return; }
   S.st = st; S.recv = performance.now(); S.localAt = Date.now()/1000;
-  const sig = JSON.stringify([st.clock.status, st.auto_fire, st.auto_slides, st.slides_ready, st.exercise, st.exercises, st.participants, st.config, st.services, st.log.length, st.log.at(-1), st.dry_run, st.adhoc.length, st.websites, st.web_pages, st.web_discovery, st.teams, st.mailboxes, st.role_mailboxes, st.default_login, st.username, st.network, st.team_setup, st.team_login, st.own_sites, st.team_logs, st.report]);
+  const sig = JSON.stringify([st.clock.status, st.auto_fire, st.auto_slides, st.slides_ready, st.exercise, st.exercises, st.participants, st.config, st.services, st.log.length, st.log.at(-1), st.dry_run, st.adhoc.length, st.websites, st.web_pages, st.web_discovery, st.teams, st.mailboxes, st.role_mailboxes, st.default_login, st.username, st.network, st.team_setup, st.team_login, st.own_sites, st.team_logs, st.report, st.ready_check]);
   if(force || sig !== S.sig){ S.sig = sig; render(); }
 }
 
@@ -781,6 +792,7 @@ function renderRun(){
       </div>
       <div class="card" id="nextCard"></div>
     </div>
+    ${Ready.card()}
     ${st.team_logs.length ? `<div class="small" id="logLine"><b>Note takers</b> ${st.team_logs.map(t => `<span style="margin-left:12px">${t.name ? `${esc(t.name)}: ` : ""}${t.takers ? esc(t.takers) : `<span class="st-held" style="padding:2px 8px;border-radius:99px">nobody yet</span>`}${t.entries ? `, ${t.entries} ${t.entries === 1 ? "entry" : "entries"}` : ""}</span>`).join("")} <a href="#" data-tab-go="report" style="margin-left:12px">Read the logs</a></div>` : ""}
     <div class="row"><h2 style="margin:0;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)">Inject timeline</h2><span class="spacer"></span>
       <div class="filters">${["all","pending","done"].map(f => `<button class="${S.filter===f?"on":""}" data-act="filter" data-f="${f}">${f[0].toUpperCase()+f.slice(1)}</button>`).join("")}</div></div>
@@ -1412,7 +1424,7 @@ document.addEventListener("click", async e => {
   const tabBtn = e.target.closest("#tabs button");
   if(tabBtn){ return setTab(tabBtn.dataset.tab); }
   const el = e.target.closest("[data-act]");
-  if(!el || /^(b|ts|rp)-/.test(el.dataset.act)) return;   // b-: the exercise builder's, in builder.js. ts-: the team sheets', in sheets.js. rp-: the report's, in report.js
+  if(!el || /^(b|ts|rp|rc)-/.test(el.dataset.act)) return;   // b-: the exercise builder's, in builder.js. ts-: the team sheets', in sheets.js. rp-: the report's, in report.js. rc-: the ready check's, in ready.js
   const a = el.dataset.act, id = el.dataset.id;
   if(a === "bg"){ if(e.target === el) closeModal(); return; }
   if(a === "auto" || a === "auto-slides") return;   // handled on 'change'; must not preventDefault the checkbox

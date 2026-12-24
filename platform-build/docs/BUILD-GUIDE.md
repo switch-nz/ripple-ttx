@@ -339,6 +339,7 @@ During an exercise, the control panel posts through `ripple-social`.
 Do this from a **participant device** joined only to the exercise Wi-Fi. That
 tests DNS handout and nginx together.
 
+- [ ] In the control panel, choose an exercise, then **Check everything** on the Run tab. It finds nothing that needs fixing.
 - [ ] `nslookup ctf.rpl` (or `dig ctf.rpl`) returns the server's address. So
       does `nslookup something-new.rpl` (the wildcard).
 - [ ] `http://ripple.rpl/audience` loads and follows the presenter in real time.
