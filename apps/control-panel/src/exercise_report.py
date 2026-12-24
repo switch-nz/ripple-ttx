@@ -373,8 +373,9 @@ class Reports:
             out += "</section>"
 
         what = [(e["el"], 0, escape(e["text"]) + (f' <span class="more">({escape(", ".join(e["teams"]))})</span>' if e["teams"] else "")) for e in r["events"]]
-        what += [(n["el"], 1, f'<b>{KINDS[n["kind"]]}{escape(": " + names[n["team"]]) if n["team"] in names else ""}.</b> {escape(n["text"])}') for n in by_time]
-        what += [(e["el"], 2, f'<b>{escape(names[e["team"]] + ": ") if e["team"] in names else ""}{LOG_KINDS[e["kind"]].lower() if e["team"] in names else LOG_KINDS[e["kind"]]}.</b> {escape(e["text"])}')
+        # Says who wrote each line: the facilitators' notes and a team's own log can disagree
+        what += [(n["el"], 1, f'<b>{KINDS[n["kind"]]}{escape(": " + names[n["team"]]) if n["team"] in names else ""}.</b> {escape(n["text"])} <span class="more">(facilitator\'s note)</span>') for n in by_time]
+        what += [(e["el"], 2, f'<b>{LOG_KINDS[e["kind"]]}{escape(": " + names[e["team"]]) if e["team"] in names else ""}.</b> {escape(e["text"])} <span class="more">(team\'s log)</span>')
                  for e in r["log"] if e["pick"]]
         if what:
             out += ('<section><h2>Timeline</h2><table class="times"><thead><tr><th>Time</th><th>What happened</th></tr></thead><tbody>'

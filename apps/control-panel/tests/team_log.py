@@ -176,7 +176,7 @@ try:
         paper.goto(HOME + "api/report/print?id=" + saved()["id"])
         words = paper.inner_text("body")
         main, _, rest = words.partition("The teams' logs in full")
-        check("only that goes in the main part", main.count("Cut the supplier's <i>connection</i>") == 2 and "secret plan" not in main and "From the teams' own logs" in main, main)
+        check("only that goes in the main part", main.count("Cut the supplier's <i>connection</i>") == 2 and "secret plan" not in main and "From the teams' own logs" in main and "(team's log)" in main, main)
         check("the full logs are at the end, by team", "secret plan" in rest and "kept by Ana & <b>Ben</b>" in rest and "Rang the regulator at 10" in rest, rest)
         paper.pdf(path=TMP / "report.pdf", prefer_css_page_size=True, format="A4")
         fac.click("#rpFull")
