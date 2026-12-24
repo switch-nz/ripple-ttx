@@ -234,9 +234,10 @@ check("but restoring it stops before anything changes", end["state"] == "failed"
 everything("nothing changed")
 for f in (half["file"],):
     ask("care", {"do": "delete", "file": f})
-visitor = subprocess.run(["curl", "-s", "--noproxy", "*", "-o", "/dev/null", "-w", "%{http_code}", "-H", "Host: ripple.rpl", "-H", "X-Ripple: 1", "--data-binary", "@-",
-                          "http://127.0.0.1/control/api/care/upload?name=a.ripple-backup"], input=b"x" * 3_000_000, capture_output=True).stdout.decode()
-check("a visitor can't upload anything", visitor == "401", visitor)
+visitor = {subprocess.run(["curl", "-s", "--noproxy", "*", "-o", "/dev/null", "-w", "%{http_code}", "-H", "Host: ripple.rpl", "-H", "X-Ripple: 1", "--data-binary", "@-",
+                           "http://127.0.0.1/control/api/care/upload?name=a.ripple-backup"], input=b"x" * 3_000_000, capture_output=True).stdout.decode()
+           for _ in range(20)}  # the answer used to get lost most of the time
+check("a visitor can't upload anything", visitor == {"401"}, visitor)
 
 # --- spoil the server. New passwords for its databases as well, as another server would have
 sh("mariadb", "-e", "DELETE FROM why_db.posts; DROP DATABASE linkup_db")

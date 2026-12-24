@@ -171,7 +171,7 @@ try:
         until("an entry is picked for the report", lambda: [e["text"][:7] for e in saved()["log"] if e["pick"]] == ["Cut the"])
         fac.wait_for_selector("text=✓ In the report")
         fac.wait_for_timeout(1500)
-        fac.locator(".rp-logs").scroll_into_view_if_needed()
+        fac.eval_on_selector(".rp-logs", "e => e.scrollIntoView()")  # in one step, because the page redraws itself
         fac.screenshot(path=TMP / "facilitator.png")
         paper.goto(HOME + "api/report/print?id=" + saved()["id"])
         words = paper.inner_text("body")

@@ -73,9 +73,25 @@ def up():
             time.sleep(.1)
 
 
+def upload_signed_out(path):
+    """Sends a file as nginx does: still sending when the answer comes, which it has to be able to read."""
+    with socket.create_connection(("127.0.0.1", PORT), 20) as s:
+        s.sendall(f"POST {path} HTTP/1.1\r\nHost: ripple.rpl\r\nX-Ripple: 1\r\nContent-Length: 3000000\r\n\r\n".encode())
+        try:
+            for _ in range(30):
+                s.sendall(b"x" * 100_000)
+                time.sleep(.02)
+            return s.recv(100).split(b"\r\n")[0].decode()
+        except OSError as e:
+            return repr(e)
+
+
 panel = start()
 try:
     up()
+    for path in ("/api/care/upload?name=a.ripple-backup", "/api/builder/upload", "/api/builder/import"):
+        answer = upload_signed_out(path)
+        check(f"a file sent to {path.split('?')[0]} while signed out gets a clear no", " 401 " in answer, answer)
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"))
         page, errors = browser.new_page(viewport={"width": 1200, "height": 1000}), []
