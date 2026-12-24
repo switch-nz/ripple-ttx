@@ -30,6 +30,7 @@ import secrets
 import shlex
 import shutil
 import smtplib
+import socket
 import string
 import subprocess
 import sys
@@ -2993,10 +2994,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.feedback(form) if path.endswith("feedback") else self.team_sheet(posted=form)
         if self.headers.get("X-Ripple") != "1":
             return self.send_json({"ok": False, "error": "Bad request"}, 400)
-        if path in ("/api/builder/upload", "/api/builder/import"):
-            return self.receive_file(path)
-        if path == "/api/care/upload":
-            return self.receive_care_file()
+        if path in ("/api/builder/upload", "/api/builder/import", "/api/care/upload"):
+            self.receive_care_file() if path == "/api/care/upload" else self.receive_file(path)
+            return self.hang_up()
         try:
             n = int(self.headers.get("Content-Length", 0))
             if n > 5_000_000:
@@ -3039,6 +3039,19 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"ok": False, "error": "Not found"}, 404)
         self.send_json(res, 200 if res.get("ok", True) else 400)
 
+    def hang_up(self):
+        """Ends an upload that may have been refused part way. Closing with some of it unread would reset the connection,
+        and the answer could be lost: the browser would get a server error instead of "Not signed in"."""
+        self.close_connection = True
+        try:
+            self.connection.shutdown(socket.SHUT_WR)
+            self.connection.settimeout(5)
+            end = time.monotonic() + 15
+            while time.monotonic() < end and self.rfile.read1(CHUNK):
+                pass
+        except OSError:
+            pass  # they've gone
+
     def receive_file(self, path):
         """The file itself is the request's body, because JSON would make it a third bigger."""
         if not self.session():
@@ -3064,7 +3077,6 @@ class Handler(BaseHTTPRequestHandler):
 
     def receive_care_file(self):
         """A backup or an update. Refused before any of it is read, unless a facilitator is signed in."""
-        self.close_connection = True
         if not self.session():
             return self.send_json({"ok": False, "error": "Not signed in"}, 401)
         try:
