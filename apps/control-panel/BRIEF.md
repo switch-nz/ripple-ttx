@@ -13,6 +13,9 @@ Includes 19 exercise packs, across five sectors and six incident types. `exercis
   so the installer generates one, and nobody can claim an unset panel. It's in `/root/ripple/credentials.txt`.
 - **Settings, exercise packs and scenario pages** are in `/var/lib/ripple/control-panel`, so an update keeps them.
 - **Mail accounts:** it writes `/etc/ripple/participants.list` and runs `ripple-mail-sync`, which joins that with the platform's own list.
+- **A mailbox for each role** is the default. `role_mailboxes()` works out short addresses from the exercise's roles ("IT Security" is `security@`, "Legal & Risk" is
+  `legal@`) that never clash with a character's. The list follows the exercise and the teams, and an address keeps its password. The facilitator can untick roles for
+  each team, or list named people instead. An inject for a role that nobody has goes to everyone in the team. Saving a list of people switches to named people.
 - **Facilitator's mailbox:** participants can write to `facilitator@ripple.rpl`, and replies to any character in the exercise go there,
   including outside ones such as journalists. The address is on participants' slips.
 - **Exercise builder** (`exercise_builder.py`, `builder.js`): on the Exercises tab, facilitators create, copy, edit, share and delete
@@ -58,7 +61,7 @@ Includes 19 exercise packs, across five sectors and six incident types. `exercis
 - **Logins:** facilitators can see `credentials.txt` (`logins_file`) after signing in, without the server's own account or database passwords.
 - **Links must be relative** (`api/...`, not `/api/...`), or they break under `/control/`.
 
-**Test:** `python3 tests/exercise_packs.py` rehearses every pack, `python3 tests/teams.py` runs them with two teams, and `python3 tests/slides.py` runs them with the real presentation system. `python3 tests/builder.py` tries the builder in a browser. `python3 tests/logo.py` tries the logo. `python3 tests/team_sheets.py` prints team sheets and opens them with a code. `python3 tests/setup_wizard.py` tries the wizard in a browser and changes nothing. `tests/check-installed-server.py` at the top of
+**Test:** `python3 tests/exercise_packs.py` rehearses every pack, `python3 tests/teams.py` runs them with two teams, `python3 tests/mailboxes.py` tries the choice of mailboxes in a browser, and `python3 tests/slides.py` runs them with the real presentation system. `python3 tests/builder.py` tries the builder in a browser. `python3 tests/logo.py` tries the logo. `python3 tests/team_sheets.py` prints team sheets and opens them with a code. `python3 tests/setup_wizard.py` tries the wizard in a browser and changes nothing. `tests/check-installed-server.py` at the top of
 the repository, on a test server only, runs a whole exercise, resets it and finishes the wizard.
 
 ## What's left

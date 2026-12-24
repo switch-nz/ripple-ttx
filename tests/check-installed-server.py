@@ -366,6 +366,15 @@ steps = [s["id"] for s in panel("reset/preview")["steps"] if s.get("default") an
 r = panel("reset", {"steps": steps, "confirm": "RESET"})
 check("the full reset works with teams", r.get("ok") and all(x["ok"] for x in r["report"]) and sh("find", "/srv/ripple/shares", "-type", "f") == ""
       and not in_folder("Blue", "Question") and not in_folder("Kākāpō", "Question"), r)
+r = panel("mailboxes", {"mode": "roles"})
+panel("mailboxes", {"team": "kakapo", "role": "legal & risk", "on": False})
+boxes = {p["email"]: p["password"] for p in panel("status")["participants"]}
+check("teams can have a mailbox for each role instead", r.get("ok") and len(boxes) == 9 and "legal@kakapo.ripple.rpl" not in boxes
+      and all(can_sign_in(a, boxes[a]) for a in ("security@blue.ripple.rpl", "comms@kakapo.ripple.rpl")), (r, list(boxes)))
+r = panel("inject/fire", {"id": next(i["id"] for i in PACK["injects"] if i.get("to_roles") == ["IT Security"]), "teams": ["blue"]})
+time.sleep(3)
+check("and injects arrive there", r.get("ok") and inbox("security@blue.ripple.rpl", boxes["security@blue.ripple.rpl"]) and not inbox("comms@blue.ripple.rpl", boxes["comms@blue.ripple.rpl"]), r)
+panel("reset", {"steps": ["run", "mail", "shares"], "confirm": "RESET"})
 r = panel("teams", {"teams": []})
 st = settled()
 check("the teams can be taken away again", r.get("ok") and st["team_setup"]["status"] == "ready", (r, st["team_setup"]))

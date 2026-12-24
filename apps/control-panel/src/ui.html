@@ -361,13 +361,14 @@ async function boot(){
 let setupMode = false;
 function showLogin(needsSetup){
   setupMode = !!needsSetup;
+  if(!$("#appView").classList.contains("hidden")) $("#loginPw").value = "";  // but keep what someone typed while the page loaded
   W = null; $("#setupView").classList.add("hidden");
   $("#appView").classList.add("hidden");
   $("#loginView").classList.remove("hidden");
   $("#loginHint").textContent = setupMode ? "First run — choose a facilitator password (8+ characters)." : "Facilitator sign-in";
   $("#pw2Wrap").classList.toggle("hidden", !setupMode);
   $("#loginBtn").textContent = setupMode ? "Set password" : "Sign in";
-  $("#loginPw").value = ""; $("#loginPw").focus();
+  $("#loginPw").focus();
 }
 $("#loginForm").addEventListener("submit", async e => {
   e.preventDefault();
@@ -615,7 +616,7 @@ async function setupDone(){
       <li>On the exercise's Wi-Fi router, set the DNS server to ${r.address ? `<b>${esc(r.address)}</b>, this server's address` : "this server's address"}. Reserve that address for this server, so it doesn't change.</li>
       <li>Join a phone or laptop to that Wi-Fi and open <b>http://${esc(S.st.config.nginx_panel_vhost || "ripple.rpl")}/control/</b>. If it loads, participants' devices will work too.</li>
       <li>To put your logo on the slides and login slips, open Settings and choose it under Your logo.</li>
-      <li>Add the people taking part on the Participants tab, and print their login slips.</li>
+      <li>Check the mailboxes on the Participants tab, add teams if there are several groups, and print the team sheets.</li>
     </ol>
     ${r.logins.length ? `<details class="collapse"><summary><span class="sum-title">Logins for this server</span></summary><div class="collapse-body">${loginsTable(r.logins)}</div></details>
       <p class="help">For facilitators only. They're also under Settings.</p>` : ""}
@@ -639,7 +640,7 @@ async function poll(force){
   let st;
   try{ st = await api("/api/status"); }catch(e){ return; }
   S.st = st; S.recv = performance.now();
-  const sig = JSON.stringify([st.clock.status, st.auto_fire, st.auto_slides, st.slides_ready, st.exercise, st.exercises, st.participants, st.config, st.services, st.log.length, st.log.at(-1), st.dry_run, st.adhoc.length, st.websites, st.web_pages, st.web_discovery, st.teams, st.team_setup, st.team_login, st.own_sites]);
+  const sig = JSON.stringify([st.clock.status, st.auto_fire, st.auto_slides, st.slides_ready, st.exercise, st.exercises, st.participants, st.config, st.services, st.log.length, st.log.at(-1), st.dry_run, st.adhoc.length, st.websites, st.web_pages, st.web_discovery, st.teams, st.mailboxes, st.role_mailboxes, st.team_setup, st.team_login, st.own_sites]);
   if(force || sig !== S.sig){ S.sig = sig; render(); }
 }
 
@@ -688,7 +689,7 @@ function teamsCard(){
       <div class="small muted">${list.length ? "Each team has its own copy of the websites, social media, email addresses and file shares. Everyone shares one clock and one set of slides."
         : "Everyone is in one group. Add teams if several groups will do the exercise side by side. Each gets its own websites, social media, email addresses and file shares."}</div></div></div>
     ${list.length ? `<div class="tablewrap" style="margin-top:12px"><table style="min-width:560px">
-      <thead><tr><th>Team</th><th>People</th><th>Shared username</th><th>Shared password</th><th></th></tr></thead>
+      <thead><tr><th>Team</th><th>Mailboxes</th><th>Shared username</th><th>Shared password</th><th></th></tr></thead>
       <tbody>${list.map(t => `<tr><td><b>${esc(t.name)}</b><div class="small muted">Addresses start with ${esc(t.id)}.</div></td><td>${st.participants.filter(p => p.team === t.id).length}</td>
         <td><code>${esc(t.username)}</code></td><td><code>${esc(t.password)}</code></td>
         <td style="text-align:right"><button class="btn sm ghost" data-act="team-del" data-id="${esc(t.id)}" ${no}>Remove</button></td></tr>`).join("")}</tbody></table></div>
@@ -851,7 +852,48 @@ function roleOptions(){
   set.add("White Cell");
   return [...set];
 }
+const facilitatorAddress = () => S.st.config.white_cell_address ? ` Participants can write to you at <code>${esc(S.st.config.white_cell_address)}</code>${S.st.config.postfix_virtual_file ? ", and their replies to any character in the exercise arrive there too" : ""}. The address is printed on their slips.` : "";
+function mailboxChoice(){
+  const roles = S.st.mailboxes === "roles", locked = ["running","paused"].includes(S.st.clock.status) ? "disabled" : "";
+  const pick = (v, title, text) => `<label style="flex:1;min-width:240px;display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="radio" style="margin-top:4px" name="mbMode" value="${v}" ${(v === "roles") === roles ? "checked" : ""} ${locked}><div><b>${title}</b><div class="small muted">${text}</div></div></label>`;
+  return `<div class="card"><b style="font-size:17px">Mailboxes</b>
+    <div class="pick" style="display:flex;flex-wrap:wrap;gap:12px 24px;margin-top:10px">${pick("roles", "One for each role", "Shared addresses such as comms@ and security@. There's no list of names to type.")}
+      ${pick("people", "One for each person", "Everyone gets their own address and password. You type or paste in the names.")}</div>
+    ${locked ? `<p class="help">End the exercise before changing this.</p>` : ""}</div>`;
+}
+function rolesCard(){
+  const st = S.st, boxes = st.role_mailboxes, cols = teams().length ? teams() : [{id:"", name:"Use it"}], dom = st.config.mail_domain;
+  if(!boxes.length) return `<div class="card empty"><p>The mailboxes come from the roles in the exercise. Choose an exercise to see them.</p><button class="btn primary" data-tab-go="exercises">Choose an exercise</button></div>`;
+  const logins = teams().length ? teams().map(t => [t.name, st.participants.filter(p => p.team === t.id)]) : [["", st.participants]];
+  return `<div class="card">
+      <div class="row"><div style="flex:1;min-width:240px"><b style="font-size:17px">Roles in this exercise</b>
+        <div class="small muted">${teams().length ? "Untick a role that a team doesn't need." : "Untick a role you don't need."} Messages for a role that isn't there go to everyone${teams().length ? " in that team" : ""}, so nothing is missed.</div></div></div>
+      <div class="tablewrap" style="margin-top:12px"><table style="min-width:420px">
+        <thead><tr><th>Role</th><th>Address</th>${cols.map(t => `<th>${esc(t.name)}</th>`).join("")}</tr></thead>
+        <tbody>${boxes.map(b => `<tr><td><b>${esc(b.role)}</b></td><td><code>${esc(b.name)}@${teams().length ? "" : esc(dom)}</code></td>
+          ${cols.map(t => `<td><input type="checkbox" data-mbrole="${esc(b.key)}" data-team="${esc(t.id)}" aria-label="${esc(b.role + (t.id ? " in " + t.name : ""))}" ${b.off.includes(t.id) ? "" : "checked"}></td>`).join("")}</tr>`).join("")}</tbody></table></div>
+      <p class="help">${teams().length ? `The rest of the address is the team's, such as <code>${esc(boxes[0].name)}@${esc(teams()[0].id)}.${esc(dom)}</code>.` : ""}${facilitatorAddress()}</p>
+    </div>
+    <details class="collapse" data-section="mb-logins" ${S.sectionOpen.has("mb-logins")?"open":""}>
+      <summary><span class="sum-title">Addresses and passwords</span><span class="spacer"></span><span class="small muted">${st.participants.length} mailbox${st.participants.length === 1 ? "" : "es"}. They're on the team sheets too</span></summary>
+      <div class="collapse-body">${logins.map(([name, list]) => `${name ? `<h3 style="margin:10px 0 0;font-size:14px">${esc(name)}</h3>` : ""}<div class="tablewrap"><table style="min-width:420px"><tbody>
+        ${list.map(p => `<tr><td>${esc(p.role)}</td><td><code>${esc(p.email)}</code></td><td><code>${esc(p.password)}</code></td></tr>`).join("")}</tbody></table></div>`).join("")}
+        <div class="row" style="margin-top:12px"><button class="btn ghost" data-act="mb-newpw">Make new passwords</button><span class="spacer"></span><button class="btn" data-act="p-print">Print login slips</button></div></div>
+    </details>`;
+}
+async function saveMailboxes(body){
+  document.activeElement?.blur();  // the panel doesn't redraw under a field that's in use
+  const r = await act("/api/mailboxes", body, "Mailboxes saved");
+  if(r) S.syncReport = r.report.every(x => x.ok) ? null : r.report;
+  S.draft = null; S.draftDirty = false;
+  render();
+}
+const syncReport = () => S.syncReport ? `<div class="card report"><h2>Last apply</h2>${S.syncReport.map(r => `<div class="${r.ok?"ok":"bad"}">${r.ok?"✓":"✗"} ${esc(r.msg)}</div>`).join("")}</div>` : "";
 function renderParticipants(){
+  if(S.st.mailboxes === "roles"){
+    $("#view").innerHTML = `<div class="grid">${teamProgress()}${teamsCard()}${mailboxChoice()}${syncReport()}${rolesCard()}</div>`;
+    return;
+  }
   if(!S.draftDirty || !S.draft) S.draft = S.st.participants.map(p => ({...p}));
   const d = S.draft, dom = S.st.config.mail_domain, roles = roleOptions();
   const counts = {}; d.forEach(p => counts[p.role] = (counts[p.role]||0)+1);
@@ -860,6 +902,7 @@ function renderParticipants(){
   <div class="grid">
     ${teamProgress()}
     ${teamsCard()}
+    ${mailboxChoice()}
     ${lost ? `<div class="alert">⚠ ${lost === 1 ? "One person isn't" : lost + " people aren't"} in a team, so nothing in the exercise will be sent to them. Choose their team in the list below.</div>` : ""}
     <div class="card">
       <div class="row">
@@ -870,7 +913,7 @@ function renderParticipants(){
         <button class="btn primary" data-act="p-save" ${S.draftDirty?"":"disabled"}>Save &amp; apply to mail server</button>
       </div>
     </div>
-    ${S.syncReport ? `<div class="card report"><h2>Last apply</h2>${S.syncReport.map(r => `<div class="${r.ok?"ok":"bad"}">${r.ok?"✓":"✗"} ${esc(r.msg)}</div>`).join("")}</div>` : ""}
+    ${syncReport()}
     <div class="card">
       <div class="row" style="margin-bottom:10px">
         <button class="btn" data-act="p-add">+ Add participant</button>
@@ -891,7 +934,7 @@ function renderParticipants(){
           <td><button class="btn sm ghost" data-act="p-del" data-i="${i}" title="Remove">✕</button></td></tr>`).join("")}</tbody>
       </table></div>
       ${d.length ? "" : `<div class="empty">Add participants one at a time, or paste a list with “Bulk add”.</div>`}
-      <p class="help">Leave email blank to build it from the name; leave password blank to generate one. Roles decide who receives each inject.${many ? " A person's email address changes to match their team when you save." : ""}${S.st.config.white_cell_address ? ` Participants can write to you at <code>${esc(S.st.config.white_cell_address)}</code>${S.st.config.postfix_virtual_file ? ", and their replies to any character in the exercise arrive there too" : ""}. The address is printed on their slips.` : ""}</p>
+      <p class="help">Leave email blank to build it from the name; leave password blank to generate one. Roles decide who receives each inject.${many ? " A person's email address changes to match their team when you save." : ""}${facilitatorAddress()}</p>
     </div>
   </div>`;
 }
@@ -916,7 +959,7 @@ function parseBulk(txt){
 function printCreds(){
   const st = S.st;
   $("#print").innerHTML = `<div class="credgrid">${st.participants.map(p => `<div class="cred">${logoImg(false)}
-    <h4>${esc(p.name)} <small>— ${esc(p.role)}</small></h4>
+    <h4>${esc(p.name)} ${p.name === p.role ? "" : `<small>— ${esc(p.role)}</small>`}</h4>
     ${teamName(p.team) ? `Team: <b>${esc(teamName(p.team))}</b><br>` : ""}
     Webmail: <code>${esc(st.config.webmail_url)}</code><br>
     Username: <code>${esc(p.email)}</code><br>
@@ -1296,8 +1339,9 @@ document.addEventListener("click", async e => {
       saveTeams([...teams().map(t => ({id:t.id})), {name}], `${name} added`); break;
     }
     case "team-del":
-      if(!confirm(`Remove ${teamName(id)}? Its websites, posts and files are deleted. Its people stay on the list, without a team.`)) return;
+      if(!confirm(`Remove ${teamName(id)}? Its websites, posts and files are deleted. ${S.st.mailboxes === "roles" ? "So are its mailboxes." : "Its people stay on the list, without a team."}`)) return;
       saveTeams(teams().filter(t => t.id !== id).map(t => ({id:t.id})), "Team removed"); break;
+    case "mb-newpw": if(confirm("Make new passwords for every mailbox? The ones on sheets and slips you've already printed will stop working.")) saveMailboxes({new_passwords:true}); break;
     case "team-retry": act("/api/teams/retry", {}); break;
     case "web-team": S.webTeam = id; renderWebsites(); break;
     /* participants */
@@ -1401,6 +1445,11 @@ document.addEventListener("click", async e => {
   }
 });
 document.addEventListener("change", e => {
+  if(e.target.name === "mbMode"){
+    if(S.draftDirty && !confirm("Discard your unsaved changes to the list of people?")) return renderParticipants();
+    return saveMailboxes({mode:e.target.value});
+  }
+  if(e.target.dataset.mbrole) return saveMailboxes({team:e.target.dataset.team, role:e.target.dataset.mbrole, on:e.target.checked});
   if(e.target.id === "resetTeam"){ S.resetTeam = e.target.value; S.resetSteps = S.resetReport = null; return renderReset(); }
   if(e.target.dataset.exfilter){ S.exFilter[e.target.dataset.exfilter] = e.target.value; return renderExercises(); }
   if(e.target.matches('[data-act="auto-slides"]')) act("/api/slides", {enabled:e.target.checked}, e.target.checked ? "Slides follow the injects" : "Slides stay where the presenter puts them");

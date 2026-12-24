@@ -311,8 +311,8 @@ linkup and restores the demo content. It leaves the news site alone.
 **Facilitator:**
 - Everything generated is in `/root/ripple/credentials.txt`.
 - The SlideSynq presenter link is in there too.
-- Run the exercise from `http://ripple.rpl/control/`: add participants, choose
-  an exercise, then start the clock.
+- Run the exercise from `http://ripple.rpl/control/`: choose an
+  exercise, check the mailboxes and teams on the Participants tab, then start the clock.
 
 **Reset between runs:**
 - **Full reset** (recommended): reimage from the release image, or restore

@@ -64,6 +64,64 @@ try:
     status = lambda host: P.state["site_state"].get(site(host)["id"], {}).get("status", "normal")
     row = lambda name, role, team="": {"name": name, "role": role, "team": team, "password": "pw-" + name.lower()}
 
+    # ---- a mailbox for each role, which is how a new server starts
+    boxes = lambda t="": {p["email"].split("@")[0]: p["password"] for p in P.state["participants"] if p["team"] == t}
+    check("before an exercise is chosen, there are no mailboxes", not P.state["participants"] and P.role_mailboxes() == [])
+    for ex_id, ex in P.exercises.items():
+        quietly(P.select_exercise, ex_id)
+        names = {p["email"] for p in P.state["participants"]}
+        clash = names & {P.persona(ex, k)[1] for k in list(ex["personas"]) + [""] + [i["from"] for i in ex["injects"]]}
+        check(f"{ex_id}: a mailbox for each role, with a short address", len(names) == len(ex["roles"]) and {"exec@ripple.rpl", "security@ripple.rpl", "comms@ripple.rpl", "legal@ripple.rpl"} <= names
+              and not clash and all(len(n.split("@")[0]) < 13 for n in names), (names, clash))
+    quietly(P.select_exercise, "water-ot-dosing")
+    first = boxes()
+    quietly(P.select_exercise, "business-paid-in-full")
+    quietly(P.select_exercise, "water-ot-dosing")
+    check("passwords stay the same when the exercise changes and comes back", boxes() == first and len(set(first.values())) == 5)
+    accounts = (BOX / "etc/dovecot/users").read_text()
+    check("the mail server is told", all(f"{n}@ripple.rpl:" in accounts for n in first), accounts)
+    quietly(P.save_teams, [{"name": "Blue"}, {"name": "Red"}])
+    check("each team gets its own", set(boxes("blue")) == set(boxes("red")) == set(first) and boxes("blue") != boxes("red") and not boxes())
+    for role in ("OT Engineering", "Legal & Risk"):
+        ok, msg, _ = quietly(P.change_mailboxes, {"team": "red", "role": role.lower(), "on": False})
+    check("a team can go without a role", ok and set(boxes("red")) == {"exec", "security", "comms"} and len(boxes("blue")) == 5, boxes("red"))
+    ex = P.active()
+    mail()
+    results = {i["id"]: quietly(P.fire, i["id"]) for i in ex["injects"]}
+    check("every inject still reaches both teams", all(ok for ok, _ in results.values()), results)
+    alone = next(i for i in ex["injects"] if i["to_roles"] == ["OT Engineering"] and "email" in i["channels"])
+    quietly(P.fire, alone["id"])
+    sent = {tuple(sorted(m[1])) for m in mail()}
+    check("one for a role the team doesn't have goes to all of it", ("comms@red.ripple.rpl", "exec@red.ripple.rpl", "security@red.ripple.rpl") in sent and ("engineering@blue.ripple.rpl",) in sent, sent)
+    check("and the result says so", "nobody has the role OT Engineering" in P.state["injects"][alone["id"]]["detail"], P.state["injects"][alone["id"]])
+    for role in ("exec", "it security"):
+        quietly(P.change_mailboxes, {"team": "red", "role": role, "on": False})
+    check("a team keeps at least one", not quietly(P.change_mailboxes, {"team": "red", "role": "comms", "on": False})[0] and set(boxes("red")) == {"comms"})
+    check("unknown roles and teams are refused", not quietly(P.change_mailboxes, {"team": "red", "role": "x"})[0] and not quietly(P.change_mailboxes, {"team": "", "role": "comms"})[0])
+    quietly(P.change_mailboxes, {"team": "red", "role": "exec", "on": True})
+    was = boxes("blue")
+    quietly(P.change_mailboxes, {"new_passwords": True})
+    check("new passwords can be made", set(boxes("blue")) == set(was) and not set(boxes("blue").values()) & set(was.values()))
+    quietly(P.save_participants, [row("Ana", "Exec", "Blue")])
+    check("listing people replaces the roles' mailboxes", [p["email"] for p in P.state["participants"]] == ["ana@blue.ripple.rpl"] and P.state["mailboxes"] == "people")
+    quietly(P.change_mailboxes, {"mode": "roles"})
+    check("going back brings back each team's choice", set(boxes("red")) == {"comms", "exec"} and len(boxes("blue")) == 5, boxes("red"))
+    quietly(P.save_teams, [{"id": "red"}])
+    quietly(P.change_mailboxes, {"mode": "people"})
+    check("the list of people is kept meanwhile, and follows the teams", [(p["email"], p["team"]) for p in P.state["participants"]] == [("ana@ripple.rpl", "")], P.state["participants"])
+    quietly(P.change_mailboxes, {"mode": "roles"})
+    quietly(P.save_teams, [])
+    check("without teams it's one set again", set(boxes()) == set(first), boxes())
+    old = json.loads((tmp / "panel/state.json").read_text())
+    old.update(participants=[row("Old", "Exec")])
+    for k in ("mailboxes", "roles_off", "role_passwords", "named_people"):
+        del old[k]
+    (tmp / "panel/state.json").write_text(json.dumps(old))
+    check("a server that already lists people keeps them", P._load_state()["mailboxes"] == "people")
+    P.save_state()
+    quietly(P.reset, ["run", "mail", "shares", "web"])
+    shutil.rmtree(BOX / "srv/ripple/shares")
+
     # ---- making teams
     quietly(P.select_exercise, "water-ot-dosing")
     ok, msg = quietly(P.save_teams, [{"name": "Blue"}, {"name": "Kākāpō"}])
