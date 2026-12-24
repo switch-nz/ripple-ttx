@@ -46,7 +46,7 @@ class Sheets:
         """One entry for each team, holding only what that team may see. Everything on a sheet comes from here.
 
         id and name are blank when the server has no teams, and everyone is on one sheet. In "places", a blank
-        username or password isn't shown. kind is website, email, files, social or other.
+        username or password isn't shown. kind is website, email, files, social or other. "manage" is where to sign in to run a website.
         """
         P = self.p
         with P.lock:
@@ -63,14 +63,14 @@ class Sheets:
         shared = P.team_login(team)
         here = {s["host"] for s in sites}
 
-        def add(kind, label, url, username="", password="", note=""):
-            places.append({"kind": kind, "label": label, "url": url, "username": username, "password": password, "note": note})
+        def add(kind, label, url, username="", password="", note="", manage=""):
+            places.append({"kind": kind, "label": label, "url": url, "username": username, "password": password, "note": note, "manage": manage})
         org = self.organisation()
         runs = shared if shared["password"] and org and org["host"] in P.team_sites(P.active())[1] else None  # can it sign in to its website?
         if org and front + org["host"] in here:
             if runs:
-                add("website", "Your organisation's website", f"http://{front}{org['host']}", **runs,
-                    note="To change it, add /wp-admin to the address.")
+                add("website", "Your organisation's website", f"http://{front}{org['host']}", **runs, manage=f"http://{front}{org['host']}/wp-admin",
+                    note="Publish news and change any page. News in the Alerts category shows on every page.")
             else:
                 add("website", "Your organisation's website", f"http://{front}{org['host']}")
         add("email", "Email", cfg.get("webmail_url", ""))
@@ -78,10 +78,9 @@ class Sheets:
         login = next((x["text"] for x in P.logins() if x["label"] == "File shares"), "")
         m = re.search(r"\buser (\S+) / (\S.*)$", login)
         if m and team:
-            add("files", "Your team's own files", f"\\\\{domain}\\{team}", **shared,
-                note="Only your team can open this and save in it.")
-            add("files", "Files sent to your team", f"\\\\{domain}\\{team}-injects",
-                note=f"Only your team can open this. Use the {shared['username']} login. There's a folder for each role.")
+            for share in (team, f"{team}-injects"):
+                add("files", "Your team's own files", f"\\\\{domain}\\{share}", **shared,
+                    note=f"Only your team can open these. Save work in {team}. Files sent to you arrive in {team}-injects.")
         elif m:
             add("files", "Shared files", f"\\\\{domain}\\team", m[1], m[2],
                 f"Everyone can save here. Files sent to you arrive in \\\\{domain}\\injects, in the folder for your role.")
@@ -89,13 +88,17 @@ class Sheets:
             add("other", "Follow the slides", f"http://{domain}/audience")
         tld = domain.partition(".")[2]
         served = P.sys_path(cfg.get("nginx_sites_available", "")).parent / "sites-enabled"
+        # One set of social sites for everyone, where each team has an account of its own
+        social = P.social_login(team) if hasattr(P, "social_login") else None
         for kind, name, label in APPS:
             host = f"{name}.{tld}"
             if not tld or not (served / host).exists():
                 continue
-            if kind == "social" and front + host in here:
+            if social is None and kind == "social" and front + host in here:
                 host = front + host
-            if runs and label == "Social media":
+            if label == "Social media" and social and social["password"]:
+                add(kind, label, f"http://{host}", **social, note="Your team's account. Every team uses these sites, and can see and answer what you post.")
+            elif social is None and runs and label == "Social media":
                 add(kind, label, f"http://{host}", org["host"].split(".")[0].replace("-", "_"), runs["password"],
                     "Your organisation's own account.")
             else:
@@ -249,10 +252,13 @@ class Sheets:
             text = escape(re.sub(r"^http://", "", url))
             return f'<a href="{escape(url)}">{text}</a>' if re.match(r"https?://", url) else f"<code>{text}</code>"
 
+        def sign_in(x):
+            rows = "".join(f"<dt>{k}</dt><dd><code>{escape(x[f])}</code></dd>" for k, f in (("Username", "username"), ("Password", "password")) if x[f])
+            return f"<dl>{rows}</dl>" if rows else ""
+
         def place(x):
-            login = "".join(f"<dt>{k}</dt><dd><code>{escape(x[f])}</code></dd>" for k, f in (("Username", "username"), ("Password", "password")) if x[f])
             return (f'<li class="{escape(x["kind"])}"><h3>{escape(x["label"])}</h3><p class="where">{"".join(f"<span>{where(u)}</span>" for u in x["urls"])}</p>'
-                    + (f"<dl>{login}</dl>" if login else "") + (f'<p class="more">{escape(x["note"])}</p>' if x["note"] else "") + "</li>")
+                    + sign_in(x) + (f'<p class="more">{escape(x["note"])}</p>' if x["note"] else "") + "</li>")
         # A mailbox for a role, such as comms@, has the role as its name, or none
         def own_name(p):
             return "" if p["name"].strip().lower() == p["role"].strip().lower() else p["name"]
@@ -264,10 +270,13 @@ class Sheets:
                          + f'<td data-is="Email"><code>{escape(p["email"])}</code></td>'
                          f'<td data-is="Password"><code>{escape(p["password"])}</code></td></tr>' for p in team["people"])
         # Places that differ only in their address share a box, so that a sheet for a whole server still fits on a page
-        boxes, mail = {}, ""
+        boxes, mail, website = {}, "", ""
         for x in team["places"]:
             if x["kind"] == "email":
                 mail += f'<p class="mail">{escape(x["label"])} is at {where(x["url"])}. {escape(x["note"] or use)}</p>'
+            elif x.get("manage"):
+                website += (f'<section class="website"><div><div><h2>{escape(x["label"])}</h2><p class="where">{where(x["url"])}</p><p class="more">{escape(x["note"])}</p></div>'
+                            f'<div><h3>Sign in to manage it</h3><p class="where">{where(x["manage"])}</p>{sign_in(x)}</div></div></section>')
             else:
                 boxes.setdefault(tuple(x[k] for k in ("kind", "label", "username", "password", "note")), dict(x, urls=[]))["urls"].append(x["url"])
         full = [x for x in boxes.values() if x["username"] or x["password"] or x["note"]]
@@ -285,6 +294,7 @@ class Sheets:
 {f'<i class="stripe" style="background:{stripe}"></i>' if stripe else ""}
 {f'<section class="note"><h2>From your facilitator</h2><p>{escape(note)}</p></section>' if note else ""}
 <section><h2>{heading}</h2>{mail}{f'<table><thead><tr>{who}<th>Email address</th><th>Email password</th></tr></thead><tbody>{people}</tbody></table>' if people else '<p>Nobody has been added yet.</p>'}</section>
+{website}
 <section><h2>Where to go</h2>{lists}</section>
 <footer>{open_here}<div class="help">{f'<h3>Need help?</h3><p>Email your facilitator at <code>{escape(helper)}</code>.</p>' if helper else ""}</div>
 <p class="fiction">For a training exercise with made-up organisations. These logins work only on the exercise network. Keep this sheet inside your team.</p></footer>
@@ -331,6 +341,8 @@ table{width:100%;border-collapse:collapse}
 th{text-align:left;font-size:.85rem;font-weight:600;color:#55606c;padding:0 10px 6px 0}
 td{border-top:1px solid #d5dae0;padding:8px 10px 8px 0;vertical-align:top}td:last-child{white-space:nowrap}
 .places{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 30px}
+.website{background:var(--tint);margin-top:22px;padding-bottom:20px;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.website>div{display:grid;grid-template-columns:1fr 1fr;gap:12px 30px}
 .places:not(.short){display:block;columns:2;column-gap:30px}
 .places.short{grid-template-columns:repeat(4,auto)}.places.short .where{font-size:1rem}
 .mail{margin-bottom:12px}.mail a{font-weight:600}
@@ -351,7 +363,7 @@ footer{display:flex;flex-wrap:wrap;gap:12px 30px;align-items:center;padding:22px
 @media screen and (max-width:640px){
  .sheet{margin:12px 0 0}.sheet header{min-height:150px;padding:20px 16px}section{padding:20px 16px 0}.sheet h1{font-size:2.1rem}
  .who{max-width:70%}.logo{max-height:46px;max-width:96px}
- .places:not(.short){columns:1}.places.short{grid-template-columns:1fr}footer{flex-direction:column;flex-wrap:nowrap;align-items:stretch;padding:20px 16px 26px}
+ .website>div{grid-template-columns:1fr}.places:not(.short){columns:1}.places.short{grid-template-columns:1fr}footer{flex-direction:column;flex-wrap:nowrap;align-items:stretch;padding:20px 16px 26px}
  thead{display:none}tr{display:block;border-top:1px solid #d5dae0;padding:9px 0}td{display:block;border:0;padding:1px 0}td b:empty{display:none}
  td[data-is]::before{content:attr(data-is);display:inline-block;width:5.2rem;font-size:.9rem;color:#55606c}
 }
@@ -359,8 +371,8 @@ footer{display:flex;flex-wrap:wrap;gap:12px 30px;align-items:center;padding:22px
 @media print{
  html{font-size:15px}body{background:#fff;font-size:10pt}.bar{display:none}
  .sheet{margin:0;max-width:none;break-after:page;overflow:visible}.sheet:last-of-type{break-after:auto}
- .sheet header{min-height:28mm;padding:4mm 6mm}.sheet h1{font-size:25pt}.org{margin-bottom:2.5mm}.ex{margin-top:1.5mm}.stripe{height:2.5mm}section{padding:4mm 0 0}.note{padding:3mm 5mm;margin-top:3mm}footer{padding:4mm 0 0;margin-top:1mm}.online svg{width:24mm;height:24mm}
- h2{font-size:13pt;break-after:avoid;margin-bottom:2mm}tr{break-inside:avoid}td{padding:.9mm 3mm .9mm 0}.fiction{font-size:8pt}.places{gap:0 8mm}.places:not(.short){column-gap:8mm}.mail{margin-bottom:2mm}.places li{padding:1.6mm 0 2mm}
+ .sheet header{min-height:28mm;padding:3mm 5mm}.sheet h1{font-size:22pt}.org{margin-bottom:1.5mm}.ex{margin-top:1mm}.stripe{height:2.5mm}section{padding:3mm 0 0}.note,.website{padding:3mm 5mm;margin-top:3mm}footer{padding:3mm 0 0;margin-top:0}.online svg{width:24mm;height:24mm}
+ h2{font-size:13pt;break-after:avoid;margin-bottom:1.5mm}tr{break-inside:avoid}td{padding:.9mm 3mm .9mm 0}.fiction{font-size:8pt}.places{gap:0 8mm}.places:not(.short){column-gap:8mm}.mail{margin-bottom:1mm}.places li{padding:1.6mm 0 2mm}
  a{color:inherit;text-decoration:none}
 }
 """
