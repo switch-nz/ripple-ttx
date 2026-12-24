@@ -347,7 +347,7 @@ for t, to in (("blue", "facilitator@ripple.rpl"), ("kakapo", "facilitator@kakapo
     smtplib.SMTP("127.0.0.1").send_message(msg)
 time.sleep(25)
 check("their messages are sorted into a folder for each team", in_folder("Blue", "Question from blue") and in_folder("Kākāpō", "Question from kakapo")
-      and not in_folder("Kākāpō", "Question from blue") and not in_folder("INBOX", "Question from"), sh("doveadm", "mailbox", "status", "-u", "facilitator@ripple.rpl", "messages", "*"))
+      and not in_folder("Kākāpō", "Question from blue") and not in_folder("INBOX", "Question from"), (sh("doveadm", "mailbox", "status", "-u", "facilitator@ripple.rpl", "messages", "*"), [x["msg"] for x in panel("status")["log"] if "mail" in x["msg"]]))
 for t in login:
     panel("web/set", {"site": f"{t}.why", "action": "deface"})
     sh("mariadb", "-e", f"INSERT INTO team_{t}_why.posts(user_id, content, created_at) SELECT id, 'PARTICIPANT POST', 1 FROM team_{t}_why.users WHERE is_admin = 0 LIMIT 1")
@@ -414,6 +414,8 @@ check("and a reset keeps it off", not signs_up("later_bird"))
 panel("settings", {"config": {"social_signup": True}})
 check("it can be turned on again", signs_up("last_bird"))
 real, steady = time.time(), time.monotonic()
+for c in jar:
+    c.expires = None  # a facilitator's own device keeps its time, but this test shares the server's clock
 r = panel("server/clock", {"time": real + 86400 * 3})
 check("the clock can be set three days ahead, without signing the facilitator out", r.get("ok") and panel("status").get("server_time", 0) - real > 86400 * 2, r)
 r = panel("server/clock", {"time": real + time.monotonic() - steady})

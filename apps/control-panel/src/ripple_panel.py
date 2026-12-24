@@ -717,6 +717,9 @@ class Panel:
             home = "@" + self.domain(t["id"])
             for sender in [home] + [p["email"] for p in people if p.get("team") == t["id"] and not p["email"].endswith(home)]:
                 ok, msg = self.run(cmd, to=to, folder=t["name"], sender=sender)
+                if not ok and self.cfg.get("mail_folder_command"):  # the folder is missing, if making it failed or someone deleted it
+                    made, why = self.run(self.cfg["mail_folder_command"], to=to, folder=t["name"])
+                    ok, msg = self.run(cmd, to=to, folder=t["name"], sender=sender) if made else (False, f"{msg} {why}")
                 if not ok and self.sorting:
                     self.log("error", f"Can't sort the facilitator's mail by team, so it stays in the inbox: {msg}")
                 works &= ok
