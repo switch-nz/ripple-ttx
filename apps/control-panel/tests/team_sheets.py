@@ -20,25 +20,6 @@ failed = 0
 PEOPLE = [{"name": n, "email": f"{n.split()[0].lower()}@ripple.rpl", "role": r, "password": f"pw-{n.split()[0].lower()}-7788"} for n, r in
           (("Aroha Smith", "Exec"), ("Ben Ng", "IT Security"), ("Chris <b>Ward</b>", "OT Engineering"), ("Dana Fox", "Comms"), ("Eli Stone", "Legal & Risk"),
            ("Fay Control", "White Cell"))]
-# A server with two teams: teams_access() is what the panel's team support fills in
-TWO_TEAMS = '''
-import sys
-sys.path.insert(0, {app!r})
-import ripple_panel, team_sheets
-one = team_sheets.Sheets.teams_access
-def two(self):
-    base = one(self)[0]
-    out = []
-    for i in ("blue", "red"):
-        people = [dict(p, email=p["email"].replace("@", f"@{{i}}."), password=p["password"] + "-" + i) for p in base["people"]]
-        places = [{{"kind": "website", "label": "Your organisation's website", "url": f"http://{{i}}.aquaflow-water.rpl", "username": f"team-{{i}}",
-                   "password": f"shared-{{i}}", "note": "Sign in at /wp-admin/ to publish news."}},
-                  {{"kind": "files", "label": "Shared files", "url": chr(92) * 2 + "ripple.rpl" + chr(92) + i, "username": f"team-{{i}}", "password": f"shared-{{i}}", "note": ""}}]
-        out.append({{"id": i, "name": i.title(), "people": people, "places": places + base["places"][1:]}})
-    return out
-team_sheets.Sheets.teams_access = two
-ripple_panel.main()
-'''
 
 
 def check(name, good, detail=""):
@@ -47,21 +28,22 @@ def check(name, good, detail=""):
     print("PASS" if good else "FAIL", name, "" if good else f"-> {detail}")
 
 
-def start(port, teams=False):
+def start(port):
     app = TMP / str(port)
     shutil.copytree(SRC, app, ignore=shutil.ignore_patterns("config.json", "state.json", "sandbox", "outbox", "__pycache__"))
     (app / "config.json").write_text(json.dumps({"white_cell_address": "facilitator@ripple.rpl", "slides_url": "http://127.0.0.1:9", "site_looks_dir": str(LOOKS),
-                                                 "sheets_url": f"http://127.0.0.1:{port}/team"}))
+                                                 "sheets_url": f"http://127.0.0.1:{port}/team",
+                                                 "websites": ["why | http://why.rpl | /var/www/why | /etc/nginx/sites-available/why.rpl"]}))
     for host in ("aquaflow-water.rpl", "why.rpl", "things.rpl", "viruspartial.rpl"):  # pretend these are installed
         for folder in ("available", "enabled"):
             (app / f"sandbox/etc/nginx/sites-{folder}").mkdir(parents=True, exist_ok=True)
             (app / f"sandbox/etc/nginx/sites-{folder}" / host).write_text(f"server {{ listen 80; server_name {host}; }}")
-    (app / "sandbox/var/www/html/aquaflow-water.rpl").mkdir(parents=True)
+    site = app / "sandbox/var/www/html/aquaflow-water.rpl"
+    site.mkdir(parents=True)
+    (site / ".ripple-site.json").write_text('{"title": "AquaFlow Water Services", "kind": "organisation"}')
+    (app / "sandbox/var/www/why").mkdir()
     main = app / "ripple_panel.py"
     subprocess.run([sys.executable, str(main), "--set-password-stdin"], input=PASSWORD, text=True, check=True, stdout=subprocess.DEVNULL)
-    if teams:
-        main = app / "two_teams.py"
-        main.write_text(TWO_TEAMS.format(app=str(app)))
     process = subprocess.Popen([sys.executable, str(main), "--dry-run", "--host", "127.0.0.1", "--port", str(port)], cwd=app, stdout=subprocess.DEVNULL)
     for _ in range(200):
         try:
@@ -121,6 +103,42 @@ def two_teams(browser):
     port = 8188
     page, post = sign_in(browser, port)
     post("api/exercise/select", {"id": "water-ot-dosing"})
+    # Two teams, made on the Participants tab. One of the facilitators' own is left without a team
+    page.on("dialog", lambda d: d.accept())
+    page.click('[data-tab="participants"]')
+    for name in ("Blue", "Green", "Red"):
+        page.fill("#teamNew", name)
+        page.press("#teamNew", "Enter")
+        page.wait_for_selector(f'[data-act="team-del"][data-id="{name.lower()}"]')
+    page.click('[data-act="team-del"][data-id="green"]')
+    page.wait_for_selector('[data-act="team-del"][data-id="green"]', state="detached")
+    page.click('[data-act="p-bulk"]')
+    page.fill("#bulkTxt", "\n".join(f"{p['name']} {t}, {p['name'].split()[0]}.{t}, {p['role']}, {p['password']}-{t}, {t}" for t in ("Blue", "Red") for p in PEOPLE[:5]))
+    page.check("#bulkReplace")
+    page.click('[data-act="bulk-go"]')
+    page.select_option('[data-pi="1"][data-pf="team"]', "")
+    page.click('[data-act="p-save"]')
+    page.wait_for_selector("text=One person isn't in a team")
+    page.select_option('[data-pi="1"][data-pf="team"]', "blue")
+    page.click('[data-act="p-save"]')
+    page.wait_for_selector("text=One person isn't in a team", state="detached")
+    check("people get their team's address", "ben.blue@blue.ripple.rpl" == page.input_value('[data-pi="1"][data-pf="email"]'))
+    page.screenshot(path=TMP / "teams.png", full_page=True)
+    shared = {t["id"]: t["password"] for t in page.request.get(f"http://127.0.0.1:{port}/api/status").json()["teams"]}
+    # Sending to one team, and seeing one team's websites
+    page.click('[data-tab="run"]')
+    page.click(".inj-head >> nth=0")
+    page.click('.inj-body [data-team="blue"]')
+    page.wait_for_selector("text=Send to the rest")
+    page.screenshot(path=TMP / "run.png")
+    page.click('[data-tab="websites"]')
+    page.click('.filters >> text=Red')
+    check("the Websites tab shows one team's sites", all(h.startswith("http://red.") for h in page.locator(".web-url").all_inner_texts()) and page.locator(".web-url").count() > 1)
+    page.screenshot(path=TMP / "websites.png")
+    page.click('[data-tab="reset"]')
+    page.select_option("#resetTeam", "red")
+    page.wait_for_selector("text=Empty Red's mailboxes")
+    page.screenshot(path=TMP / "reset.png")
     base = f"http://127.0.0.1:{port}/team/"
     codes = {t["id"]: t["code"] for t in page.request.get(f"http://127.0.0.1:{port}/api/sheets").json()["teams"]}
     check("each team has its own code", len(set(codes.values())) == 2, codes)
@@ -144,7 +162,7 @@ def two_teams(browser):
     v.click("form button")
     v.wait_for_selector(".sheet")
     check("a code works in capitals, without the dash", v.locator("h1").inner_text() == "Blue team")
-    check("one team never sees another's details", not re.search(r"team-red|shared-red|@red\.|7788-red|" + codes["red"], v.content()))
+    check("one team never sees another's details", shared["blue"] in v.content() and not re.search(r"team-red|@red\.|7788-Red|" + shared["red"] + "|" + codes["red"], v.content()))
     v.reload()
     check("it stays open", v.locator(".sheet").count() == 1)
     phone = browser.new_context(viewport={"width": 390, "height": 800}, device_scale_factor=2, is_mobile=True)
@@ -178,7 +196,7 @@ def two_teams(browser):
     check("the codes are kept for a restart", set(state()) == {"blue", "red"} and state() != codes)
 
 
-procs = [start(8187), start(8188, teams=True)]
+procs = [start(8187), start(8188)]
 try:
     check("square codes hold every address that fits", all(team_sheets.qr_matrix("x" * n) for n in (10, 42, 78, 106)) and not team_sheets.qr_matrix("x" * 107))
     with sync_playwright() as pw:

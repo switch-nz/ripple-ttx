@@ -7,7 +7,7 @@ Only for a test server: it replaces the participant list, sends every inject,
 defaces and restores sites, and runs the reset. It signs in with the password
 in /root/ripple/credentials.txt.
 """
-import http.client, http.cookiejar, imaplib, json, os, pathlib, re, smtplib, subprocess, sys, time
+import http.client, http.cookiejar, imaplib, json, os, pathlib, re, smtplib, socket, subprocess, sys, time
 import urllib.error, urllib.parse, urllib.request
 from email.message import EmailMessage
 
@@ -270,6 +270,108 @@ check("demo accounts keep this server's password after a reset", sh("php", "-r",
 hashed = sh("mariadb", "-N", "-e", "SELECT pw_hash FROM why_db.users WHERE username = 'admin'")
 matches = lambda pw: sh("php", "-r", "echo password_verify($argv[1], $argv[2]) ? 'y' : 'n';", pw, hashed) == "y"
 check("site admin password is this server's own", matches(re.search(r"why\.rpl/ +administrator: admin / (\S+)", CREDS)[1]) and not matches("admin123"))
+
+# --- two teams side by side
+def settled():
+    """Waits until the teams' websites and logins are made."""
+    for _ in range(300):
+        s = panel("status")
+        if s["team_setup"]["status"] != "working":
+            return s
+        time.sleep(1)
+    return s
+
+
+def looks_up(name):
+    """Whether the server's own DNS gives this name an address."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.settimeout(5)
+    s.sendto(b"\0\7\1\0\0\1\0\0\0\0\0\0" + b"".join(bytes([len(x)]) + x.encode() for x in name.split(".")) + b"\0\0\1\0\1", ("127.0.0.1", 53))
+    return s.recv(512)[6:8] != b"\0\0"
+
+
+def website_login(host, user, password):
+    """Whether WordPress lets this login in."""
+    c = http.client.HTTPConnection("127.0.0.1", timeout=30)
+    c.request("POST", "/wp-login.php", urllib.parse.urlencode({"log": user, "pwd": password, "testcookie": 1}),
+              {"Host": host, "Content-Type": "application/x-www-form-urlencoded", "Cookie": "wordpress_test_cookie=WP%20Cookie%20check"})
+    return c.getresponse().status == 302
+
+
+def share_does(share, login, command):
+    r = subprocess.run(["smbclient", f"//127.0.0.1/{share}", "-U", "%".join(login), "-c", command], capture_output=True, text=True)
+    return r.returncode == 0 and "NT_STATUS" not in r.stdout + r.stderr
+
+
+in_folder = lambda folder, subject: sh("doveadm", "search", "-u", "facilitator@ripple.rpl", "mailbox", folder, "subject", subject) != ""
+one = settled()
+if "aquaflow-water.rpl" in sites:
+    check("a single group can sign in to its own website", website_login("aquaflow-water.rpl", one["team_login"]["username"], one["team_login"]["password"]), one["team_setup"])
+r = panel("teams", {"teams": [{"name": "Blue"}, {"name": "Kākāpō"}]})
+check("two teams are added", r.get("ok"), r)
+began, st = time.time(), settled()
+print(f"    made in {time.time() - began:.0f} seconds")
+check("their websites and logins are made", st["team_setup"]["status"] == "ready", st["team_setup"])
+login = {t["id"]: (t["username"], t["password"]) for t in st["teams"]}
+r = panel("participants/save", {"participants": [{"name": f"{n} {t}", "email": f"{n}.{t}", "role": role, "team": t, "password": f"Pass-{t}-1"}
+                                                 for t in login for n, role in (("ana", "Exec"), ("ben", "IT Security"), ("cy", "Comms"), ("dee", "OT Engineering"), ("eli", "Legal & Risk"))]})
+check("their people get addresses at their team's domain", r.get("ok") and not r.get("warn") and can_sign_in("ana.blue@blue.ripple.rpl", "Pass-blue-1"), r)
+hosts = ["blue.why.rpl", "kakapo.things.rpl"] + (["blue.aquaflow-water.rpl", "kakapo.aquaflow-water.rpl"] if "aquaflow-water.rpl" in sites else [])
+for h in hosts:
+    check(f"{h} can be found and loads", looks_up(h) and page(h)[0] == 200, (looks_up(h), page(h)[0]))
+check("so can the teams' mail domains", looks_up("blue.ripple.rpl") and looks_up("kakapo.mail.rpl"))
+check("a team that doesn't exist has no website", "in your water?" not in str(page("green.aquaflow-water.rpl")))
+if "aquaflow-water.rpl" in sites:
+    check("the original website is off", "in your water?" not in str(page("aquaflow-water.rpl")))
+    check("each team can sign in to its own website, and not the other's", website_login("blue.aquaflow-water.rpl", *login["blue"])
+          and not website_login("kakapo.aquaflow-water.rpl", *login["blue"]) and not website_login("blue.kestrel-automation.rpl", *login["blue"]))
+    check("its organisation has a social media account", sh("mariadb", "-N", "-e", "SELECT COUNT(*) FROM team_blue_why.users WHERE username = 'aquaflow_water'") == "1")
+if subprocess.run(["which", "smbclient"], capture_output=True).returncode == 0:
+    check("a team can save in its own share", share_does("blue", login["blue"], "put /etc/hostname mine.txt"))
+    check("not in its injects", share_does("blue-injects", login["blue"], "ls") and not share_does("blue-injects", login["blue"], "put /etc/hostname x.txt"))
+    check("and can't open the other team's", not share_does("kakapo", login["blue"], "ls") and not share_does("kakapo-injects", login["blue"], "ls"))
+check("the clock starts with two teams", panel("clock", {"action": "start"}).get("ok"))
+drop = next(i["id"] for i in PACK["injects"] if i.get("drop") and i.get("to_roles") == ["all"])
+r = panel("inject/fire", {"id": drop, "teams": ["blue"]})
+time.sleep(4)
+check("an inject goes to one team only", r.get("ok") and inbox("ana.blue@blue.ripple.rpl", "Pass-blue-1") and not inbox("ana.kakapo@kakapo.ripple.rpl", "Pass-kakapo-1"), r)
+r = panel("inject/fire", {"id": drop})
+time.sleep(4)
+check("then to the rest", r.get("ok") and len(inbox("ana.blue@blue.ripple.rpl", "Pass-blue-1")) == 1 and len(inbox("ana.kakapo@kakapo.ripple.rpl", "Pass-kakapo-1")) == 1, r)
+for t, to in (("blue", "facilitator@ripple.rpl"), ("kakapo", "facilitator@kakapo.ripple.rpl"), ("blue", "soc@blue.ripple.rpl")):
+    msg = EmailMessage()
+    msg["From"], msg["To"], msg["Subject"] = f"Ana <ana.{t}@{t}.ripple.rpl>", to, f"Question from {t}"
+    msg.set_content("Test")
+    smtplib.SMTP("127.0.0.1").send_message(msg)
+time.sleep(25)
+check("their messages are sorted into a folder for each team", in_folder("Blue", "Question from blue") and in_folder("Kākāpō", "Question from kakapo")
+      and not in_folder("Kākāpō", "Question from blue") and not in_folder("INBOX", "Question from"), sh("doveadm", "mailbox", "status", "-u", "facilitator@ripple.rpl", "messages", "*"))
+for t in login:
+    panel("web/set", {"site": f"{t}.why", "action": "deface"})
+    sh("mariadb", "-e", f"INSERT INTO team_{t}_why.posts(user_id, content, created_at) SELECT id, 'PARTICIPANT POST', 1 FROM team_{t}_why.users WHERE is_admin = 0 LIMIT 1")
+    if "aquaflow-water.rpl" in sites:
+        sh("runuser", "-u", "www-data", "--", "wp", f"--path=/var/www/html/{t}.aquaflow-water.rpl", "option", "update", "blogname", "CHANGED")
+r = panel("reset", {"team": "blue", "confirm": "RESET", "steps": [s["id"] for s in panel("reset/preview?team=blue")["steps"] if s["default"] and not s.get("disabled")]})
+check("one team can be reset", r.get("ok") and all(x["ok"] for x in r["report"]), r)
+time.sleep(1.5)
+posted = lambda t: sh("mariadb", "-N", "-e", f"SELECT COUNT(*) FROM team_{t}_why.posts WHERE content = 'PARTICIPANT POST'")
+state = {t: (page(f"{t}.why.rpl")[1].lower().count(b"defaced") > 0, posted(t), b"CHANGED" in page(f"{t}.aquaflow-water.rpl")[1],
+             bool(sh("find", f"/srv/ripple/shares/teams/{t}", "-type", "f")), bool(inbox(f"ana.{t}@{t}.ripple.rpl", f"Pass-{t}-1"))) for t in login}
+changed = "aquaflow-water.rpl" in sites
+check("everything it did is undone", state["blue"] == (False, "0", False, False, False), state)
+check("and nothing of the other team's", state["kakapo"] == (True, "1", changed, True, True), state)
+check("the reset team can still sign in", not changed or website_login("blue.aquaflow-water.rpl", *login["blue"]))
+panel("clock", {"action": "end"})
+steps = [s["id"] for s in panel("reset/preview")["steps"] if s.get("default") and not s.get("disabled")]
+r = panel("reset", {"steps": steps, "confirm": "RESET"})
+check("the full reset works with teams", r.get("ok") and all(x["ok"] for x in r["report"]) and sh("find", "/srv/ripple/shares", "-type", "f") == ""
+      and not in_folder("Blue", "Question") and not in_folder("Kākāpō", "Question"), r)
+r = panel("teams", {"teams": []})
+st = settled()
+check("the teams can be taken away again", r.get("ok") and st["team_setup"]["status"] == "ready", (r, st["team_setup"]))
+left = [str(p) for d in ("/var/www/html", "/var/www/teams", "/etc/nginx/sites-available", "/srv/ripple/shares/teams") for p in pathlib.Path(d).glob("*") if p.name.startswith(("blue", "kakapo"))]
+check("without leaving anything behind", not left and not sh("mariadb", "-N", "-e", "SHOW DATABASES LIKE 'team\\_%'") and not sh("bash", "-c", "getent passwd | grep ^team-"), left)
+check("and the original website is back", not changed or "in your water?" in str(page("aquaflow-water.rpl")))
 
 # --- the exercise builder, through nginx
 r = panel("builder/create", {"title": "Server check", "start": "copy", "from": "water-ot-dosing"})

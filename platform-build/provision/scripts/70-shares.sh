@@ -32,6 +32,7 @@ printf '%s\n%s\n' "$PARTICIPANT_SMB_PASSWORD" "$PARTICIPANT_SMB_PASSWORD" | smbp
 smbpasswd -e "$pu" >/dev/null
 
 conf=/etc/samba/smb.conf
+touch /etc/samba/ripple-teams.conf
 [[ -f /etc/samba/smb.conf.dist ]] || cp "$conf" /etc/samba/smb.conf.dist
 {
   cat <<EOF
@@ -69,6 +70,8 @@ EOF
     echo "   create mask = 0664"
     echo "   directory mask = 2775"
   done < /etc/ripple/shares.list
+  # Each team's own shares, written by ripple-teams
+  printf '\ninclude = /etc/samba/ripple-teams.conf\n'
 } > "$conf"
 
 testparm -s "$conf" >/dev/null

@@ -47,7 +47,10 @@ defaults = {
     "sheets_url": f"http://team.{tld}",
     "services": [s for s in services if s in known],
     "reset_commands": ["/usr/local/sbin/ripple-social-reset"] if social else [],
+    "team_reset_commands": ["/usr/local/sbin/ripple-social-reset {team}"] if social else [],
     "web_pages_dir": str(DATA / "web_pages"),
+    # Each team's own websites, social sites and file shares
+    "teams_command": "/usr/local/sbin/ripple-teams",
     "exercises_dir": str(DATA / "exercises"),
     "state_file": str(DATA / "state.json"),
     "outbox_dir": str(DATA / "outbox"),
@@ -57,7 +60,7 @@ for k, v in defaults.items():
 # Components added since: list what's missing, and leave the rest as the facilitator set it
 listed = {line.split("|")[0].strip() for line in cfg["websites"]}
 cfg["websites"] += [line for line in defaults["websites"] if line.split("|")[0].strip() not in listed]
-for k in ("services", "reset_commands"):
+for k in ("services", "reset_commands", "team_reset_commands"):
     cfg[k] += [v for v in defaults[k] if v not in cfg[k]]
 if not cfg.get("site_content_command") and pathlib.Path("/etc/ripple/wordpress.env").exists():
     cfg["site_content_command"] = "/usr/local/sbin/ripple-wp-rewind"

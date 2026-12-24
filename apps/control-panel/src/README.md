@@ -8,6 +8,7 @@ Facilitator console for the RIPPLE offline TTX platform. Python and one web page
 |---|---|
 | **Run** | Big exercise clock (start / pause / resume / end, ±1/5 min nudges), next-inject countdown, full inject timeline with *Send now*, *Hold*, *Skip*, *Re-send*, preview with facilitator notes, and ad-hoc emails from any persona. Auto-send can be switched off so every inject waits for you. |
 | **Participants** | Add people one at a time or paste a list; usernames and passwords fill themselves in. *Save & apply* rewrites the Dovecot passwd-file and Postfix vmailbox map, then runs postmap/reload. Prints credential slips. |
+| **Teams** | On the Participants tab. Several groups can do the exercise side by side, each with its own websites, social media, email addresses, file shares and login. Send an inject to every team or one, see one team's websites, sort replies by team and reset one team alone. Needs a command that makes them (*Settings → Teams*), which RIPPLE's installer sets up. |
 | **Team sheets** | Prints a page for each team with its people, logins and addresses, in the colours of the exercise's organisation. A switch lets teams open the same page on their own screens, with a code for each team. |
 | **Exercises** | Lists every exercise pack, flags missing files or bad JSON, selects the exercise to run, shows the facilitator briefing. Create and edit your own here: see "Making your own exercise". |
 | **Websites** | Simulate a defacement or an outage on the platform's hosted sites by swapping in an `index.html`, with one-click restore. See below. |

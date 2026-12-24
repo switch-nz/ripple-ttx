@@ -48,22 +48,39 @@ class Sheets:
         id and name are blank when the server has no teams, and everyone is on one sheet. In "places", a blank
         username or password isn't shown. kind is website, email, files, social or other.
         """
-        P, cfg = self.p, self.p.cfg
+        P = self.p
         with P.lock:
-            people = [{k: p.get(k, "") for k in ("name", "role", "email", "password")} for p in P.state["participants"]
-                      if p.get("role", "").strip().lower() not in FACILITATORS]
-        places = []
+            teams = [dict(t) for t in P.state["teams"]] or [{"id": "", "name": ""}]
+            everyone = [dict(p) for p in P.state["participants"] if p.get("role", "").strip().lower() not in FACILITATORS]
+        sites = P.web_sites()
+        return [{"id": t["id"], "name": t["name"], "places": self._places(t["id"], sites),
+                 "people": [{k: p.get(k, "") for k in ("name", "role", "email", "password")} for p in everyone if p.get("team", "") == t["id"]]}
+                for t in teams]
+
+    def _places(self, team: str, sites: list) -> list:
+        P, cfg, places = self.p, self.p.cfg, []
+        front = team + "." if team else ""  # goes before every address that's the team's own
+        shared = P.team_login(team)
+        here = {s["host"] for s in sites}
 
         def add(kind, label, url, username="", password="", note=""):
             places.append({"kind": kind, "label": label, "url": url, "username": username, "password": password, "note": note})
         org = self.organisation()
-        if org and any(s["host"] == org["host"] for s in P.web_sites()):
-            add("website", "Your organisation's website", f"http://{org['host']}")
+        runs = shared if shared["password"] and org and org["host"] in P.team_sites(P.active())[1] else None  # can it sign in to its website?
+        if org and front + org["host"] in here:
+            if runs:
+                add("website", "Your organisation's website", f"http://{front}{org['host']}", **runs,
+                    note=f"To change it, sign in at {front}{org['host']}/wp-admin with this shared login.")
+            else:
+                add("website", "Your organisation's website", f"http://{front}{org['host']}")
         add("email", "Email", cfg.get("webmail_url", ""), note="Sign in with your own email address and password.")
         domain = cfg.get("nginx_panel_vhost", "")
         login = next((x["text"] for x in P.logins() if x["label"] == "File shares"), "")
         m = re.search(r"\buser (\S+) / (\S.*)$", login)
-        if m:
+        if m and team:
+            add("files", "Shared files", f"\\\\{domain}\\{team}", **shared,
+                note=f"Your whole team can save here. Files sent to you arrive in \\\\{domain}\\{team}-injects, in the folder for your role.")
+        elif m:
             add("files", "Shared files", f"\\\\{domain}\\team", m[1], m[2],
                 f"Everyone can save here. Files sent to you arrive in \\\\{domain}\\injects, in the folder for your role.")
         if cfg.get("slides_url") and domain:
@@ -71,9 +88,17 @@ class Sheets:
         tld = domain.partition(".")[2]
         served = P.sys_path(cfg.get("nginx_sites_available", "")).parent / "sites-enabled"
         for kind, name, label in APPS:
-            if tld and (served / f"{name}.{tld}").exists():
-                add(kind, label, f"http://{name}.{tld}")
-        return [{"id": "", "name": "", "people": people, "places": places}]
+            host = f"{name}.{tld}"
+            if not tld or not (served / host).exists():
+                continue
+            if kind == "social" and front + host in here:
+                host = front + host
+            if runs and label == "Social media":
+                add(kind, label, f"http://{host}", org["host"].split(".")[0].replace("-", "_"), runs["password"],
+                    "Your organisation's account. You can also make your own.")
+            else:
+                add(kind, label, f"http://{host}")
+        return places
 
     # ---- the look
     def _looks(self) -> Path:

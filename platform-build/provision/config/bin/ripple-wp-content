@@ -12,6 +12,14 @@ content="$from/content/${2:-${domain%%.*}}"
 root="/var/www/html/${domain}"
 [[ -f "$root/wp-config.php" ]] || { echo "$domain is not a WordPress site here" >&2; exit 1; }
 
+# Before anything else, so a team that runs this site can't reach the server or the facilitator's account
+# shellcheck disable=SC1091
+source /etc/ripple/ripple.env
+if [[ -f "$from/ripple-guard.php" ]]; then
+  install -d -o www-data -g www-data "$root/wp-content/mu-plugins"
+  { cat "$from/ripple-guard.php"; printf "\ndefine('RIPPLE_FACILITATOR', '%s');\n" "$WP_ADMIN_USER"; } > "$root/wp-content/mu-plugins/ripple-guard.php"
+fi
+
 # For the control panel: what this site is. Not served to browsers.
 about() { jq -c "$@" > "$root/.ripple-site.json.new"; chmod 0644 "$root/.ripple-site.json.new"; mv "$root/.ripple-site.json.new" "$root/.ripple-site.json"; }
 
@@ -21,8 +29,6 @@ if [[ ! -f "$content/site.json" || ! -d "$from/theme" ]]; then
   exit 0
 fi
 
-# shellcheck disable=SC1091
-source /etc/ripple/ripple.env
 theme="$root/wp-content/themes/ripple-org"
 install -d "$theme/site"
 rsync -a --delete --exclude /site "$from/theme/" "$theme/"

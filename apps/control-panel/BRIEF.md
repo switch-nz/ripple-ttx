@@ -27,6 +27,16 @@ Includes 19 exercise packs, across five sectors and six incident types. `exercis
 - **Logo:** Settings has one for the whole server. The browser turns the picture into a small PNG, kept in `logo.json` beside the state file. It's
   on the sign-in page, the top bar, login slips and, through the presentation system's `setLogo`, every slide. If that app is stopped, the panel
   keeps trying. The exercise's fictional sites and emails never show it.
+- **Teams:** made on the Participants tab, for groups doing the exercise side by side on one server. Each has its own copy of the exercise's websites, the
+  social and news sites, a mail domain and file shares. A team's address is the usual one with the team in front: `blue.aquaflow-water.rpl`, `blue.why.rpl`,
+  `sam@blue.ripple.rpl`, `\\ripple.rpl\blue`. Everyone shares one clock and one deck, so an inject's slide waits until every team has the inject. Exercises
+  need nothing special: addresses in messages, senders and web actions become the team's own as they're sent, so **always write the ordinary address in a pack**.
+- **Making a team's things** is `teams_command` (`ripple-teams` in `platform-build/provision/config/bin`). It gets the full list as JSON on standard input whenever
+  the teams or the exercise change, makes what's missing and deletes what's no longer listed. The clock can't start until it has finished.
+- **Team logins:** each team shares one, such as `team-blue`, for its file shares, its organisation's website and social media accounts. With one group it's
+  `team`, for the website and social media. It never opens other teams' sites, suppliers' or the criminals' sites, or this panel.
+- **Facilitator's mail by team:** every 10 seconds, what a team sent moves from the inbox to a folder with the team's name.
+- **Resetting one team** leaves the others alone, and the clock, injects and slides as they are.
 - **Team sheets** (`team_sheets.py`, `sheets.js`): one page for each team, to print or to open online. Everything on them comes from `teams_access()`,
   which must only ever return what that team may see. It leaves out White Cell and other facilitator roles. Colours, lettering and pictures come
   from the website content in `site_looks_dir`, for the first site in the exercise that is an organisation. Without it, they're RIPPLE blue.
@@ -48,7 +58,7 @@ Includes 19 exercise packs, across five sectors and six incident types. `exercis
 - **Logins:** facilitators can see `credentials.txt` (`logins_file`) after signing in, without the server's own account or database passwords.
 - **Links must be relative** (`api/...`, not `/api/...`), or they break under `/control/`.
 
-**Test:** `python3 tests/exercise_packs.py` rehearses every pack, and `python3 tests/slides.py` runs them with the real presentation system. `python3 tests/builder.py` tries the builder in a browser. `python3 tests/logo.py` tries the logo. `python3 tests/team_sheets.py` prints team sheets and opens them with a code. `python3 tests/setup_wizard.py` tries the wizard in a browser and changes nothing. `tests/check-installed-server.py` at the top of
+**Test:** `python3 tests/exercise_packs.py` rehearses every pack, `python3 tests/teams.py` runs them with two teams, and `python3 tests/slides.py` runs them with the real presentation system. `python3 tests/builder.py` tries the builder in a browser. `python3 tests/logo.py` tries the logo. `python3 tests/team_sheets.py` prints team sheets and opens them with a code. `python3 tests/setup_wizard.py` tries the wizard in a browser and changes nothing. `tests/check-installed-server.py` at the top of
 the repository, on a test server only, runs a whole exercise, resets it and finishes the wizard.
 
 ## What's left
@@ -56,4 +66,4 @@ the repository, on a test server only, runs a whole exercise, resets it and fini
 2. Let the reset empty the platform's own mailboxes too.
 3. Add exercise packs for ports and airports, whose websites are already in `sites.list`.
 4. Let the wizard set a fixed network address. `ripple-net` can, but a wrong one would cut the facilitator off, so it needs to undo itself.
-5. Support several teams on one server. They share the clock, websites, file shares and facilitator's mailbox today.
+5. Teams can open each other's public websites and write to each other, because they are on one network. Nothing tells them not to.

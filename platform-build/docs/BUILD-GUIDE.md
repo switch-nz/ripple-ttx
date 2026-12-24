@@ -49,6 +49,7 @@ the next release image picks it up.
 | `http://team.rpl/` | Team sheets, each opened with its team's code. The facilitator turns them on |
 | `http://<site>.rpl/` | Each WordPress site in `sites.list` |
 | `\\ripple.rpl\injects`, `\\ripple.rpl\team` | File shares (participant account) |
+| `http://blue.<any site>.rpl/`, `\\ripple.rpl\blue`, `\\ripple.rpl\blue-injects` | The same things for a team called Blue, if you add teams in the control panel |
 
 **Why `.rpl` and not `.local`:** `.local` is reserved for multicast DNS, so
 Windows, macOS and phones often never ask your DNS server about it. `.rpl` is
@@ -215,6 +216,14 @@ sudo platform-build/provision/install.sh ctf                     # add one later
   `/var/lib/ripple/control-panel/`, where exercise packs also live. Settings
   you change are kept when it's updated.
 
+**Teams:** adding teams in the control panel gives each its own websites, social sites,
+mail domain and file shares on this server.
+- `ripple-teams` makes them and takes them away. The WordPress copies are in `/var/www/html/<team>.<site>`, the social
+  sites in `/var/www/teams/<team>/`, the files in `/srv/ripple/shares/teams/<team>/`, and each copy has a database
+  whose name starts with `team_`. The shares are listed in `/etc/samba/ripple-teams.conf`.
+- Don't edit any of those by hand, because the next change of teams or exercise may replace them.
+- Each team's login is recorded in `credentials.txt`.
+
 **The set-up wizard** opens the first time someone signs in to the control panel on a new server. It asks for a new facilitator
 password, the sector, the kind of incident, a name, the time zone and the file share password.
 - On an image, the server's screen shows the address and first password. The address works before DNS does.
@@ -311,8 +320,9 @@ linkup and restores the demo content. It leaves the news site alone.
   starts from an identical, known state.
 - **Soft reset**, for between runs on the same day: the control panel's Reset
   tab. It rewinds the exercise, empties participants' mailboxes and the file
-  shares, restores changed websites, removes what was written on the WordPress
-  sites since the exercise started, and resets the social sites.
+  shares, restores changed websites, undoes whatever was changed on the WordPress
+  sites since the exercise started, and resets the social sites. With teams, it can
+  reset one and leave the others alone.
 
 ---
 
