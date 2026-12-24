@@ -27,6 +27,11 @@ Includes 19 exercise packs, across five sectors and six incident types. `exercis
 - **Logo:** Settings has one for the whole server. The browser turns the picture into a small PNG, kept in `logo.json` beside the state file. It's
   on the sign-in page, the top bar, login slips and, through the presentation system's `setLogo`, every slide. If that app is stopped, the panel
   keeps trying. The exercise's fictional sites and emails never show it.
+- **Team sheets** (`team_sheets.py`, `sheets.js`): one page for each team, to print or to open online. Everything on them comes from `teams_access()`,
+  which must only ever return what that team may see. It leaves out White Cell and other facilitator roles. Colours, lettering and pictures come
+  from the website content in `site_looks_dir`, for the first site in the exercise that is an organisation. Without it, they're RIPPLE blue.
+- **Online team sheets:** at `team.rpl` (`sheets_url`), which nginx sends to the panel's `/team/` pages and nothing else. They're off until the
+  facilitator turns them on, and each team needs its own code. A reset keeps the codes. **Make new codes** is for when a different group takes over.
 - **Writing on websites:** `site_content_command` is run with `save` when the clock starts from zero and `restore` on a reset. The installer sets it to
   `ripple-wp-rewind`. If the copy fails, the log says so and the reset doesn't offer that step.
 - **Files:** each role's files go in `\\ripple.rpl\injects\<role>`. The reset empties `injects` and `team`.
@@ -43,7 +48,7 @@ Includes 19 exercise packs, across five sectors and six incident types. `exercis
 - **Logins:** facilitators can see `credentials.txt` (`logins_file`) after signing in, without the server's own account or database passwords.
 - **Links must be relative** (`api/...`, not `/api/...`), or they break under `/control/`.
 
-**Test:** `python3 tests/exercise_packs.py` rehearses every pack, and `python3 tests/slides.py` runs them with the real presentation system. `python3 tests/builder.py` tries the builder in a browser. `python3 tests/logo.py` tries the logo. `python3 tests/setup_wizard.py` tries the wizard in a browser and changes nothing. `tests/check-installed-server.py` at the top of
+**Test:** `python3 tests/exercise_packs.py` rehearses every pack, and `python3 tests/slides.py` runs them with the real presentation system. `python3 tests/builder.py` tries the builder in a browser. `python3 tests/logo.py` tries the logo. `python3 tests/team_sheets.py` prints team sheets and opens them with a code. `python3 tests/setup_wizard.py` tries the wizard in a browser and changes nothing. `tests/check-installed-server.py` at the top of
 the repository, on a test server only, runs a whole exercise, resets it and finishes the wizard.
 
 ## What's left

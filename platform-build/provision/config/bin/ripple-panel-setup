@@ -44,6 +44,7 @@ defaults = {
     "websites": [f"{n} | http://{host} | /var/www/{n} | /etc/nginx/sites-available/{host}" for n, host in social],
     "websites_protected": [f"ctf.{tld}", f"mail.{tld}", f"webmail.{tld}"],
     "nginx_panel_vhost": domain,
+    "sheets_url": f"http://team.{tld}",
     "services": [s for s in services if s in known],
     "reset_commands": ["/usr/local/sbin/ripple-social-reset"] if social else [],
     "web_pages_dir": str(DATA / "web_pages"),

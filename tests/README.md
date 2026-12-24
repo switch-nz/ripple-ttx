@@ -13,9 +13,10 @@ GitHub runs these on every pull request and before every release. You can run th
 | `python3 apps/control-panel/tests/setup_wizard.py` | The first-start wizard, on a computer and a phone. Changes nothing | Playwright, Chrome |
 | `python3 apps/control-panel/tests/slides.py` | The control panel changing the presentation's slides | Node.js |
 | `python3 apps/control-panel/tests/logo.py` | Adding a logo, and where it appears | Playwright, Chrome, Node.js |
+| `python3 apps/control-panel/tests/team_sheets.py` | Printing team sheets, opening one with a team's code, and that no team sees another's | Playwright, Chrome |
 | `python3 apps/control-panel/tests/builder.py` | Making, editing, sharing and running an exercise in the builder, and refusing harmful files | Playwright, Chrome |
 | `sudo python3 tests/check-installed-server.py --wipe` | A whole exercise on an installed server, the reset, then the first-start wizard | A new **test** RIPPLE server. It wipes participants and changes the password |
 | `sudo bash tests/check-partial-install.sh --wipe` | Installing only some components, then adding others | A clean **test** Ubuntu 26.04 machine |
 | `sudo bash tests/check-image.sh <image.iso>` | Installing a PC image on a virtual machine with no internet, and its first start. Release runs it | QEMU and `/dev/kvm` |
 
-The first nine don't build or start a RIPPLE server. To check an image by hand, use the validation checklist in `platform-build/docs/BUILD-GUIDE.md`.
+The first eleven don't build or start a RIPPLE server. To check an image by hand, use the validation checklist in `platform-build/docs/BUILD-GUIDE.md`.

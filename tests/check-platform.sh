@@ -23,7 +23,7 @@ for p in glob.glob('platform-build/images/lib/target/*.in') + ['platform-build/p
 PY
 C="$PB/provision/config"
 [[ -z "$(lines $C/sites.list | grep -Ev '^[a-z0-9.-]+\.[a-z]+\|.+$')" ]] && ok sites.list || bad "sites.list: each line is domain|Title or domain|Title|content folder"
-[[ -z "$(lines $C/sites.list | grep -E '^(ripple|mail|webmail|ctf|cyberchef|why|fakebook|linkup|things|viruspartial)\.')" ]] && ok "sites.list uses no reserved name" || bad "sites.list uses a name that belongs to another app"
+[[ -z "$(lines $C/sites.list | grep -E '^(ripple|mail|webmail|team|teams|ctf|cyberchef|why|fakebook|linkup|things|viruspartial)\.')" ]] && ok "sites.list uses no reserved name" || bad "sites.list uses a name that belongs to another app"
 [[ -z "$(lines $C/mail-users.list | grep -Ev '^[^|@ ]+@[^|@ ]+\|[^|]+\|')" ]] && ok mail-users.list || bad "mail-users.list: each line is email|password|Name"
 [[ -z "$(lines $C/shares.list | grep -Ev '^[A-Za-z0-9_-]+\|/[^|]+\|(ro|rw)\|')" ]] && ok shares.list || bad "shares.list: each line is name|path|ro or rw|comment"
 

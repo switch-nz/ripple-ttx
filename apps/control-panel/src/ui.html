@@ -267,6 +267,7 @@ details.collapse.setup>summary .sum-title{font-weight:600;color:var(--muted)}
   <nav id="tabs">
     <button data-tab="run">Run</button>
     <button data-tab="participants">Participants</button>
+    <button data-tab="sheets">Team sheets</button>
     <button data-tab="exercises">Exercises</button>
     <button data-tab="websites">Websites</button>
     <button data-tab="reset">Reset</button>
@@ -282,6 +283,7 @@ details.collapse.setup>summary .sum-title{font-weight:600;color:var(--muted)}
 <div id="print"></div>
 
 <script src="builder.js"></script>
+<script src="sheets.js"></script>
 <script>
 "use strict";
 /* ------------------------------------------------------------------ state */
@@ -657,7 +659,7 @@ function render(){
   // don't clobber forms the facilitator is editing
   const editing = document.activeElement && $("#view").contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
   if(editing && S.tab !== "run") return;
-  ({run:renderRun, participants:renderParticipants, exercises:renderExercises, websites:renderWebsites, reset:renderReset, settings:renderSettings, log:renderLog}[S.tab] || renderRun)();
+  ({run:renderRun, participants:renderParticipants, sheets:Sheets.show, exercises:renderExercises, websites:renderWebsites, reset:renderReset, settings:renderSettings, log:renderLog}[S.tab] || renderRun)();
   tick();
 }
 
@@ -1070,6 +1072,10 @@ const FIELDS = [
     ["share_owner","Owner for dropped files (user:group)","text","Optional, e.g. nobody:nogroup. Files are always chmod 664."],
     ["reset_shares_mode","On reset, clear","select","contents|dropped"],
   ], "setup"],
+  ["Team sheets", [
+    ["sheets_url","Address of the online sheets","text","e.g. http://team.rpl. It has to reach this panel's /team/ page. Blank means printed sheets only."],
+    ["site_looks_dir","Folder with the websites' look","text","Gives the sheets the colours and pictures of the exercise's organisation."],
+  ], "setup"],
   ["Reset", [
     ["reset_extra_paths","Extra paths to empty on reset","list","Folders or files, e.g. presentation state or web logs. Folders are emptied, not deleted."],
     ["site_content_command","Command that copies the websites' content","text","Run with \"save\" when an exercise starts and \"restore\" on a reset. Blank leaves what was written on websites alone."],
@@ -1172,7 +1178,7 @@ document.addEventListener("click", async e => {
   const tabBtn = e.target.closest("#tabs button");
   if(tabBtn){ return setTab(tabBtn.dataset.tab); }
   const el = e.target.closest("[data-act]");
-  if(!el || el.dataset.act.startsWith("b-")) return;   // b-: the exercise builder's, in builder.js
+  if(!el || /^(b|ts)-/.test(el.dataset.act)) return;   // b-: the exercise builder's, in builder.js. ts-: the team sheets', in sheets.js
   const a = el.dataset.act, id = el.dataset.id;
   if(a === "bg"){ if(e.target === el) closeModal(); return; }
   if(a === "auto" || a === "auto-slides") return;   // handled on 'change'; must not preventDefault the checkbox
@@ -1326,7 +1332,7 @@ document.addEventListener("input", e => {
   if(t.dataset.cfg !== undefined) S.settingsDirty = true;
 });
 document.addEventListener("keydown", e => { if(e.key === "Escape") closeModal(); });
-window.addEventListener("beforeunload", e => { if(S.draftDirty || S.settingsDirty || Builder.unsaved()){ e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", e => { if(S.draftDirty || S.settingsDirty || Sheets.unsaved() || Builder.unsaved()){ e.preventDefault(); e.returnValue = ""; } });
 
 function setTab(t){
   if(S.tab === "settings" && t !== "settings" && S.settingsDirty && !confirm("Discard unsaved settings?")) return;

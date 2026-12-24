@@ -5,7 +5,7 @@
 # first part of the domain. A site without a folder starts empty.
 # Bind9 answers for all of *.rpl, so a new site needs no DNS change.
 # Reserved for other services (don't use here): ripple, mail, ctf, cyberchef,
-#   why, fakebook, linkup, things, viruspartial
+#   why, fakebook, linkup, things, viruspartial, team, teams
 # The organisations below are fictional placeholders — rename to suit.
 
 aquaflow-water.rpl|AquaFlow Water Services

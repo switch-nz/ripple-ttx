@@ -46,6 +46,7 @@ the next release image picks it up.
 | `http://ctf.rpl/` | CTFd. Its administrator is in `credentials.txt` |
 | `http://cyberchef.rpl/` | CyberChef |
 | `http://why.rpl/` … `things.rpl` | Social and news simulations |
+| `http://team.rpl/` | Team sheets, each opened with its team's code. The facilitator turns them on |
 | `http://<site>.rpl/` | Each WordPress site in `sites.list` |
 | `\\ripple.rpl\injects`, `\\ripple.rpl\team` | File shares (participant account) |
 
@@ -159,7 +160,8 @@ sudo platform-build/provision/install.sh ctf                     # add one later
 - **Defacement or outage:** drop an `index.html` into the site's folder. It's
   served ahead of WordPress. Delete the file to restore the site.
 - These names are reserved, and CI rejects them in `sites.list`: `ripple`,
-  `mail`, `webmail`, `ctf`, `cyberchef`, `why`, `fakebook`, `linkup`, `things`, `viruspartial`.
+  `mail`, `webmail`, `ctf`, `cyberchef`, `why`, `fakebook`, `linkup`, `things`,
+  `viruspartial`, `team`, `teams`.
 
 ### 4.5 — Mail (`30-mail.sh`)
 - Postfix + Dovecot 2.4, with the new 2.4 config format written in full.

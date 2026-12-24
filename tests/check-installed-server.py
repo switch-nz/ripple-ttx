@@ -74,7 +74,7 @@ def sh(*cmd):
 
 
 # --- the door
-for host in ("ripple.rpl", "mail.rpl", "why.rpl", "fakebook.rpl", "linkup.rpl", "things.rpl", "viruspartial.rpl", "cyberchef.rpl"):
+for host in ("ripple.rpl", "mail.rpl", "why.rpl", "fakebook.rpl", "linkup.rpl", "things.rpl", "viruspartial.rpl", "cyberchef.rpl", "team.rpl"):
     code = page(host)[0]
     check(f"{host} loads", code == 200, code)
 if os.path.exists("/etc/nginx/sites-enabled/ctf.rpl"):
@@ -141,6 +141,31 @@ first = next(line.split("|") for line in open("/etc/ripple/mail-users.list") if 
 check("the platform's own mailboxes still work", can_sign_in(first[0], first[1]))
 check("exercise selected", panel("exercise/select", {"id": PACK["id"] if "id" in PACK else "water-ot-dosing"}).get("ok"), panel("status").get("exercises"))
 check("persona replies go to the white cell", "soc@ripple.rpl facilitator@ripple.rpl" in open("/etc/postfix/virtual").read())
+
+# --- team sheets
+sheets = panel("sheets", {"online": True})
+check("team sheets have an address", sheets.get("address") == "http://team.rpl", sheets)
+code = sheets["teams"][0]["code"]
+
+
+def team_sheet(code):
+    """What a team sees after typing its code at team.rpl."""
+    c = http.client.HTTPConnection("127.0.0.1", timeout=20)
+    c.request("POST", "/", "code=" + code, {"Host": "team.rpl", "Content-Type": "application/x-www-form-urlencoded"})
+    r = c.getresponse()
+    r.read()
+    c.request("GET", "/", headers={"Host": "team.rpl", "Cookie": (r.getheader("Set-Cookie") or "").split(";")[0]})
+    return c.getresponse().read().decode()
+
+
+text = team_sheet(code)
+wanted = [passwords["ben@aquaflow-water.rpl"], "http://aquaflow-water.rpl", "http://why.rpl", "http://things.rpl", "ripple.rpl\\team", "AquaFlow Water Services", "data:font/woff2"]
+check("a team's code opens its sheet, with everything it needs", all(w in text for w in wanted), [w for w in wanted if w not in text])
+check("a wrong code doesn't", passwords["ben@aquaflow-water.rpl"] not in team_sheet("aaaa-aaaa"))
+check("the panel can't be reached at team.rpl", b"RIPPLE Control" not in page("team.rpl", "/index.html")[1] and b"authed" not in page("team.rpl", "/api/session")[1]
+      and b"authed" not in page("team.rpl", "/../api/session")[1] and b"authed" not in page("team.rpl", "/%2e%2e/api/session")[1])
+panel("sheets", {"online": False})
+check("and closes when it's turned off", passwords["ben@aquaflow-water.rpl"] not in team_sheet(code))
 
 # --- run every inject
 def slide():

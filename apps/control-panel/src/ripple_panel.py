@@ -44,6 +44,7 @@ from urllib.parse import parse_qs, quote, urlparse
 
 import exercise_builder
 from exercise_builder import Builder, Refused
+from team_sheets import Sheets
 
 VERSION = "2.2"
 BASE = Path(__file__).resolve().parent
@@ -102,6 +103,9 @@ DEFAULT_CONFIG = {
     "vhosts_docroot_subdir": "",          # per-site docroot subdir, e.g. httpdocs; blank = auto-detect, else the dir itself
     "nginx_sites_available": "/etc/nginx/sites-available",  # scanned to match each vhost to its config file
     "websites_protected": [],             # hosts or globs injects must NEVER touch, e.g. ctf.rpl, *.scoring.rpl
+    # Team sheets
+    "sheets_url": "",                     # where teams open their sheet online, e.g. http://team.rpl; blank = printed sheets only
+    "site_looks_dir": "/opt/ripple/wordpress",  # the websites' colours and pictures, for the look of the sheets
     # Reset
     "site_content_command": "",           # run with "save" when an exercise starts and "restore" on a reset, to undo what was written on websites
     "reset_extra_paths": [],
@@ -218,6 +222,7 @@ class Panel:
         self.services: dict = {}
         self.exercises: dict = {}
         self.builder = Builder(self)
+        self.sheets = Sheets(self)
         self.state = self._load_state()
         self.logo = self._load_logo()
         self.load_exercises()
@@ -244,6 +249,9 @@ class Panel:
             "site_switched": {},   # sites an inject turned on or off, and what they were before
             "site_content_at": 0,  # when the websites' content was last copied, for the reset to go back to
             "old_decks": [],
+            "sheet_codes": {},     # team id: the code that opens its online sheet
+            "sheets_online": False,
+            "sheets_note": "",
             "log": [],
         }
 
@@ -1963,7 +1971,8 @@ class Handler(BaseHTTPRequestHandler):
     # GET
     def do_GET(self):
         path = urlparse(self.path).path
-        page = {"/": ("ui.html", "text/html"), "/index.html": ("ui.html", "text/html"), "/builder.js": ("builder.js", "text/javascript")}.get(path)
+        page = {"/": ("ui.html", "text/html"), "/index.html": ("ui.html", "text/html"), "/builder.js": ("builder.js", "text/javascript"),
+                "/sheets.js": ("sheets.js", "text/javascript")}.get(path)
         if page:
             body = (BASE / page[0]).read_bytes()
             self.send_response(200)
@@ -1973,6 +1982,8 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return
+        if path == "/team" or path.startswith("/team/"):
+            return self.team_sheet(path[len("/team/"):])
         if path == "/api/session":
             return self.send_json({"authed": bool(self.session()),
                                    "needs_setup": not self.panel.cfg.get("admin_password_hash"),
@@ -1997,13 +2008,55 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_file(f.name, f.read_bytes(), view=bool(q.get("view")))
             except Refused as e:
                 return self.send_json({"ok": False, "error": str(e)}, 400)
+        if path == "/api/sheets":
+            return self.send_json(self.panel.sheets.overview())
+        if path == "/api/sheets/print":
+            q = parse_qs(urlparse(self.path).query, keep_blank_values=True)
+            return self.send_page(*self.panel.sheets.print_page(q["team"][0] if "team" in q else None))
         if path == "/api/reset/preview":
             return self.send_json({"ok": True, "steps": self.panel.reset_preview()})
         self.send_json({"ok": False, "error": "Not found"}, 404)
 
+    # The page participants open. It needs a team's code, and never the facilitator's sign-in.
+    def team_sheet(self, code="", posted=None):
+        sheets = self.panel.sheets
+        wrong = False
+        if posted is not None:
+            code = posted.get("code", [""])[0]
+        if code or posted is not None:
+            team = sheets.team_for(code)
+            if team or posted is not None and "leave" in posted:
+                self.send_response(303)
+                self.send_header("Location", "./")
+                self.send_header("Set-Cookie", f"rp_team={re.sub('[^A-Za-z0-9]', '', code)}; HttpOnly; SameSite=Lax; Path=/; Max-Age={SESSION_TTL}" if team
+                                 else "rp_team=; Path=/; Max-Age=0")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            time.sleep(1)  # slows down guessing
+            wrong = True
+        m = re.search(r"rp_team=([A-Za-z0-9-]+)", self.headers.get("Cookie", ""))
+        team = sheets.team_for(m[1]) if m and not wrong else None
+        self.send_page(*(sheets.team_page(team) if team else sheets.code_page(wrong)))
+
+    def send_page(self, html, policy):
+        body = html.encode()
+        self.send_response(200)
+        for k, v in {"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Security-Policy": policy,
+                     "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Content-Length": str(len(body))}.items():
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(body)
+
     # POST
     def do_POST(self):
         path = urlparse(self.path).path
+        if path == "/team/":
+            try:
+                n = min(int(self.headers.get("Content-Length", 0)), 1000)
+            except ValueError:
+                n = 0
+            return self.team_sheet(posted=parse_qs(self.rfile.read(max(n, 0)).decode("utf-8", "replace")))
         if self.headers.get("X-Ripple") != "1":
             return self.send_json({"ok": False, "error": "Bad request"}, 400)
         if path in ("/api/builder/upload", "/api/builder/import"):
@@ -2133,6 +2186,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/participants/sync":
             report = P.sync_accounts()
             return {"ok": True, "report": report}
+        if path == "/api/sheets":
+            return P.sheets.change(d)
         if path == "/api/reset":
             if d.get("confirm") != "RESET":
                 return {"ok": False, "error": "Type RESET to confirm"}
