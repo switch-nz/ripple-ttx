@@ -8,9 +8,15 @@ on the social sites, which everyone shares, and one login for all of them. Stand
 
   {"teams": [{"id": "blue", "name": "Blue", "password": "..."}],
    "single": {"password": "..."},          the login when there are no teams
-   "copy": ["aquaflow-water.rpl"],         websites each team gets a copy of
+   "copy": ["aquaflow-water.rpl"],         the exercise's websites. Each team gets a copy of them
    "own": ["aquaflow-water.rpl"],          the ones it can sign in to and change
+   "tidy": true,                           delete the other exercises' websites
+   "fresh": true,                          and make this one's again, without what the last group did
    "mail_domain": "ripple.rpl"}
+
+The websites that come with RIPPLE (sites.list) are only on the server while an exercise uses
+them: a single group's at the ordinary address, or a copy for each team and no original. Sites
+that a facilitator added are never deleted.
 
 A copy's address is the original's with the team in front: blue.aquaflow-water.rpl. What
 exists already is kept, and everything belonging to a team that's no longer listed is
@@ -23,6 +29,7 @@ SITES = pathlib.Path("/var/www/html")
 AVAILABLE, ENABLED = pathlib.Path("/etc/nginx/sites-available"), pathlib.Path("/etc/nginx/sites-enabled")
 SHARES, SAMBA = pathlib.Path("/srv/ripple/shares/teams"), pathlib.Path("/etc/samba/ripple-teams.conf")
 KEPT, CREDS = pathlib.Path("/etc/ripple/teams.json"), pathlib.Path("/root/ripple/credentials.txt")
+LIST, CONTENT = pathlib.Path("/etc/ripple/sites.list"), pathlib.Path("/opt/ripple/wordpress/content")
 APPS = ("why", "fakebook", "linkup")
 TEAM = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,14}[a-z0-9])?")
 HOST = re.compile(r"[a-z0-9-]+(?:\.[a-z0-9-]+)+")
@@ -97,6 +104,37 @@ def about(root):
         return {}
 
 
+def catalogue():
+    """{address: (title, folder of content)} for the websites that can be made again whenever they're needed."""
+    out = {}
+    for line in LIST.read_text(encoding="utf-8").splitlines() if LIST.exists() else []:
+        host, title, content, *_ = [x.strip() for x in line.split("|")] + ["", ""]
+        content = content or host.split(".")[0]
+        if HOST.fullmatch(host) and (CONTENT / content / "site.json").exists():
+            out[host] = (title or host, content)
+    return out
+
+
+def make_site(host):
+    root = SITES / host
+    if host not in ours or (root / ".ripple-site.json").exists():
+        return  # the description is written last, so a site that has one is finished
+    if root.exists():
+        drop_site(root)
+    run("/usr/local/sbin/ripple-wp-site", host, *ours[host])
+    print(f"{host}: made")
+
+
+def drop_unused(wanted, fresh, teams):
+    """Deletes the websites that came with RIPPLE, and the teams' copies, that the exercise doesn't use. With fresh, all of them."""
+    for root in [p for p in SITES.iterdir() if p.is_dir()] if SITES.exists() else []:
+        # One that wasn't finished has no description
+        team = about(root).get("team") or next((t for t in teams if root.name.startswith(t + ".") and root.name[len(t) + 1:] in ours), "")
+        host = root.name[len(team) + 1:] if team else root.name
+        if (team or host in ours) and (fresh or host not in wanted):
+            attempt(f"deleting {root.name}", drop_site, root)
+
+
 def original(conf):
     """A site's nginx settings, even while an exercise has it returning errors."""
     kept = conf.with_name(conf.name + ".ripple-orig")
@@ -130,9 +168,11 @@ def copy_site(team, host):
 
 
 def drop_site(root):
-    wanted = re.search(r"define\(\s*'DB_NAME',\s*'(team_[a-z0-9_]+)'", (root / "wp-config.php").read_text()) if (root / "wp-config.php").exists() else None
+    made_here = "team|wp" if root.name in ours else "team"
+    wanted = re.search(rf"define\(\s*'DB_NAME',\s*'((?:{made_here})_[A-Za-z0-9_]+)'", (root / "wp-config.php").read_text()) if (root / "wp-config.php").exists() else None
     if wanted:
-        sql(f"DROP DATABASE IF EXISTS `{wanted[1]}`; DROP USER IF EXISTS '{wanted[1]}'@'localhost';")
+        sql(f"DROP DATABASE IF EXISTS `{wanted[1]}`; DROP USER IF EXISTS '{wanted[1][:32]}'@'localhost';")  # as ripple-wp-site names it
+    credential(f"WordPress {root.name}")
     for conf in (ENABLED / root.name, AVAILABLE / root.name, AVAILABLE / f"{root.name}.ripple-orig"):
         conf.unlink(missing_ok=True)
     shutil.rmtree(root)
@@ -179,10 +219,11 @@ def social_logins(d, remove):
     accounts = []
     for t in (d["teams"] or [dict(d["single"], id="", name="")]) if d["own"] else []:
         host = d["own"][0]
-        site = about(SITES / host)
+        there = f"{t['id']}.{host}" if t["id"] else host
+        site = about(SITES / there)
         name = site.get("title") or host
         accounts.append({"username": handle(t["id"], host), "name": f"{name} ({t['name']})" if t["id"] else name, "about": site.get("about", ""),
-                         "website": f"http://{t['id'] + '.' if t['id'] else ''}{host}/", "password": t["password"]})
+                         "website": f"http://{there}/", "password": t["password"]})
     for app in APPS:
         root = pathlib.Path("/var/www") / app
         if (root / "api.php").exists():
@@ -246,11 +287,11 @@ def main():
     if not all(TEAM.fullmatch(i) for i in ids) or not all(HOST.fullmatch(h) for h in d["copy"] + d["own"]):
         sys.exit("Those team names or websites can't be used")
 
-    gone = [t for t in old.get("teams", []) if t["id"] not in ids]
+    gone = [t for t in old.get("teams", []) + old.get("gone", []) if t["id"] not in ids]
     # Until this is finished, remember both, so a second try can clear up after the first
     handles = [handle(t["id"], h) for t in d["teams"] or [{"id": ""}] for h in d["own"][:1]]
     stale = [h for h in old.get("handles", []) if h not in handles]
-    write(KEPT, json.dumps(dict(d, teams=d["teams"] + gone, handles=handles + stale)), 0o600)
+    write(KEPT, json.dumps(dict(d, gone=gone, handles=handles + stale)), 0o600)
     copies = [p for p in SITES.iterdir() if p.is_dir() and any(p.name.startswith(t["id"] + ".") for t in gone)] if SITES.exists() else []
     for root in copies:
         if any(re.search(r"^team_", x) for x in re.findall(r"'DB_NAME',\s*'([^']+)'", (root / "wp-config.php").read_text() if (root / "wp-config.php").exists() else "")):
@@ -260,9 +301,18 @@ def main():
         shutil.rmtree(f"/var/mail/vhosts/{t['id']}.{d['mail_domain']}", ignore_errors=True)
         credential(f"Team {t['name']}")
 
-    for t in d["teams"]:
-        for host in d["copy"]:
+    if d.get("tidy"):
+        drop_unused(d["copy"], d.get("fresh"), ids)
+    for host in d["copy"]:
+        copies = [SITES / f"{t['id']}.{host}" for t in d["teams"]]
+        missing = [p for p in copies if not (p / ".ripple-site.json").exists()]
+        if missing or not copies:
+            attempt(host, make_site, host)  # the teams' copies are made from it
+        for t in d["teams"]:
             attempt(f"{t['id']}.{host}", copy_site, t["id"], host)
+        if copies and host in ours and (SITES / host).exists() and all((p / ".ripple-site.json").exists() for p in copies):
+            attempt(f"deleting {host}", drop_site, SITES / host)
+    for t in d["teams"]:
         if pathlib.Path("/etc/ripple/shares.list").exists():
             attempt(f"{t['name']}'s file shares", share, t["id"], t["password"])
         credential(f"Team {t['name']}", f"{login(t['id'])} / {t['password']}")
@@ -279,6 +329,7 @@ def main():
 
 env = settings(pathlib.Path("/etc/ripple/ripple.env"))
 social = settings(pathlib.Path("/etc/ripple/social.env"))
+ours = catalogue()
 main()
 if problems:
     sys.exit("\n".join(problems))

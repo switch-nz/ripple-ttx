@@ -40,6 +40,12 @@ export WP_ADMIN_PASSWORD
 while IFS='|' read -r domain title content; do
   domain="$(trim "$domain")"
   [[ -z "$domain" || "$domain" == \#* ]] && continue
-  title="$(trim "${title:-$domain}")"
-  /usr/local/sbin/ripple-wp-site "$domain" "$title" "$(trim "${content:-}")" </dev/null
+  title="$(trim "${title:-$domain}")"; content="$(trim "${content:-}")"
+  # The control panel makes these when an exercise needs them, and deletes them afterwards
+  if { ripple_on CONTROL_PANEL || ripple_has CONTROL_PANEL; } && [[ ! -d "/var/www/html/$domain" \
+       && -f "/opt/ripple/wordpress/content/${content:-${domain%%.*}}/site.json" ]]; then
+    echo "    ${domain}: made when an exercise needs it"
+    continue
+  fi
+  /usr/local/sbin/ripple-wp-site "$domain" "$title" "$content" </dev/null
 done < /etc/ripple/sites.list

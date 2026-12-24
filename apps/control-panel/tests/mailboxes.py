@@ -37,7 +37,8 @@ try:
         page.set_default_timeout(10000)
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.on("dialog", lambda d: d.accept())
+        asked, agree = [], True
+        page.on("dialog", lambda d: (asked.append(d.message), d.accept() if agree else d.dismiss()))
         addresses = lambda: [p["email"] for p in page.request.get(f"http://127.0.0.1:{PORT}/api/status").json()["participants"]]
         page.goto(f"http://127.0.0.1:{PORT}/")
         page.fill("#loginUser", "ripple")
@@ -83,6 +84,25 @@ try:
         page.check('[name="mbMode"][value="people"]')
         page.wait_for_selector('[data-pi="0"]')
         check("changing back and forth loses nothing", page.input_value('[data-pi="0"][data-pf="name"]') == "Ana Smith")
+
+        # --- changing the exercise after it has run
+        status = lambda: page.request.get(f"http://127.0.0.1:{PORT}/api/status").json()
+        page.check('[name="mbMode"][value="roles"]')
+        page.wait_for_selector("text=9 mailboxes")
+        page.click('[data-tab="run"]')
+        page.click('[data-act="clock"][data-a="start"]')
+        page.click('[data-act="clock"][data-a="end"]')
+        page.click('[data-act="clock"][data-a="rewind"]')
+        page.click('[data-tab="exercises"]')
+        asked.clear()
+        agree = False
+        page.click('[data-act="ex-select"][data-id="business-paid-in-full"]')
+        page.wait_for_selector("text=Nothing was changed")
+        check("it warns that the last run's work goes, and saying no changes nothing", "can't be undone" in asked[-1] and status()["exercise"]["id"] == "water-ot-dosing", asked)
+        agree = True
+        page.click('[data-act="ex-select"][data-id="business-paid-in-full"]')
+        page.wait_for_selector("#bigClock")
+        check("saying yes changes it, and asks only once", status()["exercise"]["id"] == "business-paid-in-full" and len([a for a in asked if "undone" in a]) == 2, asked)
         check("no page errors", not errors, errors)
         browser.close()
 finally:

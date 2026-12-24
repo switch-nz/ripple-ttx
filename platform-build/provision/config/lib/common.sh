@@ -45,7 +45,8 @@ fetch() {
     return 1
   fi
   install -d "$(dirname "$dest")"
-  curl -fsSL -o "$dest.part" "$url"
+  # Tries again when a download fails, or stops moving for a minute
+  curl -fsSL --connect-timeout 30 --speed-limit 1 --speed-time 60 --retry 3 -o "$dest.part" "$url"
   mv "$dest.part" "$dest"
 }
 

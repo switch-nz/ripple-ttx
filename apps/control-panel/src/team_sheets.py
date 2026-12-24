@@ -91,18 +91,13 @@ class Sheets:
         tld = domain.partition(".")[2]
         served = P.sys_path(cfg.get("nginx_sites_available", "")).parent / "sites-enabled"
         # One set of social sites for everyone, where each team has an account of its own
-        social = P.social_login(team) if hasattr(P, "social_login") else None
+        social = P.social_login(team)
         for kind, name, label in APPS:
             host = f"{name}.{tld}"
             if not tld or not (served / host).exists():
                 continue
-            if social is None and kind == "social" and front + host in here:
-                host = front + host
-            if label == "Social media" and social and social["password"]:
+            if label == "Social media" and social["password"]:
                 add(kind, label, f"http://{host}", **social, note="Your team's account. Every team uses these sites, and can see and answer what you post.")
-            elif social is None and runs and label == "Social media":
-                add(kind, label, f"http://{host}", org["host"].split(".")[0].replace("-", "_"), runs["password"],
-                    "Your organisation's own account.")
             else:
                 add(kind, label, f"http://{host}")
         return places

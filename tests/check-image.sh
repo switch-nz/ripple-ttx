@@ -55,7 +55,7 @@ until loads ripple.rpl /control/; do
   sleep 10
 done
 sleep 45   # the firewall and clean-up steps
-for site in "ripple.rpl /audience" "mail.rpl /" "ctf.rpl /login" "why.rpl /" "fakebook.rpl /" "linkup.rpl /" "things.rpl /" "viruspartial.rpl /" "cyberchef.rpl /" "aquaflow-water.rpl /"; do
+for site in "ripple.rpl /audience" "mail.rpl /" "ctf.rpl /login" "why.rpl /" "fakebook.rpl /" "linkup.rpl /" "things.rpl /" "viruspartial.rpl /" "cyberchef.rpl /"; do
   # shellcheck disable=SC2086
   check "http://${site/ /}" loads $site
 done
@@ -85,4 +85,32 @@ sys.exit(c["setup_done"] or hashlib.pbkdf2_hmac("sha256", sys.argv[1].encode(), 
 PY
 }
 check "the screen shows how to open the wizard, with the right password" opens_panel "${setup:-none}"
+umount mnt; qemu-nbd -d /dev/nbd0 >/dev/null
+
+echo "== choosing an exercise, still with no internet"
+start
+end=$((SECONDS + 600))
+until loads ripple.rpl /control/ || (( SECONDS > end )); do sleep 5; done
+choose() {  # an exercise's websites are made when it's chosen
+  python3 - "${setup:-none}" <<'PY'
+import http.cookiejar, json, sys, time, urllib.request
+web = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+def panel(path, body=None):
+    headers = {"Host": "ripple.rpl", "Content-Type": "application/json", "X-Ripple": "1"}
+    return json.load(web.open(urllib.request.Request("http://127.0.0.1:8880/control/api/" + path, body and json.dumps(body).encode(), headers), timeout=120))
+panel("login", {"username": "ripple", "password": sys.argv[1]})
+panel("exercise/select", {"id": "water-ot-dosing"})
+for _ in range(100):
+    setup = panel("status")["team_setup"]
+    if setup["status"] != "working":
+        break
+    time.sleep(3)
+print("   ", setup)
+sys.exit(setup["status"] != "ready")
+PY
+}
+check "its websites are made" choose
+check "http://aquaflow-water.rpl loads" loads aquaflow-water.rpl /
+tell system_powerdown
+wait_off 240 "shutting down again"
 exit "$fail"
