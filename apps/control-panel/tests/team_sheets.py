@@ -179,7 +179,7 @@ def two_teams(browser):
     page.screenshot(path=TMP / "run.png")
     page.click('[data-tab="websites"]')
     page.click('.filters >> text=Red')
-    check("the Websites tab shows one team's sites", all(h.startswith("http://red.") for h in page.locator(".web-url").all_inner_texts()) and page.locator(".web-url").count() > 1)
+    check("the Websites tab shows one team's sites", all(h.startswith("http://red.") for h in page.locator(".web-url").all_inner_texts()) and page.locator(".web-url").count() == 1)
     page.screenshot(path=TMP / "websites.png")
     page.click('[data-tab="reset"]')
     page.select_option("#resetTeam", "red")
