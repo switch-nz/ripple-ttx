@@ -83,7 +83,7 @@ try:
         # Two teams at once: two people in each role
         people = [{"name": f"Person {t}{n}", "email": f"person{t}{n}@ripple.rpl", "role": r, "password": "x"}
                   for t in "ab" for n, r in enumerate(ex["roles"])]
-        panel.state["participants"] = people
+        panel.state.update(participants=people, mailboxes="people")
         shutil.rmtree(outbox, ignore_errors=True)
         quietly(panel.select_exercise, name)
         on = lambda: {s["host"] for s in panel.web_sites() if s["on"]}

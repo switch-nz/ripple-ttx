@@ -15,6 +15,7 @@ GitHub runs these on every pull request and before every release. You can run th
 | `python3 apps/control-panel/tests/slides.py` | The control panel changing the presentation's slides | Node.js |
 | `python3 apps/control-panel/tests/logo.py` | Adding a logo, and where it appears | Playwright, Chrome, Node.js |
 | `python3 apps/control-panel/tests/team_sheets.py` | Making teams, printing their sheets, opening one with a team's code, and that no team sees another's | Playwright, Chrome |
+| `python3 apps/control-panel/tests/mailboxes.py` | Choosing a mailbox for each role or for each person | Playwright, Chrome |
 | `python3 apps/control-panel/tests/builder.py` | Making, editing, sharing and running an exercise in the builder, and refusing harmful files | Playwright, Chrome |
 | `sudo python3 tests/check-installed-server.py --wipe` | A whole exercise on an installed server, the reset, two teams side by side, then the first-start wizard | A new **test** RIPPLE server. It wipes participants and changes the password |
 | `sudo bash tests/check-partial-install.sh --wipe` | Installing only some components, then adding others | A clean **test** Ubuntu 26.04 machine |
