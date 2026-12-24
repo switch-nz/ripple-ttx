@@ -37,5 +37,6 @@ __pycache__/
 /apps/presentation/app/config.json
 /apps/control-panel/src/config.json
 /apps/control-panel/src/state.json
+/apps/control-panel/src/reports/
 /apps/control-panel/src/outbox/
 /apps/control-panel/src/sandbox/

@@ -262,6 +262,14 @@ if "aquaflow-water.rpl" in sites:  # someone edits the water company's site duri
     check("a site can be edited during the exercise", written() != was and b"WRITTEN DURING" in page("aquaflow-water.rpl", "/news/")[1])
 panel("web/set", {"site": "why", "action": "deface"})
 sh("mariadb", "-e", "INSERT INTO why_db.posts(user_id, content, created_at) SELECT id, 'PARTICIPANT POST', 1 FROM why_db.users WHERE is_admin = 0 LIMIT 1")
+note = panel("report", {"do": "note", "text": "Written during the exercise", "kind": "well"})
+check("the report records the exercise", note.get("ok") and len(note["report"]["events"]) > 10 and note["report"]["notes"], note.get("error"))
+form = lambda data=None: visitor.open(urllib.request.Request("http://127.0.0.1/feedback", data, {"Host": "team.rpl"})).read().decode()
+check("the feedback form is closed at first", "isn't open" in form())
+panel("report", {"do": "feedback", "open": True})
+check("participants can open it once it's on", "How was the exercise?" in form() and "Written during" not in form())
+form(b"real=4&c-well=Clear+roles")
+check("and their answers arrive", [a["comments"] for a in panel("report")["report"]["feedback"]] == [{"well": "Clear roles"}])
 panel("clock", {"action": "end"})
 check("ending the exercise shows the debrief", slide()[1] == "debrief", slide()[1])
 steps = [s["id"] for s in panel("reset/preview")["steps"] if s.get("default") and not s.get("disabled")]
@@ -272,6 +280,7 @@ check("the reset turns that website off again", "We open things" not in str(page
 if "aquaflow-water.rpl" in sites:
     check("what was written on the website is gone, and its own pages are back", written() == was and page("aquaflow-water.rpl", "/contact/")[0] == 200, (was, written()))
     check("and the reset has nothing left to undo", not next(s for s in panel("reset/preview")["steps"] if s["id"] == "content")["default"])
+check("the report is still there after the reset", panel("report")["report"]["notes"][0]["text"] == "Written during the exercise")
 check("the slides are back at the start", slide()[1] == "start", slide()[1])
 check("participant mail is gone", inbox(*ben) == [])
 check("shares are empty", sh("find", "/srv/ripple/shares", "-type", "f") == "")

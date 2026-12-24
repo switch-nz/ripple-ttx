@@ -38,6 +38,11 @@ Includes 19 exercise packs, across five sectors and six incident types. `exercis
 - **Posts and stories as injects:** an inject can have `social` (a list of `site`, `name`, `text`, `likes`, `comments`, `shares`) and `news` (a list of `title`, `category`, `summary`,
   `body`, `byline`). They're sent to `social_command` (`ripple-social`) as JSON on standard input, once, however many teams there are. "+ Social post" and "+ News story" on
   the Run tab do the same for one that isn't in the exercise. Every shipped exercise has pressure from the public: `P01` to `P03` and `N01`, `N02`.
+- **Report** (`exercise_report.py`, `report.js`): starting the clock from zero begins one, a file in the `reports` folder beside the state file. What's sent goes in by itself.
+  On the Report tab the facilitators add notes, a result for each objective and team, agreed actions and a summary, then print it. Objectives come from the numbered lines under
+  "Key learning objectives:" in the exercise's briefing. Rewinding, resetting or changing exercise never touches a report. One is deleted only on the Report tab, or if a run lasted
+  under two minutes and nobody wrote anything. A new kind of action in the panel should call `reports.event()`. Nothing in it may stop an exercise, and participants can never open one.
+- **Feedback form:** at `team.rpl/feedback`, off until the facilitator opens it, and closed when the next exercise starts. It needs no sign-in and keeps no name, address or time.
 - **Making a team's things** is `teams_command` (`ripple-teams` in `platform-build/provision/config/bin`). It gets the full list as JSON on standard input whenever
   the teams or the exercise change, makes what's missing and deletes what's no longer listed. The clock can't start until it has finished.
 - **Team logins:** each team shares one, such as `team-blue`, for its file shares, its organisation's website and social media accounts. With one group it's
@@ -65,7 +70,7 @@ Includes 19 exercise packs, across five sectors and six incident types. `exercis
 - **Logins:** facilitators can see `credentials.txt` (`logins_file`) after signing in, without the server's own account or database passwords.
 - **Links must be relative** (`api/...`, not `/api/...`), or they break under `/control/`.
 
-**Test:** `python3 tests/exercise_packs.py` rehearses every pack, `python3 tests/teams.py` runs them with two teams, `python3 tests/mailboxes.py` tries the choice of mailboxes in a browser, and `python3 tests/slides.py` runs them with the real presentation system. `python3 tests/builder.py` tries the builder in a browser. `python3 tests/logo.py` tries the logo. `python3 tests/team_sheets.py` prints team sheets and opens them with a code. `python3 tests/setup_wizard.py` tries the wizard in a browser and changes nothing. `tests/check-installed-server.py` at the top of
+**Test:** `python3 tests/exercise_packs.py` rehearses every pack, `python3 tests/teams.py` runs them with two teams, `python3 tests/mailboxes.py` tries the choice of mailboxes in a browser, and `python3 tests/slides.py` runs them with the real presentation system. `python3 tests/builder.py` tries the builder in a browser. `python3 tests/logo.py` tries the logo. `python3 tests/team_sheets.py` prints team sheets and opens them with a code. `python3 tests/report.py` writes notes, collects feedback and prints a report. `python3 tests/setup_wizard.py` tries the wizard in a browser and changes nothing. `tests/check-installed-server.py` at the top of
 the repository, on a test server only, runs a whole exercise, resets it and finishes the wizard.
 
 ## What's left

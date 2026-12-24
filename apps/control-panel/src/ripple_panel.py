@@ -45,6 +45,7 @@ from urllib.parse import parse_qs, quote, urlparse
 
 import exercise_builder
 from exercise_builder import SOCIAL_SITES, Builder, Refused
+from exercise_report import Problem, Reports
 from team_sheets import Sheets
 
 VERSION = "2.2"
@@ -254,6 +255,7 @@ class Panel:
         self.exercises: dict = {}
         self.builder = Builder(self)
         self.sheets = Sheets(self)
+        self.reports = Reports(self)
         self.state = self._load_state()
         self.logo = self._load_logo()
         self.mail_jobs = threading.Lock()
@@ -292,6 +294,8 @@ class Panel:
             "sheet_codes": {},     # team id: the code that opens its online sheet
             "sheets_online": False,
             "sheets_note": "",
+            "report": "",          # the report that this run is written to
+            "feedback_open": "",   # the report that participants' feedback goes in, while the form is open
             "log": [],
         }
 
@@ -317,6 +321,10 @@ class Panel:
     def save_state(self) -> None:
         with self.lock:
             atomic_write(self.local_path(self.cfg["state_file"]), json.dumps(self.state, indent=1), 0o600)
+
+    @staticmethod
+    def write_private(path: Path, data: str) -> None:
+        atomic_write(path, data, 0o600)
 
     def log(self, level: str, msg: str) -> None:
         with self.lock:
@@ -859,6 +867,13 @@ class Panel:
 
     def clock_action(self, action: str, seconds: float = 0):
         ok, msg = self._clock_action(action, seconds)
+        if ok:
+            what = {"pause": "Exercise paused", "resume": "Exercise carried on", "end": "Exercise ended",
+                    "adjust": f"Clock moved {'on' if seconds >= 0 else 'back'} {abs(int(seconds)) // 60} min"}.get(action)
+            if action == "start":
+                self.reports.begin(self.active())
+            elif what:
+                self.reports.event("end" if action == "end" else "clock", what)
         if ok and action in ("start", "rewind"):
             self.load_slides(restart=action == "rewind")
             if action == "start" and self.cfg.get("site_content_command"):
@@ -918,6 +933,7 @@ class Panel:
         self.state["clock"] = {"status": "ready", "started_at": 0, "elapsed_before": 0}
         self.state["injects"] = {}
         self.state["adhoc"] = []
+        self.state["report"] = ""  # it's kept, but nothing more is written to it by itself
 
     # ---- injects
     def inject_state(self, inj: dict) -> dict:
@@ -941,6 +957,7 @@ class Panel:
             elif action == "skip":
                 st["status"] = "skipped"
                 self.log("info", f"{inj_id} skipped")
+                self.reports.event("inject", f"Not sent: {inj['title']}")
             elif action == "requeue":
                 st.update(status="pending", detail="", teams={}, posted=False)
                 self.log("info", f"{inj_id} re-queued")
@@ -1050,6 +1067,7 @@ class Panel:
             st.update(status=status, fired_at=el, fired_wall=now(), mode=mode, detail=text, count=st.get("count", 0) + 1, teams=had)
             to = " to " + ", ".join(self.team_name(t) for t in targets) if every and len(targets) < len(every) else ""
             self.log("ok" if ok else "error", f"{inj_id} {inj['title']} ({mode}){to}: {text}")
+            self.reports.event("inject", inj["title"] + ("" if ok else " (not everything was sent)"), [self.team_name(t) for t in targets] if to else [])
             self.save_state()
         return ok, text
 
@@ -1715,6 +1733,10 @@ class Panel:
             for p in d.get("news", []) if ok else []:
                 self.state["adhoc"].append({"t": now(), "el": el, "subject": p["title"], "to": "the news site", "from": p.get("byline", ""), "kind": "news"})
             self.log("ok" if ok else "error", f"Ad-hoc {'post' if d.get('social') else 'news story'}: {msg}")
+            for p in d.get("social", []) if ok else []:
+                self.reports.event("adhoc", f"Extra post on {SOCIAL_SITES[p['site']]} by {p['name']}: {p['text']}")
+            for p in d.get("news", []) if ok else []:
+                self.reports.event("adhoc", f"Extra news story: {p['title']}")
             self.save_state()
         return ok, msg
 
@@ -1758,6 +1780,7 @@ class Panel:
         with self.lock:
             self.state["adhoc"].append({"t": now(), "el": el, "subject": subject, "to": sent, "from": from_addr})
             self.log("ok", f"Ad-hoc email '{subject}' to {sent} recipient(s)")
+            self.reports.event("adhoc", f"Extra email from {data.get('from_name') or from_addr}: {subject}", [self.team_name(t) for t in teams if t] if len(teams) < len(self.state["teams"]) else [])
             self.save_state()
         return True, f"Sent to {sent} recipient(s)"
 
@@ -2407,6 +2430,7 @@ class Panel:
                 "web_discovery": getattr(self, "_disc_report", {}),
                 "web_pages": self.web_pages(),
                 "adhoc": self.state["adhoc"][-50:],
+                "report": self.reports.brief(),
                 "config": {k: self.cfg.get(k) for k in EDITABLE},
                 "own_sites": self.team_sites(ex)[1] if ex else [],
                 "services": self.services,
@@ -2467,7 +2491,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urlparse(self.path).path
         page = {"/": ("ui.html", "text/html"), "/index.html": ("ui.html", "text/html"), "/builder.js": ("builder.js", "text/javascript"),
-                "/sheets.js": ("sheets.js", "text/javascript")}.get(path)
+                "/sheets.js": ("sheets.js", "text/javascript"), "/report.js": ("report.js", "text/javascript")}.get(path)
         if page:
             body = (BASE / page[0]).read_bytes()
             self.send_response(200)
@@ -2477,6 +2501,9 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return
+        if path == "/team/feedback":
+            m = re.search(r"rp_feedback=([a-z0-9-]+)", self.headers.get("Cookie", ""))
+            return self.send_page(*self.panel.reports.feedback_page(m[1] if m else ""))
         if path == "/team" or path.startswith("/team/"):
             return self.team_sheet(path[len("/team/"):])
         if path == "/api/session":
@@ -2508,6 +2535,14 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/sheets/print":
             q = parse_qs(urlparse(self.path).query, keep_blank_values=True)
             return self.send_page(*self.panel.sheets.print_page(q["team"][0] if "team" in q else None))
+        if path in ("/api/report", "/api/report/print", "/api/report/sign"):
+            rid, R = parse_qs(urlparse(self.path).query).get("id", [""])[0], self.panel.reports
+            if path == "/api/report":
+                return self.send_json(R.view(rid))
+            try:
+                return self.send_page(*(R.sign() if path.endswith("sign") else R.print_page(rid)))
+            except Problem as e:
+                return self.send_json({"ok": False, "error": str(e)}, 404)
         if path == "/api/reset/preview":
             team = parse_qs(urlparse(self.path).query).get("team", [""])[0]
             if team and not self.panel.team_name(team):
@@ -2537,6 +2572,17 @@ class Handler(BaseHTTPRequestHandler):
         team = sheets.team_for(m[1]) if m and not wrong else None
         self.send_page(*(sheets.team_page(team) if team else sheets.code_page(wrong)))
 
+    def feedback(self, form):
+        m = re.search(r"rp_feedback=([a-z0-9-]+)", self.headers.get("Cookie", ""))
+        again = m and m[1] == self.panel.state.get("feedback_open")  # one lot of answers from each browser
+        done = m[1] if again else self.panel.reports.answer(form)
+        self.send_response(303)
+        self.send_header("Location", "feedback")
+        if done:
+            self.send_header("Set-Cookie", f"rp_feedback={done}; HttpOnly; SameSite=Lax; Path=/; Max-Age={SESSION_TTL}")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def send_page(self, html, policy):
         body = html.encode()
         self.send_response(200)
@@ -2549,12 +2595,13 @@ class Handler(BaseHTTPRequestHandler):
     # POST
     def do_POST(self):
         path = urlparse(self.path).path
-        if path == "/team/":
+        if path in ("/team/", "/team/feedback"):
             try:
-                n = min(int(self.headers.get("Content-Length", 0)), 1000)
+                n = min(int(self.headers.get("Content-Length", 0)), 60_000 if path.endswith("feedback") else 1000)
             except ValueError:
                 n = 0
-            return self.team_sheet(posted=parse_qs(self.rfile.read(max(n, 0)).decode("utf-8", "replace")))
+            form = parse_qs(self.rfile.read(max(n, 0)).decode("utf-8", "replace"))
+            return self.feedback(form) if path.endswith("feedback") else self.team_sheet(posted=form)
         if self.headers.get("X-Ripple") != "1":
             return self.send_json({"ok": False, "error": "Bad request"}, 400)
         if path in ("/api/builder/upload", "/api/builder/import"):
@@ -2635,6 +2682,11 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/setup/finish":
             ok, msg = P.finish_setup(d, tok)
             return {"ok": ok, "message": msg, "error": None if ok else msg}
+        if path == "/api/report":
+            try:
+                return P.reports.change(d)
+            except Problem as e:
+                return {"ok": False, "error": str(e)}
         if path == "/api/clock":
             ok, msg = P.clock_action(d.get("action", ""), float(d.get("seconds", 0)))
             return {"ok": ok, "error": None if ok else msg}
@@ -2668,6 +2720,9 @@ class Handler(BaseHTTPRequestHandler):
             return {"ok": ok, "message": msg, "error": None if ok else msg}
         if path == "/api/web/set":
             ok, msg = P.set_site(d.get("site", ""), d.get("action", ""), page=d.get("page") or None)
+            done = {"deface": "defaced", "outage": "taken down", "nginx503": "taken down", "restore": "put back to normal"}.get(d.get("action"))
+            if ok and done:
+                P.reports.event("web", f"Website {d['site']} {done} by the facilitator")
             return {"ok": ok, "message": msg, "error": None if ok else msg}
         if path == "/api/web/switch":
             want = d.get("sites")

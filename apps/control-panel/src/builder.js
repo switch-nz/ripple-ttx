@@ -129,7 +129,7 @@ const Builder = (() => {
       <datalist id="bTypes">${known("incident_type").map(s => `<option value="${esc(s)}">`).join("")}</datalist>
       <label class="f" style="max-width:200px"><span>How long it takes, in minutes</span><input type="number" min="1" max="1440" data-b="ex.duration_min" value="${x.duration_min||""}"></label>
       ${area("Summary", "ex.summary", x.summary, "One or two sentences. Facilitators see it when they choose an exercise.")}
-      ${area("Facilitator briefing", "ex.briefing", x.briefing, "Goals, pacing and anything else the person running it should know. Participants never see it.", "tall")}
+      ${area("Facilitator briefing", "ex.briefing", x.briefing, "Goals, pacing and anything else the person running it should know. Participants never see it. Numbered lines under “Key learning objectives:” go in the report.", "tall")}
     </div>
     ${siteCard()}
     <div class="card row"><div class="small muted">Everything in an exercise should be made up. Anyone you give it to can read all of it.</div><span class="spacer"></span>
