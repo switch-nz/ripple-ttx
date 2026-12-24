@@ -21,7 +21,10 @@ folder from `content/`. The folder is the first part of the address, unless `sit
 - **During an exercise,** sign in at `http://<site>.rpl/wp-admin/` with the WordPress login under Settings in the control panel. A post in the
   *Alerts* category appears across the top of every page for three days.
 - **The reset undoes what was written during the exercise.** `ripple-wp-rewind` copies every WordPress site's pages, news, comments, pictures,
-  name and front page when the clock starts, and the reset puts the copy back. What was there before the start stays. Accounts are never touched.
+  settings and accounts when the clock starts, and the reset puts the copy back. What was there before the start stays.
+- **Participants run their own organisation's site.** `ripple-teams` gives them an administrator login, `team` or one for each team such as `team-blue`. `ripple-guard.php`,
+  a must-use plugin on every site, stops that login adding or editing code, moving the site's address or touching the facilitator's account.
+- **With teams,** each has its own copy at an address such as `blue.aquaflow-water.rpl`, and the original is turned off.
 - Links are relative to the site, so the same content works at another address, such as one for each team.
 - `.ripple-site.json` in the site's folder tells the control panel what the site is and which addresses are on its pages. It isn't served.
   Mail to those addresses reaches the facilitator.
@@ -30,6 +33,3 @@ folder from `content/`. The folder is the first part of the address, unless `sit
 **To add a site,** copy a folder in `content/`, change it, and add a line to `sites.list`. Keep phone numbers in 0800 555 0100 to 0199.
 
 **Test:** `python3 tests/check-websites.py`.
-
-## What's left
-1. A login for participants that can publish on their own organisation's site only.

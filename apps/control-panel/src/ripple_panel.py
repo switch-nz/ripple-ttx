@@ -34,6 +34,7 @@ import subprocess
 import sys
 import threading
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 from email.message import EmailMessage
@@ -44,6 +45,7 @@ from urllib.parse import parse_qs, quote, urlparse
 
 import exercise_builder
 from exercise_builder import Builder, Refused
+from team_sheets import Sheets
 
 VERSION = "2.2"
 BASE = Path(__file__).resolve().parent
@@ -78,6 +80,14 @@ DEFAULT_CONFIG = {
         "systemctl reload dovecot",
     ],
     "mail_wipe_commands": ["doveadm expunge -u {email} mailbox * all"],
+    # Teams: each has its own copy of the websites, social sites, mail domain and file shares
+    "teams_command": "",                  # makes them: gets the list as JSON on standard input. Blank = no teams on this server
+    "teams_root": "/var/www/teams",       # each team's social sites: <teams_root>/<team>/<site>
+    "team_share_path_template": "{shares_root}/teams/{team}/injects/{role}",
+    "team_reset_commands": [],            # run when one team is reset. Placeholder: {team}
+    "mail_folder_command": "doveadm mailbox create -s -u {to} {folder}",  # a folder for each team in the facilitator's mailbox
+    "mail_sort_command": "doveadm move -u {to} {folder} mailbox INBOX HEADER From {sender}",
+    "mail_folder_wipe_command": "doveadm expunge -u {to} mailbox {folder} all",
     # File shares
     "shares_root": "/srv/ripple/shares",
     "share_path_template": "{shares_root}/{role}",
@@ -102,6 +112,9 @@ DEFAULT_CONFIG = {
     "vhosts_docroot_subdir": "",          # per-site docroot subdir, e.g. httpdocs; blank = auto-detect, else the dir itself
     "nginx_sites_available": "/etc/nginx/sites-available",  # scanned to match each vhost to its config file
     "websites_protected": [],             # hosts or globs injects must NEVER touch, e.g. ctf.rpl, *.scoring.rpl
+    # Team sheets
+    "sheets_url": "",                     # where teams open their sheet online, e.g. http://team.rpl; blank = printed sheets only
+    "site_looks_dir": "/opt/ripple/wordpress",  # the websites' colours and pictures, for the look of the sheets
     # Reset
     "site_content_command": "",           # run with "save" when an exercise starts and "restore" on a reset, to undo what was written on websites
     "reset_extra_paths": [],
@@ -124,6 +137,9 @@ PW_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
 SESSION_TTL = 12 * 3600
 LOGO_RE = re.compile(r"data:image/png;base64,[A-Za-z0-9+/]+={0,2}")
 MAX_LOGO_CHARS = 1_200_000
+RESERVED_TEAMS = {"team", "teams", "injects", "www", "mail", "webmail", "ripple", "control", "global", "homes", "printers", "print",
+                  "inbox", "sent", "drafts", "junk", "spam", "trash", "archive"}  # the last few are mailbox folders
+MAX_TEAMS = 12
 NO_LOGO = {"image": "", "tone": "solid", "on_slides": True}
 
 
@@ -186,6 +202,12 @@ def atomic_write(path: Path, data: str, default_mode: int = 0o644) -> None:
     os.replace(tmp, path)
 
 
+def team_id(name: str) -> str:
+    """What goes in front of a team's addresses: "Kākāpō team" is kakapo-team."""
+    plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", "-", plain)[:16].strip("-")
+
+
 def fmt_tokens(cmd: str, **kw) -> list:
     out = []
     for t in shlex.split(cmd):
@@ -218,8 +240,10 @@ class Panel:
         self.services: dict = {}
         self.exercises: dict = {}
         self.builder = Builder(self)
+        self.sheets = Sheets(self)
         self.state = self._load_state()
         self.logo = self._load_logo()
+        self.team_jobs, self.team_run, self.team_match, self.sorting = threading.Lock(), 0, False, True
         self.load_exercises()
 
     # ---- config / state
@@ -233,6 +257,9 @@ class Panel:
     def _fresh_state(self) -> dict:
         return {
             "participants": [],
+            "teams": [],           # [{"id": "blue", "name": "Blue", "password": "..."}]. An id never changes. Empty = one group
+            "team_password": "",   # for the shared login when there are no teams
+            "team_setup": {"status": "ready", "msg": ""},  # making the teams' sites: working, ready or failed
             "active_exercise": None,
             "clock": {"status": "ready", "started_at": 0, "elapsed_before": 0},
             "auto_fire": True,
@@ -244,6 +271,9 @@ class Panel:
             "site_switched": {},   # sites an inject turned on or off, and what they were before
             "site_content_at": 0,  # when the websites' content was last copied, for the reset to go back to
             "old_decks": [],
+            "sheet_codes": {},     # team id: the code that opens its online sheet
+            "sheets_online": False,
+            "sheets_note": "",
             "log": [],
         }
 
@@ -255,6 +285,8 @@ class Panel:
                 st.update(json.loads(p.read_text(encoding="utf-8")))
             except Exception as e:  # corrupt state should never stop the panel starting
                 print(f"! state file unreadable ({e}); starting fresh", file=sys.stderr)
+        if st["team_setup"]["status"] == "working":
+            st["team_setup"] = {"status": "failed", "msg": "The control panel restarted while the teams' websites were being made"}
         # a crash mid-send leaves 'sending' behind; surface it as failed
         for v in st["injects"].values():
             if v.get("status") == "sending":
@@ -457,8 +489,8 @@ class Panel:
     def active(self):
         return self.exercises.get(self.state.get("active_exercise") or "")
 
-    def persona(self, ex: dict, key: str):
-        dom = self.cfg["mail_domain"]
+    def persona(self, ex: dict, key: str, team: str = ""):
+        dom = self.domain(team)
         p = (ex or {}).get("personas", {}).get(key)
         if p:
             return p.get("name", key), p.get("email", "").replace("{domain}", dom)
@@ -478,7 +510,8 @@ class Panel:
             self._rewind()
             self.log("info", f"Exercise selected: {self.exercises[ex_id]['title']}")
             self.save_state()
-        self.match_sites(self.exercises[ex_id])
+        if not self.state["teams"]:  # with teams, their sites have to be made first
+            self.match_sites(self.exercises[ex_id])
         self.exercise_changed()
         return True, "Exercise selected"
 
@@ -487,6 +520,176 @@ class Panel:
         if self.cfg.get("postfix_virtual_file") and self.cfg.get("white_cell_address"):
             self.sync_accounts()  # persona aliases depend on the exercise
         self.load_slides(restart=True)
+        self.set_up_teams()
+
+    # ---- teams
+    def domain(self, team: str = "") -> str:
+        return f"{team}.{self.cfg['mail_domain']}" if team else self.cfg["mail_domain"]
+
+    def team_name(self, tid: str) -> str:
+        return next((t["name"] for t in self.state["teams"] if t["id"] == tid), "")
+
+    def team_login(self, tid: str = "") -> dict:
+        """The login a team shares, for its website, social accounts and file shares."""
+        pw = next((t["password"] for t in self.state["teams"] if t["id"] == tid), "") if tid else self.state["team_password"]
+        return {"username": f"team-{tid}" if tid else "team", "password": pw}
+
+    def exercise_uses(self, ex: dict) -> list:
+        """Every website an exercise touches, including those an inject turns on later."""
+        return list(dict.fromkeys(self.exercise_sites(ex) + [w["site"].lower() for i in ex["injects"] for w in i["web"] if w["site"]]))
+
+    def team_sites(self, ex: dict) -> tuple:
+        """The websites each team gets its own copy of, and the ones of those it runs itself: its organisation's."""
+        used = set(self.exercise_uses(ex)) if ex else set()
+        copy = [s for s in self.web_sites() if not s["team"] and s.get("kind") and (s["host"] in used or s["id"] in used)]
+        return [s["host"] for s in copy], [s["host"] for s in copy if s["kind"] in ("organisation", "own")]
+
+    def save_teams(self, rows: list):
+        """rows: [{"id": "blue"}] keeps a team, [{"name": "Green"}] adds one. A team that isn't listed is deleted."""
+        with self.lock:
+            if self.state["clock"]["status"] in ("running", "paused"):
+                return False, "End the exercise before changing the teams."
+            if self.state["team_setup"]["status"] == "working":
+                return False, "The teams' websites are still being made. Try again in a minute."
+            if not (self.cfg.get("teams_command") or self.dry):
+                return False, "This server isn't set up for teams."
+            old = {t["id"]: t for t in self.state["teams"]}
+            teams, seen = [], set()
+            for r in rows:
+                if r.get("id") in old:
+                    team = old[r["id"]]
+                else:
+                    name = " ".join(str(r.get("name", "")).split())
+                    tid = team_id(name)
+                    if not tid or len(name) > 30 or re.search(r"^\W|[./|\\\"*%\x00-\x1f]", name):
+                        return False, "Give each team a short name made of letters or numbers."
+                    if tid in RESERVED_TEAMS or tid.endswith("-injects"):
+                        return False, f"“{name}” is used by the platform. Choose another name."
+                    team = {"id": tid, "name": name, "password": gen_password()}
+                if team["id"] in seen or (r.get("id") not in old and team["id"] in old):
+                    return False, f"There is already a team called {team['name']}."
+                seen.add(team["id"])
+                teams.append(team)
+            if len(teams) > MAX_TEAMS:
+                return False, f"One server can have up to {MAX_TEAMS} teams."
+            gone = [i for i in old if i not in seen]
+            self.state["teams"] = teams
+            taken = {p["email"] for p in self.state["participants"] if p.get("team") not in gone}
+            for p in self.state["participants"]:  # people from a deleted team stay on the list, with an ordinary address
+                if p.get("team") in gone:
+                    was, p["team"] = p["team"], ""
+                    p["email"] = self._home_address(p["email"], "", gone)
+                    if p["email"] in taken:
+                        p["email"] = p["email"].replace("@", f".{was}@", 1)
+                    taken.add(p["email"])
+            for key in ("site_state", "site_switched"):
+                for sid in [s for s in self.state[key] if s.split(".")[0] in gone]:
+                    self.state[key].pop(sid)
+            for st in self.state["injects"].values():
+                st.pop("teams", None)
+            self.log("info", "Teams: " + (", ".join(t["name"] for t in teams) or "none, everyone is in one group"))
+            self.save_state()
+        self.sync_accounts()
+        self.set_up_teams(match=True)
+        return True, "Teams saved"
+
+    def set_up_teams(self, match: bool = False) -> None:
+        """Makes what each team needs for this exercise. It can take minutes, so it runs in the background."""
+        if not (self.cfg.get("teams_command") or (self.dry and (match or self.state["teams"]))):
+            return
+        with self.lock:
+            self.team_run += 1
+            self.team_match |= match
+            if not self.state["team_password"]:
+                self.state["team_password"] = gen_password()
+            self.state["team_setup"] = {"status": "working", "msg": ""}
+            self.save_state()
+        if self.dry:
+            self._set_up_teams()
+        else:
+            threading.Thread(target=self._set_up_teams, daemon=True).start()
+
+    def _set_up_teams(self) -> None:
+        with self.team_jobs:  # one at a time; each takes the latest teams and exercise
+            with self.lock:
+                run, match, self.team_match = self.team_run, self.team_match, False
+                ex, teams = self.active(), [dict(t) for t in self.state["teams"]]
+                copy, own = self.team_sites(ex)
+                want = {"teams": teams, "single": {"password": self.state["team_password"]}, "copy": copy, "own": own,
+                        "mail_domain": self.cfg["mail_domain"]}
+            if self.dry:
+                ok, msg = self._rehearse_teams(teams, copy)
+            else:
+                try:
+                    r = subprocess.run(shlex.split(self.cfg["teams_command"]), input=json.dumps(want), capture_output=True, text=True, timeout=1800)
+                    ok, msg = r.returncode == 0, (r.stderr.strip() or r.stdout.strip())[-600:]
+                except (OSError, subprocess.SubprocessError) as e:
+                    ok, msg = False, type(e).__name__
+            with self.lock:
+                if run != self.team_run:
+                    self.team_match |= match
+                    return  # changed meanwhile, so another run is waiting to start
+            if ex and (teams or match):
+                good, why = self.match_sites(ex)
+                ok, msg = ok and good, msg if good else f"{msg} {why}".strip()
+            if teams:
+                self.sync_accounts()  # the addresses on the teams' own websites
+                for t in teams:
+                    if self.cfg.get("white_cell_address") and self.cfg.get("mail_folder_command"):
+                        self.run(self.cfg["mail_folder_command"], to=self.cfg["white_cell_address"], folder=t["name"])  # fails if it's there
+            with self.lock:
+                self.state["team_setup"] = {"status": "ready" if ok else "failed", "msg": "" if ok else msg}
+                if not ok:
+                    self.log("error", f"Team set-up: {msg}")
+                elif teams:
+                    self.log("ok", f"Each team's websites are ready ({', '.join(t['name'] for t in teams)})")
+                self.save_state()
+
+    def _rehearse_teams(self, teams: list, copy: list):
+        """In rehearsal, a team's sites are empty folders in the sandbox."""
+        ids = {t["id"] for t in teams}
+        root, conf = self.sys_path(self.cfg["vhosts_root"]), self.sys_path(self.cfg["nginx_sites_available"])
+        for s in self.web_sites():
+            if s["team"] and s["team"] not in ids:
+                shutil.rmtree(self.sys_path(s["root"]), ignore_errors=True)
+                (conf / s["host"]).unlink(missing_ok=True)
+                (conf.parent / "sites-enabled" / s["host"]).unlink(missing_ok=True)
+        for t in ids:
+            for host in copy:
+                new = root / f"{t}.{host}"
+                if not new.exists():
+                    new.mkdir()
+                    about = json.loads((root / host / ".ripple-site.json").read_text(encoding="utf-8"))
+                    about.update(team=t, emails=[e.replace("@" + host, f"@{t}.{host}") for e in about.get("emails", [])])
+                    (new / ".ripple-site.json").write_text(json.dumps(about), encoding="utf-8")
+                    (conf / f"{t}.{host}").write_text(f"server {{ listen 80; server_name {t}.{host}; }}\n", encoding="utf-8")
+            for s in self._manual_sites():
+                if s["root"].startswith("/var/www/"):
+                    self.sys_path(f"{self.cfg['teams_root']}/{t}/{Path(s['root']).name}").mkdir(parents=True, exist_ok=True)
+        return True, ""
+
+    def for_team(self, text: str, team: str, sites: list) -> str:
+        """Addresses in a message become the team's own: aquaflow-water.rpl is blue.aquaflow-water.rpl."""
+        for host in [s["host"][len(team) + 1:] for s in sites if team and s["team"] == team]:
+            text = re.sub(rf"(?<![\w.-]){re.escape(host)}(?![\w-])", f"{team}.{host}", text)
+        return text
+
+    def sort_mail(self) -> None:
+        """Moves what each team sent from the facilitator's inbox into the team's folder."""
+        to, cmd = self.cfg.get("white_cell_address"), self.cfg.get("mail_sort_command")
+        with self.lock:
+            teams, people = list(self.state["teams"]), [dict(p) for p in self.state["participants"]]
+        if not (to and cmd) or self.dry:
+            return
+        works = True
+        for t in teams:
+            home = "@" + self.domain(t["id"])
+            for sender in [home] + [p["email"] for p in people if p.get("team") == t["id"] and not p["email"].endswith(home)]:
+                ok, msg = self.run(cmd, to=to, folder=t["name"], sender=sender)
+                if not ok and self.sorting:
+                    self.log("error", f"Can't sort the facilitator's mail by team, so it stays in the inbox: {msg}")
+                works &= ok
+        self.sorting = works
 
     # ---- slides (the presentation system). A problem here is logged, and never stops an inject.
     def _slides_send(self, op: str, payload: dict):
@@ -647,6 +850,8 @@ class Panel:
             if action == "start" and st == "ready":
                 if not self.active():
                     return False, "Select an exercise first"
+                if self.state["teams"] and self.state["team_setup"]["status"] == "working":
+                    return False, "The teams' websites are still being made. Try again in a minute."
                 c.update(status="running", started_at=now(), elapsed_before=0)
                 self.log("info", "Exercise started")
             elif action == "pause" and st == "running":
@@ -698,21 +903,30 @@ class Panel:
                 st["status"] = "skipped"
                 self.log("info", f"{inj_id} skipped")
             elif action == "requeue":
-                st.update(status="pending", detail="")
+                st.update(status="pending", detail="", teams={})
                 self.log("info", f"{inj_id} re-queued")
             else:
                 return False, "Unknown action"
             self.save_state()
             return True, "ok"
 
-    def _resolve(self, roles, emails, participants):
-        dom = self.cfg["mail_domain"]
+    def _resolve(self, roles, emails, participants, team=""):
         want = {r.strip().lower() for r in roles}
-        people = [p for p in participants if "all" in want or p.get("role", "").strip().lower() in want]
-        extra = [e.replace("{domain}", dom) for e in emails if e]
+        people = [p for p in participants if ("all" in want or p.get("role", "").strip().lower() in want)
+                  and (not team or p.get("team") == team)]
+        extra = [e.replace("{domain}", self.domain(team)) for e in emails if e]
         return people, extra
 
-    def fire(self, inj_id: str, mode: str = "manual", claimed: bool = False):
+    def _pick_teams(self, teams):
+        """The team ids asked for, or every team. One blank id when there are no teams."""
+        ids = [t["id"] for t in self.state["teams"]]
+        if not ids:
+            return [""]
+        return [i for i in ids if i in teams] if teams else ids
+
+    def fire(self, inj_id: str, mode: str = "manual", claimed: bool = False, teams: list = None):
+        """Sends an inject. With teams set up, that's every team that hasn't had it, or everyone again if they all have,
+        or just the teams asked for."""
         with self.lock:
             ex = self.active()
             inj = next((i for i in (ex or {}).get("injects", []) if i["id"] == inj_id), None)
@@ -721,67 +935,96 @@ class Panel:
             st = self.state["injects"].setdefault(inj_id, {})
             if st.get("status") == "sending" and not claimed:
                 return False, "Already sending"
+            targets = self._pick_teams(teams)
+            if not targets:
+                return False, "Unknown team"
+            had = st.get("teams") or {}
+            if not teams:
+                targets = [t for t in targets if had.get(t, {}).get("status") != "fired"] or targets
+            before = "pending" if claimed else st.get("status", "pending")
             st["status"] = "sending"
-            first = not st.get("count")  # sending an old inject again shouldn't take the slides back
             participants = [dict(p) for p in self.state["participants"]]
             el = self.elapsed()
-        ok, details = True, []
+        results = {}
+        for team in targets:
+            good, details = True, []
+            try:
+                if "email" in inj["channels"]:
+                    ok, msg = self._send_inject_email(ex, inj, participants, el, team)
+                    good &= ok
+                    details.append(msg)
+                if "files" in inj["channels"]:
+                    ok, msg = self._drop_files(ex, inj, participants, team)
+                    good &= ok
+                    details.append(msg)
+            except Exception as e:
+                good = False
+                details.append(f"Error: {type(e).__name__}: {e}")
+            results[team] = (good, details)
+        notes, web_ok = [], True
         try:
-            if "email" in inj["channels"]:
-                good, msg = self._send_inject_email(ex, inj, participants, el)
-                ok &= good
-                details.append(msg)
-            if "files" in inj["channels"]:
-                good, msg = self._drop_files(ex, inj, participants)
-                ok &= good
-                details.append(msg)
             if "web" in inj["channels"]:
-                good, msg = self._apply_web(ex, inj, mode)
-                ok &= good
-                details.append(msg)
-            if inj["channels"] == ["facilitator"]:
-                details.append("Facilitator-delivered (no automated channel)")
+                web_ok, msg = self._apply_web(ex, inj, mode, targets)
+                notes.append(msg)
         except Exception as e:
-            ok = False
-            details.append(f"Error: {type(e).__name__}: {e}")
-        with self.lock:  # several due at once finish in any order: the latest one's slide wins
+            web_ok = False
+            notes.append(f"Error: {type(e).__name__}: {e}")
+        if inj["channels"] == ["facilitator"]:
+            notes.append("Facilitator-delivered (no automated channel)")
+        ok = web_ok and all(good for good, _ in results.values())
+        with self.lock:
+            every = [t["id"] for t in self.state["teams"]]
+            if every:
+                had = dict(had, **{t: {"status": "fired" if good and web_ok else "failed", "at": el} for t, (good, _) in results.items()})
+                states = [had.get(t, {}).get("status") for t in every]
+                status = ("fired" if all(x == "fired" for x in states) else "failed" if "failed" in states
+                          else "skipped" if before == "skipped" else "pending")
+            else:
+                status = "fired" if ok else "failed"
+            # several due at once finish in any order: the latest one's slide wins
             later = mode == "auto" and any(i["at_min"] is not None and i["at_min"] > inj["at_min"]
                                            and self.state["injects"].get(i["id"], {}).get("status") in ("sending", "fired")
                                            for i in ex["injects"])
-        if ok and first and not later:
+            # Everyone sees the slides, so one waits until every team has the inject. Sending it again doesn't take the slides back.
+            show = status == "fired" and not st.get("slide") and not later
+            if status == "fired":
+                self.state["injects"].setdefault(inj_id, {})["slide"] = True
+        if show:
             shown = self.show_slide(inj_id)
             if shown:
-                details.append(shown)
+                notes.append(shown)
+        parts = [f"{self.team_name(t)}: {', '.join(d)}" if t else " | ".join(d) for t, (_, d) in results.items() if d]
+        text = " | ".join(parts + notes)
         with self.lock:
             st = self.state["injects"].setdefault(inj_id, {})
-            st.update(status="fired" if ok else "failed", fired_at=el, fired_wall=now(),
-                      mode=mode, detail=" | ".join(details), count=st.get("count", 0) + 1)
-            self.log("ok" if ok else "error", f"{inj_id} {inj['title']} ({mode}): {' | '.join(details)}")
+            st.update(status=status, fired_at=el, fired_wall=now(), mode=mode, detail=text, count=st.get("count", 0) + 1, teams=had)
+            to = " to " + ", ".join(self.team_name(t) for t in targets) if every and len(targets) < len(every) else ""
+            self.log("ok" if ok else "error", f"{inj_id} {inj['title']} ({mode}){to}: {text}")
             self.save_state()
-        return ok, " | ".join(details)
+        return ok, text
 
-    def _placeholders(self, ex, el):
+    def _placeholders(self, ex, el, team=""):
         m, s = divmod(int(el), 60)
         h, m = divmod(m, 60)
-        return {"domain": self.cfg["mail_domain"], "exercise": ex.get("title", ""),
+        return {"domain": self.domain(team), "exercise": ex.get("title", ""),
                 "clock": f"T+{h:02d}:{m:02d}:{s:02d}", "date": time.strftime("%d %B %Y"),
                 "time": time.strftime("%H:%M")}
 
-    def _send_inject_email(self, ex, inj, participants, el):
-        people, extra = self._resolve(inj["to_roles"], inj["to"], participants)
+    def _send_inject_email(self, ex, inj, participants, el, team=""):
+        people, extra = self._resolve(inj["to_roles"], inj["to"], participants, team)
         to = [formataddr((p.get("name", ""), p["email"])) for p in people] + extra
         if not to:
             return False, "Email: no recipients match " + ", ".join(inj["to_roles"])
-        name, addr = self.persona(ex, inj["from"])
-        ph = self._placeholders(ex, el)
+        name, addr = self.persona(ex, inj["from"], team)
+        ph, sites = self._placeholders(ex, el, team), self.web_sites() if team else []
+        fill = lambda text: self.for_team(safe_fill(text, ph), team, sites)
         attachments = []
         for rel in inj["attachments"]:
             p = self.ex_file(ex, rel)
             if not p:
                 return False, f"Email: attachment missing {rel}"
             attachments.append(p)
-        self.send_mail(name, addr, to, safe_fill(inj["subject"], ph), safe_fill(inj["body"], ph),
-                       safe_fill(inj["body_html"], ph), attachments, inj["priority"])
+        self.send_mail(name, addr, to, fill(inj["subject"]), fill(inj["body"]), fill(inj["body_html"]), attachments, inj["priority"])
         return True, f"Email to {len(to)} recipient(s)" + (f" + {len(attachments)} attachment(s)" if attachments else "")
 
     def send_mail(self, from_name, from_addr, to, subject, body, body_html="", attachments=(), priority="normal"):
@@ -809,15 +1052,16 @@ class Panel:
         with smtplib.SMTP(self.cfg["smtp_host"], int(self.cfg["smtp_port"]), timeout=20) as s:
             s.send_message(msg)
 
-    def share_dir(self, role: str) -> Path:
+    def share_dir(self, role: str, team: str = "") -> Path:
         role = re.sub(r"[/\\\x00]", "_", role).lstrip(".") or "_"  # exercises can come from other people: stay in the share
         try:
-            p = self.cfg["share_path_template"].format(shares_root=self.cfg["shares_root"], role=role, role_slug=slug(role))
+            p = self.cfg["team_share_path_template" if team else "share_path_template"].format(
+                shares_root=self.cfg["shares_root"], role=role, role_slug=slug(role), team=team)
         except (KeyError, IndexError, ValueError):
-            p = f"{self.cfg['shares_root']}/{role}"
+            p = f"{self.cfg['shares_root']}/teams/{team}/injects/{role}" if team else f"{self.cfg['shares_root']}/{role}"
         return self.sys_path(p)
 
-    def _drop_files(self, ex, inj, participants):
+    def _drop_files(self, ex, inj, participants, team=""):
         roles = inj["drop_roles"] or inj["to_roles"]
         if any(r.strip().lower() == "all" for r in roles):
             roles = ex["roles"] or sorted({p.get("role", "") for p in participants if p.get("role")})
@@ -830,7 +1074,7 @@ class Panel:
                 errs.append(f"missing {item['file']}")
                 continue
             for role in roles:
-                ddir = self.share_dir(role)
+                ddir = self.share_dir(role, team)
                 ddir.mkdir(parents=True, exist_ok=True)
                 dest = ddir / (Path(str(item.get("as") or "")).name or src.name)
                 shutil.copy2(src, dest)
@@ -862,6 +1106,19 @@ class Panel:
             out.append({"label": parts[0], "url": parts[1] if len(parts) > 1 else "",
                         "root": parts[2] if len(parts) > 2 else "", "conf": parts[3] if len(parts) > 3 else "",
                         "source": "manual"})
+        return out
+
+    def _team_social_sites(self) -> list:
+        """Each team's own copies of the sites listed by hand, such as why.rpl."""
+        out, root = [], str(self.cfg.get("teams_root", "")).rstrip("/")
+        for t in self.state["teams"] if root else []:
+            for m in self._manual_sites():
+                host = urlparse(m["url"]).hostname
+                docs = f"{root}/{t['id']}/{Path(m['root']).name}"
+                if host and m["root"] and self.sys_path(docs).is_dir():
+                    new = f"{t['id']}.{host}"
+                    out.append({"label": f"{t['id']}.{m['label']}", "url": f"http://{new}", "root": docs, "team": t["id"],
+                                "conf": f"{str(self.cfg['nginx_sites_available']).rstrip('/')}/{new}", "source": "team"})
         return out
 
     @staticmethod
@@ -1003,7 +1260,7 @@ class Panel:
         try:
             d = json.loads((root / ".ripple-site.json").read_text(encoding="utf-8"))
             return {"title": str(d.get("title", "")), "about": str(d.get("about", "")), "kind": str(d.get("kind", "")),
-                    "emails": [str(e).lower() for e in d.get("emails", [])]}
+                    "team": str(d.get("team", "")), "emails": [str(e).lower() for e in d.get("emails", [])]}
         except (OSError, ValueError, AttributeError, TypeError):
             return {}
 
@@ -1023,7 +1280,7 @@ class Panel:
     def web_sites(self) -> list:
         """Discovered vhosts merged with manual 'websites' lines (manual overrides discovered)."""
         merged, order = {}, []
-        for s in self.discover_vhosts() + self._manual_sites():
+        for s in self.discover_vhosts() + self._manual_sites() + self._team_social_sites():
             sid = slug(s["label"]).lower()
             if sid in merged:
                 for k in ("url", "root", "conf"):
@@ -1036,6 +1293,7 @@ class Panel:
         out = [merged[i] for i in order]
         for s in out:
             pr = self._protected(s)
+            s["team"] = s.get("team", "")
             s["protected"], s["protect_reason"] = bool(pr), (pr or "")
             s["host"] = (urlparse(s.get("url", "")).hostname or s["label"]).lower()
             link = self._site_link(s)
@@ -1108,18 +1366,28 @@ class Panel:
         later = {h for h, action in uses if action == "on"}
         return list(dict.fromkeys(ex["sites"] + [h for h, _ in uses if h not in later]))
 
+    def needed_hosts(self, ex: dict, sites: list = None) -> list:
+        """The addresses that should be on. With teams, each has its own, and the original is off so nobody opens it by mistake."""
+        sites, need = self.web_sites() if sites is None else sites, self.exercise_sites(ex, sites)
+        if not self.state["teams"]:
+            return need
+        copied = {s["host"] for s in sites if not s["team"] and s.get("kind")}
+        return [h for host in need for h in ([f"{t['id']}.{host}" for t in self.state["teams"]] if host in copied else [host])]
+
     def match_sites(self, ex: dict):
         """Turns on the sites an exercise needs, and turns off the other organisations' sites that came with RIPPLE.
         The social sites, and any site made on this server, are never turned off."""
         sites = self.web_sites()
-        need = self.exercise_sites(ex, sites)
+        need = self.needed_hosts(ex, sites)
         if not need:
             return True, "This exercise doesn't say which websites it needs"
         missing = [h for h in need if h not in {s["host"] for s in sites}]
         if missing:
             self.log("info", f"Websites this exercise uses that aren't on this server: {', '.join(missing)}")
+        shared = set(self.exercise_sites(ex, sites)) if self.state["teams"] else set()
         want = {s["id"]: s["host"] in need for s in sites
-                if s["switchable"] and (s["host"] in need or s.get("kind") in ("organisation", "supplier", "criminal"))}
+                if s["switchable"] and (s["host"] in need or s["host"] in shared or (s["team"] and s.get("kind"))
+                                        or s.get("kind") in ("organisation", "supplier", "criminal"))}
         return self.switch_sites(want, "exercise")
 
     def web_site(self, sid: str):
@@ -1349,17 +1617,19 @@ class Panel:
             pass
         return ok, "nginx config restored" if ok else f"nginx restore reload issue: {msg}"
 
-    def _apply_web(self, ex, inj, mode):
-        results, ok_all = [], True
+    def _apply_web(self, ex, inj, mode, teams=("",)):
+        results, ok_all, here = [], True, {s["id"] for s in self.web_sites()}
         for w in inj["web"]:
             pp = self.ex_file(ex, w["page"]) if (w["action"] != "restore" and w["page"]) else None
             if w["action"] != "restore" and w["page"] and pp is None:
                 results.append(f"{w['site']}: page missing '{w['page']}'")
                 ok_all = False
                 continue
-            good, msg = self.set_site(w["site"], w["action"], page=w["page"] or None, page_path=pp, mode=mode)
-            ok_all &= good
-            results.append(msg)
+            # Each team's own copy, or the one site they share
+            for sid in dict.fromkeys(f"{t}.{w['site']}" if t and f"{t}.{w['site']}" in here else w["site"] for t in teams):
+                good, msg = self.set_site(sid, w["action"], page=w["page"] or None, page_path=pp, mode=mode)
+                ok_all &= good
+                results.append(msg)
         return ok_all, "Web: " + " | ".join(results)
 
     def adhoc(self, data: dict):
@@ -1369,26 +1639,41 @@ class Panel:
             el = self.elapsed()
         roles = data.get("to_roles") or []
         emails = [e.strip() for e in re.split(r"[,;\s]+", data.get("to_emails", "")) if e.strip()]
-        people, extra = self._resolve(roles, emails, participants)
-        to = [formataddr((p.get("name", ""), p["email"])) for p in people] + extra
-        if not to:
+        teams = self._pick_teams(data.get("teams"))
+        sites, sent, problems = self.web_sites() if teams != [""] else [], 0, []
+        # One message for each team, so they don't see each other's addresses. Typed addresses get their own.
+        batches = [(t, [formataddr((p.get("name", ""), p["email"])) for p in self._resolve(roles, [], participants, t)[0]]) for t in teams]
+        extra = self._resolve([], emails, participants)[1]
+        if teams == [""]:
+            batches = [("", batches[0][1] + extra)]
+        elif extra:
+            batches.append(("", extra))
+        batches = [(t, to) for t, to in batches if to]
+        if not batches:
             return False, "No recipients selected"
-        from_addr = (data.get("from_email") or "").strip().replace("{domain}", self.cfg["mail_domain"])
-        if not EMAIL_RE.match(from_addr):
-            return False, "Sender address is not valid"
-        ph = self._placeholders(ex, el)
-        subject = safe_fill(data.get("subject", ""), ph)
-        try:
-            self.send_mail(data.get("from_name", ""), from_addr, to, subject, safe_fill(data.get("body", ""), ph),
-                           priority="high" if data.get("high") else "normal")
-        except Exception as e:
-            self.log("error", f"Ad-hoc email failed: {e}")
-            return False, f"Send failed: {e}"
+        for team, to in batches:
+            from_addr = (data.get("from_email") or "").strip().replace("{domain}", self.cfg["mail_domain"])
+            if team and from_addr.endswith("@" + self.cfg["mail_domain"]):
+                from_addr = from_addr.split("@")[0] + "@" + self.domain(team)
+            if not EMAIL_RE.match(from_addr):
+                return False, "Sender address is not valid"
+            ph = self._placeholders(ex, el, team)
+            fill = lambda text: self.for_team(safe_fill(text, ph), team, sites)
+            subject = fill(data.get("subject", ""))
+            try:
+                self.send_mail(data.get("from_name", ""), from_addr, to, subject, fill(data.get("body", "")),
+                               priority="high" if data.get("high") else "normal")
+                sent += len(to)
+            except Exception as e:
+                problems.append(f"{self.team_name(team)}: {e}" if team else str(e))
+        if problems:
+            self.log("error", f"Ad-hoc email failed: {'; '.join(problems)}")
+            return False, f"Send failed: {'; '.join(problems)}"
         with self.lock:
-            self.state["adhoc"].append({"t": now(), "el": el, "subject": subject, "to": len(to), "from": from_addr})
-            self.log("ok", f"Ad-hoc email '{subject}' to {len(to)} recipient(s)")
+            self.state["adhoc"].append({"t": now(), "el": el, "subject": subject, "to": sent, "from": from_addr})
+            self.log("ok", f"Ad-hoc email '{subject}' to {sent} recipient(s)")
             self.save_state()
-        return True, f"Sent to {len(to)} recipient(s)"
+        return True, f"Sent to {sent} recipient(s)"
 
     def scheduler_loop(self) -> None:
         tick = 0
@@ -1400,6 +1685,8 @@ class Panel:
                     self.refresh_services()
                 except Exception:
                     pass
+            if tick % 10 == 3 and self.state["teams"]:
+                threading.Thread(target=self.sort_mail, daemon=True).start()
             if tick % 30 == 5 and not self.logo["on_slides"] and self.cfg.get("slides_url"):
                 threading.Thread(target=self.send_logo, daemon=True).start()  # never holds up an inject
             due = []
@@ -1421,16 +1708,27 @@ class Panel:
                 threading.Thread(target=self.fire, args=(inj_id, "auto", True), daemon=True).start()
 
     # ---- participants & accounts
+    def _home_address(self, email: str, team: str, gone: list = ()) -> str:
+        """Someone's address follows their team: sam@ripple.rpl is sam@blue.ripple.rpl in Blue. Other domains are left alone."""
+        local, _, dom = email.partition("@")
+        ours = {self.domain(t) for t in ["", *gone, *(t["id"] for t in self.state["teams"])]}
+        return f"{local}@{self.domain(team)}" if not dom or dom in ours else email
+
     def normalise_participants(self, rows: list):
-        dom = self.cfg["mail_domain"]
+        ids = {k: t["id"] for t in self.state["teams"] for k in (t["name"].lower(), t["id"])}
         out, errors, seen = [], [], set()
         for n, r in enumerate(rows, 1):
             email = str(r.get("email", "")).strip().lower()
             name = str(r.get("name", "")).strip()
             if not email and name:
                 email = re.sub(r"[^a-z0-9.]+", ".", name.lower()).strip(".")
-            if email and "@" not in email:
-                email = f"{email}@{dom}"
+            wanted = str(r.get("team", "")).strip()
+            team = ids.get(wanted.lower(), "")
+            if wanted and ids and not team:
+                errors.append(f"Row {n}: there is no team called {wanted}")
+                continue
+            if email:
+                email = self._home_address(email, team)
             if not EMAIL_RE.match(email):
                 errors.append(f"Row {n}: '{email or '(blank)'}' is not a valid address")
                 continue
@@ -1446,6 +1744,7 @@ class Panel:
                 "email": email,
                 "name": name or email.split("@")[0].replace(".", " ").title(),
                 "role": str(r.get("role", "")).strip() or "Participant",
+                "team": team,
                 "password": password or gen_password(),
             })
         return out, errors
@@ -1518,12 +1817,14 @@ class Panel:
         vfile = self.cfg.get("postfix_virtual_file", "").strip()
         if vfile:
             try:
-                aliases = []
+                aliases, ids = [], [t["id"] for t in self.state["teams"]]
+                if wc:  # the facilitator's own address works with a team in front too
+                    aliases += [f"{wc.split('@')[0]}@{self.domain(t)} {wc}" for t in ids]
                 if wc and ex:
                     have = {p["email"] for p in people}
                     senders = list(ex["personas"]) + [i["from"] for i in ex["injects"]]
-                    for key in senders:  # a sender that isn't a persona is an address, or blank for Exercise Control
-                        addr = self.persona(ex, key)[1].strip().lower()
+                    # a sender that isn't a persona is an address, or blank for Exercise Control
+                    for addr in {self.persona(ex, key, t)[1].strip().lower() for key in senders for t in ["", *ids]}:
                         if EMAIL_RE.match(addr) and addr not in have and addr != wc.lower():
                             aliases.append(f"{addr} {wc}")
                 if wc:  # and to the addresses printed on the organisations' websites
@@ -1537,7 +1838,9 @@ class Panel:
                 report.append({"ok": False, "msg": f"Postfix virtual: {e}"})
 
     # ---- reset
-    def reset_preview(self) -> list:
+    def reset_preview(self, team: str = "") -> list:
+        if team:
+            return self._team_reset_preview(team)
         n = len(self.state["participants"])
         cmds = self.cfg.get("mail_wipe_commands", [])
         extra = self.cfg.get("reset_extra_paths", [])
@@ -1562,9 +1865,9 @@ class Panel:
             {"id": "web", "label": "Restore defaced / offline websites", "default": altered > 0, "disabled": not sites,
              "detail": (f"{altered} of {len(sites)} site(s) currently altered — put them back to normal"
                         if sites else "No websites configured (Settings - Websites)")},
-            {"id": "content", "label": "Undo news and pages written on the websites", "default": bool(kept), "disabled": not kept,
-             "detail": (f"Puts each website's news, pages, comments and pictures back as they were when the exercise started, {when}. "
-                        "Anything written since then is deleted. Accounts are kept." if kept else
+            {"id": "content", "label": "Undo everything changed on the websites", "default": bool(kept), "disabled": not kept,
+             "detail": (f"Puts each website's news, pages, pictures, settings and accounts back as they were when the exercise started, {when}. "
+                        "Anything written or added since then is deleted." if kept else
                         "Nothing to undo: no exercise has started since the last reset" if self.cfg.get("site_content_command") else
                         "Not available on this server")},
             {"id": "paths", "label": "Clear extra state paths", "default": bool(extra), "disabled": not extra,
@@ -1592,13 +1895,34 @@ class Panel:
             n += 1
         return n
 
-    def reset(self, steps: list) -> list:
+    def _team_reset_preview(self, team: str) -> list:
+        name, n = self.team_name(team), sum(p.get("team") == team for p in self.state["participants"])
+        kept, cmds = self.cfg.get("site_content_command") and self.state.get("site_content_at"), self.cfg.get("team_reset_commands", [])
+        altered = sum(s["team"] == team and (self.state["site_state"].get(s["id"], {}).get("status", "normal") != "normal"
+                      or s["id"] in self.state["site_switched"]) for s in self.web_sites())
+        return [
+            {"id": "mail", "label": f"Empty {name}'s mailboxes", "default": True, "detail": f"{n} mailbox(es), and {name}'s folder in the facilitator's mailbox."},
+            {"id": "shares", "label": f"Clear {name}'s files", "default": True, "detail": "Everything in the team's two shared folders."},
+            {"id": "web", "label": f"Restore {name}'s defaced or offline websites", "default": altered > 0, "disabled": not altered,
+             "detail": f"{altered} site(s) currently altered."},
+            {"id": "content", "label": f"Undo everything {name} changed on its websites", "default": bool(kept), "disabled": not kept,
+             "detail": "Pages, news, settings and accounts go back to how they were when the exercise started." if kept
+                       else "Nothing to undo: no exercise has started since the last reset."},
+            {"id": "commands", "label": f"Reset {name}'s social sites", "default": bool(cmds), "disabled": not cmds,
+             "detail": "Removes the posts and accounts its people made." if cmds else "Not available on this server."},
+        ]
+
+    def reset(self, steps: list, team: str = "") -> list:
+        """With a team, only what belongs to it. The clock, injects and slides are everyone's, so they stay as they are."""
         report = []
+        if team:
+            steps = [s for s in steps if s in ("mail", "shares", "web", "content", "commands")]
         steps = set(steps)
         with self.lock:
-            if self.state["clock"]["status"] == "running":
+            if self.state["clock"]["status"] == "running" and not team:
                 self._clock_action("end")
-            people = [dict(p) for p in self.state["participants"]]
+            people = [dict(p) for p in self.state["participants"] if not team or p.get("team") == team]
+            teams = [t for t in self.state["teams"] if not team or t["id"] == team]
         if "run" in steps:
             with self.lock:
                 self._rewind()
@@ -1612,7 +1936,13 @@ class Panel:
                     if not ok:
                         fails += 1
                         report.append({"step": "Mail", "ok": False, "msg": msg})
-            if self.dry:
+            wc, wipe = self.cfg.get("white_cell_address"), self.cfg.get("mail_folder_wipe_command")
+            for t in teams if wc and wipe else []:
+                ok, msg = self.run(wipe, to=wc, folder=t["name"])
+                if not ok:
+                    fails += 1
+                    report.append({"step": "Mail", "ok": False, "msg": msg})
+            if self.dry and not team:
                 try:
                     self._wipe_contents(self.local_path(self.cfg["outbox_dir"]))
                 except Exception as e:
@@ -1622,7 +1952,7 @@ class Panel:
             try:
                 if self.cfg.get("reset_shares_mode") == "dropped":
                     n = 0
-                    for f in self.state["dropped_files"]:
+                    for f in [f for f in self.state["dropped_files"] if not team or f"/teams/{team}/" in f]:
                         try:
                             Path(f).unlink()
                             n += 1
@@ -1632,8 +1962,9 @@ class Panel:
                 else:
                     root = self.sys_path(self.cfg["shares_root"])
                     n = 0
+                    own = [d for t in (root / "teams").iterdir() if not team or t.name == team for d in t.iterdir()] if (root / "teams").is_dir() else []
                     if root.exists():
-                        for child in root.iterdir():
+                        for child in own + ([] if team else [c for c in root.iterdir() if c.name != "teams"]):
                             if child.is_dir() and not child.is_symlink():
                                 n += self._wipe_contents(child)   # keep the role folder itself
                             else:
@@ -1641,19 +1972,20 @@ class Panel:
                                 n += 1
                     report.append({"step": "Shares", "ok": True, "msg": f"{n} item(s) removed under {root}"})
                 with self.lock:
-                    self.state["dropped_files"] = []
+                    self.state["dropped_files"] = [f for f in self.state["dropped_files"] if team and f"/teams/{team}/" not in f]
             except Exception as e:
                 report.append({"step": "Shares", "ok": False, "msg": str(e)})
         if "web" in steps:
             done, fails = 0, 0
-            for s in self.web_sites():
+            sites = [s for s in self.web_sites() if not team or s["team"] == team]
+            for s in sites:
                 if self.state["site_state"].get(s["id"], {}).get("status", "normal") != "normal":
                     good, msg = self.set_site(s["id"], "restore", mode="reset")
                     done += 1
                     if not good:
                         fails += 1
                         report.append({"step": "Websites", "ok": False, "msg": msg})
-            known = {s["id"] for s in self.web_sites()}
+            known = {s["id"] for s in sites}
             back = {sid: on for sid, on in self.state["site_switched"].items() if sid in known}
             if back:  # sites that injects turned on or off
                 good, msg = self.switch_sites(back, "reset")
@@ -1662,8 +1994,8 @@ class Panel:
                     report.append({"step": "Websites", "ok": False, "msg": msg})
             report.append({"step": "Websites", "ok": fails == 0, "msg": f"{done} site(s) restored, {fails} failure(s)"})
         if "content" in steps and self.cfg.get("site_content_command") and self.state.get("site_content_at"):
-            ok, msg = self.run(self.cfg["site_content_command"] + " restore")
-            if ok:
+            ok, msg = self.run(self.cfg["site_content_command"] + " restore" + (f" {team}" if team else ""))
+            if ok and not team:
                 with self.lock:
                     self.state["site_content_at"] = 0
             report.append({"step": "News and pages", "ok": ok, "msg": "Back as they were when the exercise started" if ok else msg})
@@ -1675,14 +2007,14 @@ class Panel:
                 except Exception as e:
                     report.append({"step": "Paths", "ok": False, "msg": f"{p}: {e}"})
         if "commands" in steps:
-            for cmd in self.cfg.get("reset_commands", []):
-                ok, msg = self.run(cmd)
+            for cmd in self.cfg.get("team_reset_commands" if team else "reset_commands", []):
+                ok, msg = self.run(cmd, team=team)
                 report.append({"step": "Command", "ok": ok, "msg": msg})
         with self.lock:
             if "log" in steps:
                 self.state["log"] = []
             bad = sum(1 for r in report if not r["ok"])
-            self.log("error" if bad else "ok", f"Soft reset complete ({', '.join(sorted(steps))})" + (f" - {bad} problem(s)" if bad else ""))
+            self.log("error" if bad else "ok", f"Soft reset complete{' for ' + self.team_name(team) if team else ''} ({', '.join(sorted(steps))})" + (f" - {bad} problem(s)" if bad else ""))
             self.save_state()
         return report
 
@@ -1760,7 +2092,7 @@ class Panel:
 
     def setup_options(self) -> dict:
         server = bool(self.cfg.get("setup_command"))
-        sites = self.web_sites()
+        sites = [s for s in self.web_sites() if not s["team"]]
         return {
             "ok": True,
             "first_time": not self.cfg.get("setup_done"),
@@ -1771,7 +2103,8 @@ class Panel:
             "incident_types": self.choices("incident_type"),
             "exercises": [dict({k: e[k] for k in ("id", "title", "sector", "incident_type")}, sites=self.exercise_sites(e, sites))
                           for e in self.matching_exercises()],
-            "websites": [{k: s.get(k, "") for k in ("id", "host", "title", "about", "kind", "on")} for s in sites if s["switchable"]],
+            "websites": [{k: s.get(k, "") for k in ("id", "host", "title", "about", "kind", "on")} for s in sites
+                         if s["switchable"] and not self.state["teams"]],  # with teams, the websites follow the exercise
             "time_zones": self.time_zones() if server else [],
             "time_zone": self.current_time_zone(),
             "shares": server and (self.dry or any(x["label"] == "File shares" for x in self.logins())),
@@ -1884,7 +2217,7 @@ class Panel:
             if ex:
                 ex_view = {k: v for k, v in ex.items() if k != "path"}
                 ex_view["personas"] = {k: {"name": self.persona(ex, k)[0], "email": self.persona(ex, k)[1]} for k in ex["personas"]}
-                ex_view["sites"] = self.exercise_sites(ex, sites)
+                ex_view["sites"] = self.needed_hosts(ex, sites)
                 ex_view["injects"] = [dict(i, state=self.inject_state(i)) for i in ex["injects"]]
             return {
                 "version": VERSION,
@@ -1901,11 +2234,16 @@ class Panel:
                                "made_here": e["made_here"], "draft": e["draft"],
                                "errors": e["errors"], "warnings": e["warnings"]} for e in self.exercises.values()],
                 "participants": self.state["participants"],
+                "teams": [dict(t, **self.team_login(t["id"])) for t in self.state["teams"]],
+                "teams_ready": bool(self.cfg.get("teams_command") or self.dry),
+                "team_setup": self.state["team_setup"],
+                "team_login": self.team_login(),
                 "websites": [dict(s, state=self.state["site_state"].get(s["id"], {"status": "normal"})) for s in sites],
                 "web_discovery": getattr(self, "_disc_report", {}),
                 "web_pages": self.web_pages(),
                 "adhoc": self.state["adhoc"][-50:],
                 "config": {k: self.cfg.get(k) for k in EDITABLE},
+                "own_sites": self.team_sites(ex)[1] if ex else [],
                 "services": self.services,
                 "log": self.state["log"][-300:],
             }
@@ -1963,7 +2301,8 @@ class Handler(BaseHTTPRequestHandler):
     # GET
     def do_GET(self):
         path = urlparse(self.path).path
-        page = {"/": ("ui.html", "text/html"), "/index.html": ("ui.html", "text/html"), "/builder.js": ("builder.js", "text/javascript")}.get(path)
+        page = {"/": ("ui.html", "text/html"), "/index.html": ("ui.html", "text/html"), "/builder.js": ("builder.js", "text/javascript"),
+                "/sheets.js": ("sheets.js", "text/javascript")}.get(path)
         if page:
             body = (BASE / page[0]).read_bytes()
             self.send_response(200)
@@ -1973,6 +2312,8 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return
+        if path == "/team" or path.startswith("/team/"):
+            return self.team_sheet(path[len("/team/"):])
         if path == "/api/session":
             return self.send_json({"authed": bool(self.session()),
                                    "needs_setup": not self.panel.cfg.get("admin_password_hash"),
@@ -1997,13 +2338,58 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_file(f.name, f.read_bytes(), view=bool(q.get("view")))
             except Refused as e:
                 return self.send_json({"ok": False, "error": str(e)}, 400)
+        if path == "/api/sheets":
+            return self.send_json(self.panel.sheets.overview())
+        if path == "/api/sheets/print":
+            q = parse_qs(urlparse(self.path).query, keep_blank_values=True)
+            return self.send_page(*self.panel.sheets.print_page(q["team"][0] if "team" in q else None))
         if path == "/api/reset/preview":
-            return self.send_json({"ok": True, "steps": self.panel.reset_preview()})
+            team = parse_qs(urlparse(self.path).query).get("team", [""])[0]
+            if team and not self.panel.team_name(team):
+                return self.send_json({"ok": False, "error": "Unknown team"}, 400)
+            return self.send_json({"ok": True, "steps": self.panel.reset_preview(team)})
         self.send_json({"ok": False, "error": "Not found"}, 404)
+
+    # The page participants open. It needs a team's code, and never the facilitator's sign-in.
+    def team_sheet(self, code="", posted=None):
+        sheets = self.panel.sheets
+        wrong = False
+        if posted is not None:
+            code = posted.get("code", [""])[0]
+        if code or posted is not None:
+            team = sheets.team_for(code)
+            if team or posted is not None and "leave" in posted:
+                self.send_response(303)
+                self.send_header("Location", "./")
+                self.send_header("Set-Cookie", f"rp_team={re.sub('[^A-Za-z0-9]', '', code)}; HttpOnly; SameSite=Lax; Path=/; Max-Age={SESSION_TTL}" if team
+                                 else "rp_team=; Path=/; Max-Age=0")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            time.sleep(1)  # slows down guessing
+            wrong = True
+        m = re.search(r"rp_team=([A-Za-z0-9-]+)", self.headers.get("Cookie", ""))
+        team = sheets.team_for(m[1]) if m and not wrong else None
+        self.send_page(*(sheets.team_page(team) if team else sheets.code_page(wrong)))
+
+    def send_page(self, html, policy):
+        body = html.encode()
+        self.send_response(200)
+        for k, v in {"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Security-Policy": policy,
+                     "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Content-Length": str(len(body))}.items():
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(body)
 
     # POST
     def do_POST(self):
         path = urlparse(self.path).path
+        if path == "/team/":
+            try:
+                n = min(int(self.headers.get("Content-Length", 0)), 1000)
+            except ValueError:
+                n = 0
+            return self.team_sheet(posted=parse_qs(self.rfile.read(max(n, 0)).decode("utf-8", "replace")))
         if self.headers.get("X-Ripple") != "1":
             return self.send_json({"ok": False, "error": "Bad request"}, 400)
         if path in ("/api/builder/upload", "/api/builder/import"):
@@ -2104,7 +2490,7 @@ class Handler(BaseHTTPRequestHandler):
             P.log("info", f"Exercises reloaded ({len(P.exercises)} found)")
             return {"ok": True}
         if path == "/api/inject/fire":
-            ok, msg = P.fire(d.get("id", ""), "manual")
+            ok, msg = P.fire(d.get("id", ""), "manual", teams=d.get("teams"))
             return {"ok": ok, "message": msg, "error": None if ok else msg}
         if path in ("/api/inject/hold", "/api/inject/skip", "/api/inject/requeue"):
             ok, msg = P.set_inject(d.get("id", ""), path.rsplit("/", 1)[1], d.get("hold"))
@@ -2125,6 +2511,14 @@ class Handler(BaseHTTPRequestHandler):
             ex = P.active()
             ok, msg = P.match_sites(ex) if ex else (False, "Choose an exercise first.")
             return {"ok": ok, "message": msg, "error": None if ok else msg}
+        if path == "/api/teams":
+            if not isinstance(d.get("teams"), list) or not all(isinstance(t, dict) for t in d["teams"]):
+                return {"ok": False, "error": "Send the list of teams"}
+            ok, msg = P.save_teams(d["teams"])
+            return {"ok": ok, "message": msg, "error": None if ok else msg}
+        if path == "/api/teams/retry":
+            P.set_up_teams()
+            return {"ok": True}
         if path == "/api/participants/save":
             ok, errors, report = P.save_participants(d.get("participants", []))
             if errors:
@@ -2133,10 +2527,15 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/participants/sync":
             report = P.sync_accounts()
             return {"ok": True, "report": report}
+        if path == "/api/sheets":
+            return P.sheets.change(d)
         if path == "/api/reset":
             if d.get("confirm") != "RESET":
                 return {"ok": False, "error": "Type RESET to confirm"}
-            return {"ok": True, "report": P.reset(d.get("steps", []))}
+            team = str(d.get("team") or "")
+            if team and not P.team_name(team):
+                return {"ok": False, "error": "Unknown team"}
+            return {"ok": True, "report": P.reset(d.get("steps", []), team)}
         if path == "/api/settings":
             ok, changed = P.save_settings(d.get("config", {}))
             return {"ok": ok, "changed": changed, "error": None if ok else changed}
@@ -2185,6 +2584,8 @@ def main():
 
     Handler.panel = panel
     panel.refresh_services()
+    if panel.cfg.get("teams_command") and (panel.state["team_setup"]["status"] == "failed" or not panel.state["team_password"]):
+        panel.set_up_teams()  # stopped half way last time, or this server was updated to have teams
     threading.Thread(target=panel.scheduler_loop, daemon=True).start()
     host = a.host or panel.cfg["listen_host"]
     port = a.port or int(panel.cfg["listen_port"])

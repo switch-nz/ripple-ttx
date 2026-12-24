@@ -1,0 +1,310 @@
+#!/usr/bin/env python3
+"""ripple-teams             (run by the control panel, with JSON on standard input)
+ripple-teams accounts     puts back the teams' website and social accounts, after a reset
+
+Gives each team its own copy of the exercise's websites, the social and news sites and
+the file shares, and one login that runs them. Standard input says what there should be:
+
+  {"teams": [{"id": "blue", "name": "Blue", "password": "..."}],
+   "single": {"password": "..."},          the login when there are no teams
+   "copy": ["aquaflow-water.rpl"],         websites each team gets a copy of
+   "own": ["aquaflow-water.rpl"],          the ones it can sign in to and change
+   "mail_domain": "ripple.rpl"}
+
+A copy's address is the original's with the team in front: blue.aquaflow-water.rpl. What
+exists already is kept, and everything belonging to a team that's no longer listed is
+deleted. Parts of RIPPLE that aren't installed are skipped. The control panel turns
+websites on and off, so a new copy starts switched off.
+"""
+import fcntl, hashlib, json, os, pathlib, re, shutil, subprocess, sys
+
+SITES, SOCIAL = pathlib.Path("/var/www/html"), pathlib.Path("/var/www/teams")
+AVAILABLE, ENABLED = pathlib.Path("/etc/nginx/sites-available"), pathlib.Path("/etc/nginx/sites-enabled")
+SHARES, SAMBA = pathlib.Path("/srv/ripple/shares/teams"), pathlib.Path("/etc/samba/ripple-teams.conf")
+KEPT, CREDS = pathlib.Path("/etc/ripple/teams.json"), pathlib.Path("/root/ripple/credentials.txt")
+APPS = ("why", "fakebook", "linkup", "things")
+TEAM = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,14}[a-z0-9])?")
+HOST = re.compile(r"[a-z0-9-]+(?:\.[a-z0-9-]+)+")
+problems = []
+
+
+def run(*cmd, text=None, **kw):
+    r = subprocess.run([str(c) for c in cmd], input=text, capture_output=True, text=True, **kw)
+    if r.returncode:
+        raise RuntimeError(f"{pathlib.Path(str(cmd[0])).name}: {(r.stderr.strip() or r.stdout.strip())[-300:]}")
+    return r.stdout.strip()
+
+
+def sql(text):
+    return run("mariadb", "-N", text=text)
+
+
+def settings(path):
+    """NAME=value lines."""
+    try:
+        return dict(line.split("=", 1) for line in path.read_text().splitlines() if "=" in line and line[0] != "#")
+    except OSError:
+        return {}
+
+
+def attempt(what, do, *args):
+    """One part failing shouldn't cost a team the rest of its setup."""
+    try:
+        return do(*args)
+    except (RuntimeError, OSError, KeyError, ValueError) as e:
+        problems.append(f"{what}: {e}")
+
+
+def write(path, text, mode=0o644):
+    tmp = path.with_name(path.name + ".new")
+    tmp.write_text(text, encoding="utf-8")
+    tmp.chmod(mode)
+    tmp.replace(path)
+
+
+def credential(label, text=None):
+    if not CREDS.exists():
+        return
+    lines = [x for x in CREDS.read_text(encoding="utf-8").splitlines() if not x.startswith(label + ": ")]
+    write(CREDS, "\n".join(lines + ([f"{label}: {text}"] if text else [])) + "\n", 0o600)
+
+
+def login(team):
+    return f"team-{team}" if team else "team"
+
+
+def database(name, source, *leave_out):
+    """A new database with a copy of another one's tables."""
+    sql(f"DROP DATABASE IF EXISTS `{name}`; CREATE DATABASE `{name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;")
+    dump = subprocess.Popen(["mariadb-dump", "--single-transaction", source], stdout=subprocess.PIPE)
+    done = subprocess.run(["mariadb", name], stdin=dump.stdout, capture_output=True, text=True)
+    dump.stdout.close()
+    if dump.wait() or done.returncode:
+        raise RuntimeError(f"couldn't copy the database {source}: {done.stderr.strip()[-200:]}")
+
+
+# ---- websites (WordPress)
+def wp(root, *args, text=None):
+    return run("runuser", "-u", "www-data", "--", "env", "WP_CLI_CACHE_DIR=/tmp/wp-cli-cache",
+               "wp", f"--path={root}", *args, text=text, cwd="/")
+
+
+def about(root):
+    try:
+        return json.loads((root / ".ripple-site.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def original(conf):
+    """A site's nginx settings, even while an exercise has it returning errors."""
+    kept = conf.with_name(conf.name + ".ripple-orig")
+    return (kept if kept.exists() else conf).read_text(encoding="utf-8")
+
+
+def copy_site(team, host):
+    base, new = SITES / host, f"{team}.{host}"
+    root = SITES / new
+    if (root / ".ripple-site.json").exists() or not (base / "wp-config.php").exists():
+        return  # the description is written last, so a copy that has one is finished
+    db = f"team_{team.replace('-', '_')}_{hashlib.sha256(host.encode()).hexdigest()[:8]}"
+    password = os.urandom(16).hex()
+    root.mkdir(exist_ok=True)
+    run("rsync", "-a", "--delete", "--exclude=/index.html", "--exclude=/ripple_503.html", "--exclude=/.ripple-web-backup",
+        "--exclude=/.ripple-site.json", f"{base}/", f"{root}/")
+    database(db, wp(base, "config", "get", "DB_NAME"))
+    sql(f"CREATE USER IF NOT EXISTS '{db}'@'localhost' IDENTIFIED BY '{password}'; ALTER USER '{db}'@'localhost' IDENTIFIED BY '{password}';"
+        f"GRANT ALL PRIVILEGES ON `{db}`.* TO '{db}'@'localhost';")
+    for name, value in (("DB_NAME", db), ("DB_USER", db), ("DB_PASSWORD", password)):
+        wp(root, "config", "set", name, value, "--quiet")
+    # Addresses in pages and settings, including email addresses, become the team's own
+    wp(root, "search-replace", host, new, "--all-tables", "--quiet")
+    conf = original(AVAILABLE / host)
+    conf = re.sub(r"(server_name\s+)[^;]+;", rf"\g<1>{new};", conf, count=1).replace(f"root {base};", f"root {root};")
+    write(AVAILABLE / new, conf)
+    d = about(base)
+    d.update(team=team, emails=[e.replace("@" + host, "@" + new) for e in d.get("emails", [])])
+    write(root / ".ripple-site.json", json.dumps(d))
+    print(f"{new}: made")
+
+
+def drop_site(root):
+    wanted = re.search(r"define\(\s*'DB_NAME',\s*'(team_[a-z0-9_]+)'", (root / "wp-config.php").read_text()) if (root / "wp-config.php").exists() else None
+    if wanted:
+        sql(f"DROP DATABASE IF EXISTS `{wanted[1]}`; DROP USER IF EXISTS '{wanted[1]}'@'localhost';")
+    for conf in (ENABLED / root.name, AVAILABLE / root.name, AVAILABLE / f"{root.name}.ripple-orig"):
+        conf.unlink(missing_ok=True)
+    shutil.rmtree(root)
+
+
+# An administrator of this one site. ripple-guard.php keeps the facilitator's account and the server out of reach.
+WP_ACCOUNT = r"""
+$a = json_decode(stream_get_contents(STDIN), true);
+require_once ABSPATH . 'wp-admin/includes/user.php';
+$owner = get_user_by('login', $a['owner']);
+foreach (get_users(['meta_key' => 'ripple_team']) as $u) {
+    if ($u->user_login !== $a['login']) { wp_delete_user($u->ID, $owner ? $owner->ID : null); }
+}
+$u = get_user_by('login', $a['login']);
+$id = $u ? $u->ID : wp_insert_user(['user_login' => $a['login'], 'user_pass' => $a['password'], 'user_email' => $a['email'], 'display_name' => $a['name']]);
+if (is_wp_error($id)) { WP_CLI::error($id->get_error_message()); }
+$u = new WP_User($id);
+if (!wp_check_password($a['password'], $u->user_pass, $id)) { wp_set_password($a['password'], $id); }
+$u->set_role('administrator');
+update_user_meta($id, 'ripple_team', 1);
+"""
+
+
+def site_login(host, team, password):
+    root = SITES / host
+    if not (root / "wp-config.php").exists():
+        return
+    if not (root / "wp-content/mu-plugins/ripple-guard.php").exists():
+        raise RuntimeError("left out, because ripple-guard.php isn't on this site")
+    for name in ("WP_HOME", "WP_SITEURL"):  # so nobody can cut the site off by changing its address
+        wp(root, "config", "set", name, f"http://{host}", "--quiet")
+    wp(root, "eval", WP_ACCOUNT, text=json.dumps({"login": login(team), "password": password, "email": f"web@{host}",
+                                                  "name": about(root).get("title") or host, "owner": env.get("WP_ADMIN_USER", "")}))
+
+
+# ---- social and news sites
+def copy_social(team, app):
+    base, root, new = pathlib.Path("/var/www") / app, SOCIAL / team / app, f"{team}.{app}.{tld}"
+    if (ENABLED / new).exists() and root.exists() or not (base / "api.php").exists():
+        return
+    db = f"team_{team.replace('-', '_')}_{app}"
+    root.mkdir(parents=True, exist_ok=True)
+    run("rsync", "-a", "--delete", "--exclude=/.ripple-web-backup", f"{base}/", f"{root}/")
+    kept = base / ".ripple-web-backup/index.html"  # the front page, if an exercise has replaced it
+    if kept.exists():
+        shutil.copy2(kept, root / "index.html")
+    (root / "ripple_503.html").unlink(missing_ok=True)
+    database(db, f"{app}_db")
+    sql(f"DELETE FROM `{db}`.sessions; GRANT ALL PRIVILEGES ON `{db}`.* TO '{social['SOCIAL_DB_USER']}'@'localhost';")
+    conf = original(AVAILABLE / f"{app}.{tld}")
+    conf = re.sub(r"(server_name\s+)[^;]+;", rf"\g<1>{new};", conf, count=1).replace(f"root {base};", f"root {root};")
+    conf = re.sub(r"(?m)^(\s*)fastcgi_param DB_USER .*$", rf"\g<0>\n\1fastcgi_param DB_NAME {db};", conf)
+    write(AVAILABLE / new, conf)
+    (ENABLED / new).symlink_to(AVAILABLE / new)
+    print(f"{new}: made")
+
+
+def drop_social(team):
+    for app in APPS:
+        for conf in (ENABLED / f"{team}.{app}.{tld}", AVAILABLE / f"{team}.{app}.{tld}", AVAILABLE / f"{team}.{app}.{tld}.ripple-orig"):
+            conf.unlink(missing_ok=True)
+        if (SOCIAL / team / app).exists():
+            sql(f"DROP DATABASE IF EXISTS `team_{team.replace('-', '_')}_{app}`;")
+    shutil.rmtree(SOCIAL / team, ignore_errors=True)
+
+
+def social_login(team, password, hosts, before):
+    """The organisation's own account on each social site. Its password is the team's."""
+    if not hosts:
+        return
+    host = hosts[0]
+    d = about(SITES / host)
+    account = {"username": host.split(".")[0].replace("-", "_"), "name": d.get("title") or host, "about": d.get("about", ""),
+               "website": f"http://{team + '.' if team else ''}{host}/", "password": password, "before": before}
+    for app in APPS[:3]:
+        root = SOCIAL / team / app if team else pathlib.Path("/var/www") / app
+        if (root / "api.php").exists():
+            db = f"team_{team.replace('-', '_')}_{app}" if team else f"{app}_db"
+            attempt(f"{app} account", lambda: run(
+                "runuser", "-u", "www-data", "--", "env", f"DB_NAME={db}", "php", "/usr/local/lib/ripple/social-account.php", root,
+                text=json.dumps(dict(account, db_user=social["SOCIAL_DB_USER"], db_pass=social["SOCIAL_DB_PASS"])), cwd="/"))
+
+
+# ---- file shares:  \\ripple.rpl\blue  to work in, and  \\ripple.rpl\blue-injects  to read
+def share(team, password):
+    user = login(team)
+    if subprocess.run(["id", user], capture_output=True).returncode:
+        run("useradd", "--system", "--no-create-home", "--shell", "/usr/sbin/nologin", user)
+    run("smbpasswd", "-s", "-a", user, text=f"{password}\n{password}\n")
+    run("smbpasswd", "-e", user)
+    for part in ("files", "injects"):
+        run("install", "-d", "-o", "root", "-g", "ripple-share", "-m", "2775", SHARES / team / part)
+
+
+def drop_share(team):
+    subprocess.run(["smbpasswd", "-x", login(team)], capture_output=True)
+    subprocess.run(["userdel", login(team)], capture_output=True)
+    shutil.rmtree(SHARES / team, ignore_errors=True)
+
+
+def share_settings(teams):
+    text = "# Written by ripple-teams\n"
+    for t in teams:
+        for name, part, writers in ((t["id"], "files", f" {login(t['id'])}"), (f"{t['id']}-injects", "injects", "")):
+            text += (f"\n[{name}]\n   path = {SHARES / t['id'] / part}\n   browseable = yes\n   access based share enum = yes\n"
+                     f"   valid users = {login(t['id'])} @ripple-share\n   write list = @ripple-share{writers}\n   read only = yes\n"
+                     "   force group = ripple-share\n   create mask = 0664\n   directory mask = 2775\n")
+    if text != (SAMBA.read_text() if SAMBA.exists() else ""):
+        write(SAMBA, text)
+        run("smbcontrol", "smbd", "reload-config")
+
+
+# ---- all of it
+def accounts(d, before):
+    for t in d["teams"] or [dict(d["single"], id="")]:
+        for host in d["own"]:
+            there = f"{t['id']}.{host}" if t["id"] else host
+            attempt(f"{there} login", site_login, there, t["id"], t["password"])
+        if social:
+            social_login(t["id"], t["password"], d["own"], before)
+
+
+def main():
+    lock = open("/run/ripple-teams.lock", "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    old = json.loads(KEPT.read_text(encoding="utf-8")) if KEPT.exists() else {}
+    if sys.argv[1:] == ["accounts"]:
+        if old:
+            accounts(old, None)
+        return
+    if len(sys.argv) > 1:
+        sys.exit(__doc__)
+    d = json.load(sys.stdin)
+    ids = [t["id"] for t in d["teams"]]
+    if not all(TEAM.fullmatch(i) for i in ids) or not all(HOST.fullmatch(h) for h in d["copy"] + d["own"]):
+        sys.exit("Those team names or websites can't be used")
+
+    gone = [t for t in old.get("teams", []) if t["id"] not in ids]
+    # Until this is finished, remember both, so a second try can clear up after the first
+    write(KEPT, json.dumps(dict(d, teams=d["teams"] + gone)), 0o600)
+    copies = [p for p in SITES.iterdir() if p.is_dir() and any(p.name.startswith(t["id"] + ".") for t in gone)] if SITES.exists() else []
+    for root in copies:
+        if any(re.search(r"^team_", x) for x in re.findall(r"'DB_NAME',\s*'([^']+)'", (root / "wp-config.php").read_text() if (root / "wp-config.php").exists() else "")):
+            attempt(f"deleting {root.name}", drop_site, root)
+    for t in gone:
+        attempt(f"deleting {t['name']}'s social sites", drop_social, t["id"])
+        attempt(f"deleting {t['name']}'s files", drop_share, t["id"])
+        shutil.rmtree(f"/var/mail/vhosts/{t['id']}.{d['mail_domain']}", ignore_errors=True)
+        credential(f"Team {t['name']}")
+
+    if d["teams"] and SOCIAL.parent.exists():
+        SOCIAL.mkdir(exist_ok=True)
+    for t in d["teams"]:
+        for host in d["copy"]:
+            attempt(f"{t['id']}.{host}", copy_site, t["id"], host)
+        for app in APPS if social else ():
+            attempt(f"{t['id']}.{app}.{tld}", copy_social, t["id"], app)
+        if pathlib.Path("/etc/ripple/shares.list").exists():
+            attempt(f"{t['name']}'s file shares", share, t["id"], t["password"])
+        credential(f"Team {t['name']}", f"{login(t['id'])} / {t['password']}")
+    if pathlib.Path("/etc/ripple/shares.list").exists():
+        attempt("file shares", share_settings, d["teams"])
+    credential("Team login", None if d["teams"] or not d["own"] else f"{login('')} / {d['single']['password']}   (website and social accounts)")
+    before = old.get("own", [])[:1]
+    accounts(d, before[0].split(".")[0].replace("-", "_") if before and before != d["own"][:1] else None)
+    attempt("web server", lambda: (run("nginx", "-t", "-q"), run("nginx", "-s", "reload")))
+    if not problems:
+        write(KEPT, json.dumps(d), 0o600)
+
+
+env = settings(pathlib.Path("/etc/ripple/ripple.env"))
+social = settings(pathlib.Path("/etc/ripple/social.env"))
+tld = env.get("RIPPLE_TLD", "rpl")
+main()
+if problems:
+    sys.exit("\n".join(problems))

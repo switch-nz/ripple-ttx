@@ -98,6 +98,7 @@ label.f>span{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
 .countdown{font:700 30px var(--mono);color:var(--accent)}
 .countdown.due{color:var(--amber)}
 .alert{border:1px solid var(--amber);background:var(--amber-bg);color:var(--amber);border-radius:var(--radius);padding:10px 14px;display:flex;gap:10px;align-items:center}
+.alert.calm{border-color:var(--accent);background:var(--panel2);color:inherit}
 .filters{display:flex;gap:6px}
 .filters button{background:#fff;border:1px solid var(--line);color:var(--muted);border-radius:99px;padding:5px 13px;cursor:pointer;font-size:13px;font-weight:600}
 .filters button.on{color:#fff;border-color:var(--accent);background:var(--accent)}
@@ -267,6 +268,7 @@ details.collapse.setup>summary .sum-title{font-weight:600;color:var(--muted)}
   <nav id="tabs">
     <button data-tab="run">Run</button>
     <button data-tab="participants">Participants</button>
+    <button data-tab="sheets">Team sheets</button>
     <button data-tab="exercises">Exercises</button>
     <button data-tab="websites">Websites</button>
     <button data-tab="reset">Reset</button>
@@ -282,6 +284,7 @@ details.collapse.setup>summary .sum-title{font-weight:600;color:var(--muted)}
 <div id="print"></div>
 
 <script src="builder.js"></script>
+<script src="sheets.js"></script>
 <script>
 "use strict";
 /* ------------------------------------------------------------------ state */
@@ -636,7 +639,7 @@ async function poll(force){
   let st;
   try{ st = await api("/api/status"); }catch(e){ return; }
   S.st = st; S.recv = performance.now();
-  const sig = JSON.stringify([st.clock.status, st.auto_fire, st.auto_slides, st.slides_ready, st.exercise, st.exercises, st.participants, st.config, st.services, st.log.length, st.log.at(-1), st.dry_run, st.adhoc.length, st.websites, st.web_pages, st.web_discovery]);
+  const sig = JSON.stringify([st.clock.status, st.auto_fire, st.auto_slides, st.slides_ready, st.exercise, st.exercises, st.participants, st.config, st.services, st.log.length, st.log.at(-1), st.dry_run, st.adhoc.length, st.websites, st.web_pages, st.web_discovery, st.teams, st.team_setup, st.team_login, st.own_sites]);
   if(force || sig !== S.sig){ S.sig = sig; render(); }
 }
 
@@ -657,7 +660,7 @@ function render(){
   // don't clobber forms the facilitator is editing
   const editing = document.activeElement && $("#view").contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
   if(editing && S.tab !== "run") return;
-  ({run:renderRun, participants:renderParticipants, exercises:renderExercises, websites:renderWebsites, reset:renderReset, settings:renderSettings, log:renderLog}[S.tab] || renderRun)();
+  ({run:renderRun, participants:renderParticipants, sheets:Sheets.show, exercises:renderExercises, websites:renderWebsites, reset:renderReset, settings:renderSettings, log:renderLog}[S.tab] || renderRun)();
   tick();
 }
 
@@ -665,6 +668,39 @@ function injects(){ return S.st?.exercise?.injects || []; }
 function dueWaiting(){
   const el = elapsedNow(); if(!S.st || S.st.clock.status === "ready") return [];
   return injects().filter(i => i.at_min != null && i.state.status === "pending" && i.at_min*60 <= el);
+}
+
+/* ---------------- TEAMS */
+const teams = () => S.st?.teams || [];
+const teamName = id => teams().find(t => t.id === id)?.name || "";
+function teamProgress(){
+  const {status, msg} = S.st.team_setup;
+  if(status === "failed") return `<div class="alert">⚠ Some of ${teams().length ? "the teams' websites or logins" : "the team login"} couldn't be set up. <button class="btn sm" data-act="team-retry">Try again</button><div class="small">${esc(msg)}</div></div>`;
+  return status === "working" && teams().length ? `<div class="alert calm" role="status">Making each team's websites and logins. This can take a few minutes. You can carry on, but the exercise can't start until it's done.</div>` : "";
+}
+function teamsCard(){
+  const st = S.st, list = teams(), locked = ["running","paused"].includes(st.clock.status), busy = st.team_setup.status === "working";
+  const one = st.team_login, no = locked || busy ? "disabled" : "";
+  if(!st.teams_ready) return "";
+  const own = st.own_sites.map(h => `<code>${esc(h)}</code>`).join(" and ");
+  return `<div class="card">
+    <div class="row"><div style="flex:1;min-width:240px"><b style="font-size:17px">Teams</b>
+      <div class="small muted">${list.length ? "Each team has its own copy of the websites, social media, email addresses and file shares. Everyone shares one clock and one set of slides."
+        : "Everyone is in one group. Add teams if several groups will do the exercise side by side. Each gets its own websites, social media, email addresses and file shares."}</div></div></div>
+    ${list.length ? `<div class="tablewrap" style="margin-top:12px"><table style="min-width:560px">
+      <thead><tr><th>Team</th><th>People</th><th>Shared username</th><th>Shared password</th><th></th></tr></thead>
+      <tbody>${list.map(t => `<tr><td><b>${esc(t.name)}</b><div class="small muted">Addresses start with ${esc(t.id)}.</div></td><td>${st.participants.filter(p => p.team === t.id).length}</td>
+        <td><code>${esc(t.username)}</code></td><td><code>${esc(t.password)}</code></td>
+        <td style="text-align:right"><button class="btn sm ghost" data-act="team-del" data-id="${esc(t.id)}" ${no}>Remove</button></td></tr>`).join("")}</tbody></table></div>
+      <p class="help">The shared login opens the team's file shares, and lets it run its organisation's website${own ? ` (such as <code>${esc(list[0].id)}.${esc(st.own_sites[0])}</code>)` : ""} and social media accounts. It's on the team's sheet.</p>`
+    : own && one.password ? `<p class="help">The group can run its own organisation's website, ${own}, and its social media accounts. Username <code>${esc(one.username)}</code>, password <code>${esc(one.password)}</code>. It's on the team sheet.</p>` : ""}
+    <div class="row" style="margin-top:12px"><input type="text" id="teamNew" maxlength="30" aria-label="New team's name" placeholder="New team's name, such as Blue" style="max-width:280px" ${no}>
+      <button class="btn" data-act="team-add" ${no}>Add team</button>${locked ? `<span class="small muted">End the exercise before changing the teams.</span>` : ""}</div>
+  </div>`;
+}
+async function saveTeams(rows, done){
+  if(S.draftDirty) return toast("Save or discard your changes to the list of people first", true);
+  if(await act("/api/teams", {teams:rows}, done)){ S.draft = null; S.syncReport = null; S.resetTeam = S.webTeam = ""; if($("#teamNew")) $("#teamNew").value = ""; document.activeElement?.blur(); render(); }
 }
 
 /* ---------------- RUN */
@@ -687,6 +723,7 @@ function renderRun(){
   const list = injects().filter(i => S.filter === "all" ? true : S.filter === "pending" ? ["pending","failed","sending"].includes(i.state.status) : ["fired","skipped"].includes(i.state.status));
   $("#view").innerHTML = `
   <div class="grid">
+    ${teams().length ? teamProgress() : ""}
     <div id="dueAlert"></div>
     <div class="run-top">
       <div class="card clock-card">
@@ -715,6 +752,8 @@ function statusChip(i){
   if(s === "fired") return `<span class="chip st-fired">Sent ${fmtClock(i.state.fired_at).slice(2)}${i.state.count>1?" ×"+i.state.count:""}</span>`;
   if(s === "failed") return `<span class="chip st-failed">Failed</span>`;
   if(s === "skipped") return `<span class="chip st-skipped">Skipped</span>`;
+  const got = teams().filter(t => i.state.teams?.[t.id]?.status === "fired");
+  if(got.length && s === "pending") return `<span class="chip st-due">Sent to ${esc(got.map(t => t.name).join(", "))}</span>`;
   if(s === "sending") return `<span class="chip st-sending">Sending…</span>`;
   if(i.state.hold) return `<span class="chip st-held">On hold</span>`;
   if(i.at_min == null) return `<span class="chip">Manual</span>`;
@@ -724,7 +763,7 @@ function injRow(i){
   const s = i.state.status, open = S.expanded.has(i.id), ex = S.st.exercise;
   const targets = i.to_roles.map(r => r.toLowerCase()==="all" ? "Everyone" : r).join(", ") + (i.to.length ? " + " + i.to.length + " address(es)" : "");
   const btns = [];
-  if(s === "pending" || s === "failed") btns.push(`<button class="btn sm ${s==="failed"?"warn":"primary"}" data-act="fire" data-id="${esc(i.id)}">${s==="failed"?"Retry":i.channels[0]==="facilitator"?"Mark delivered":"Send now"}</button>`);
+  if(s === "pending" || s === "failed") btns.push(`<button class="btn sm ${s==="failed"?"warn":"primary"}" data-act="fire" data-id="${esc(i.id)}">${s==="failed"?"Retry":i.channels[0]==="facilitator"?"Mark delivered":teams().length?(Object.values(i.state.teams||{}).some(x => x.status==="fired")?"Send to the rest":"Send to all"):"Send now"}</button>`);
   if(s === "fired") btns.push(`<button class="btn sm" data-act="fire" data-id="${esc(i.id)}" data-again="1">Re-send</button>`);
   if(s === "pending" && i.at_min != null) btns.push(`<button class="btn sm" data-act="hold" data-id="${esc(i.id)}" data-h="${i.state.hold?0:1}">${i.state.hold?"Release":"Hold"}</button>`);
   if(s === "pending") btns.push(`<button class="btn sm ghost" data-act="skip" data-id="${esc(i.id)}">Skip</button>`);
@@ -733,6 +772,8 @@ function injRow(i){
   if(open){
     const p = ex.personas[i.from] || {name:"", email:i.from}, slide = ex.slides?.slides.find(s => s.id === i.id);
     body = `<div class="inj-body">
+      ${teams().length ? `<div class="row small"><b>Send to one team</b>${teams().map(t => { const x = i.state.teams?.[t.id];
+        return `<button class="btn sm" data-act="fire" data-id="${esc(i.id)}" data-team="${esc(t.id)}" ${x?.status === "fired" ? 'data-again="1"' : ""} ${s==="sending"?"disabled":""}>${esc(t.name)}</button>${x ? `<span class="muted">${x.status === "fired" ? `sent ${fmtClock(x.at).slice(2)}` : "failed"}</span>` : ""}`; }).join("")}</div>` : ""}
       ${i.notes ? `<div class="notes"><b>Facilitator notes</b><div>${esc(i.notes)}</div></div>` : ""}
       ${i.channels.includes("email") ? `<div class="mail"><div class="hdr"><b>From:</b> ${esc(p.name)} &lt;${esc(p.email || "control@"+S.st.config.mail_domain)}&gt;<br><b>To:</b> ${esc(targets)}<br><b>Subject:</b> ${esc(i.subject)}${i.priority==="high"?' <span class="chip st-due">High priority</span>':""}</div><pre>${esc(i.body)}</pre>
         ${i.attachments.length ? `<div class="kv" style="margin-top:8px">Attachments: <b>${i.attachments.map(esc).join(", ")}</b></div>` : ""}</div>` : ""}
@@ -814,8 +855,12 @@ function renderParticipants(){
   if(!S.draftDirty || !S.draft) S.draft = S.st.participants.map(p => ({...p}));
   const d = S.draft, dom = S.st.config.mail_domain, roles = roleOptions();
   const counts = {}; d.forEach(p => counts[p.role] = (counts[p.role]||0)+1);
+  const many = teams().length > 0, lost = many ? S.st.participants.filter(p => !teamName(p.team) && p.role.toLowerCase() !== "white cell").length : 0;
   $("#view").innerHTML = `
   <div class="grid">
+    ${teamProgress()}
+    ${teamsCard()}
+    ${lost ? `<div class="alert">⚠ ${lost === 1 ? "One person isn't" : lost + " people aren't"} in a team, so nothing in the exercise will be sent to them. Choose their team in the list below.</div>` : ""}
     <div class="card">
       <div class="row">
         <div><b>${d.length}</b> account${d.length===1?"":"s"} <span class="muted small">on @${esc(dom)}</span>
@@ -836,23 +881,24 @@ function renderParticipants(){
       </div>
       <datalist id="roleList">${roles.map(r => `<option value="${esc(r)}">`).join("")}</datalist>
       <div class="tablewrap"><table>
-        <thead><tr><th>Name</th><th>Email (or just username)</th><th>Role</th><th>Password</th><th></th></tr></thead>
+        <thead><tr><th>Name</th><th>Email (or just username)</th><th>Role</th>${many ? "<th>Team</th>" : ""}<th>Password</th><th></th></tr></thead>
         <tbody>${d.map((p,i) => `<tr>
           <td><input type="text" data-pi="${i}" data-pf="name" value="${esc(p.name)}" placeholder="Full name"></td>
           <td><input type="text" data-pi="${i}" data-pf="email" value="${esc(p.email)}" placeholder="first.last"></td>
           <td><input type="text" data-pi="${i}" data-pf="role" value="${esc(p.role)}" list="roleList" placeholder="Role"></td>
+          ${many ? `<td><select data-pi="${i}" data-pf="team" aria-label="Team"><option value="">No team</option>${teams().map(t => `<option value="${esc(t.id)}" ${t.id===p.team?"selected":""}>${esc(t.name)}</option>`).join("")}</select></td>` : ""}
           <td><input type="text" data-pi="${i}" data-pf="password" value="${esc(p.password)}" placeholder="auto" style="font-family:var(--mono)"></td>
           <td><button class="btn sm ghost" data-act="p-del" data-i="${i}" title="Remove">✕</button></td></tr>`).join("")}</tbody>
       </table></div>
       ${d.length ? "" : `<div class="empty">Add participants one at a time, or paste a list with “Bulk add”.</div>`}
-      <p class="help">Leave email blank to build it from the name; leave password blank to generate one. Roles decide who receives each inject.${S.st.config.white_cell_address ? ` Participants can write to you at <code>${esc(S.st.config.white_cell_address)}</code>${S.st.config.postfix_virtual_file ? ", and their replies to any character in the exercise arrive there too" : ""}. The address is printed on their slips.` : ""}</p>
+      <p class="help">Leave email blank to build it from the name; leave password blank to generate one. Roles decide who receives each inject.${many ? " A person's email address changes to match their team when you save." : ""}${S.st.config.white_cell_address ? ` Participants can write to you at <code>${esc(S.st.config.white_cell_address)}</code>${S.st.config.postfix_virtual_file ? ", and their replies to any character in the exercise arrive there too" : ""}. The address is printed on their slips.` : ""}</p>
     </div>
   </div>`;
 }
 function bulkModal(){
   openModal(`<h3>Bulk add participants</h3>
-    <p class="small muted">One per line: <code>Name, email-or-username, Role, password</code>. Only the name is required. Commas or tabs both work, so you can paste from a spreadsheet.</p>
-    <textarea id="bulkTxt" style="min-height:200px" placeholder="Aroha Smith, aroha.smith, Exec&#10;Ben Ng, , SOC&#10;Chris Ward, chris@ripple.rpl, OT Engineering, letmein-123"></textarea>
+    <p class="small muted">One per line: <code>Name, email-or-username, Role, password${teams().length ? ", team" : ""}</code>. Only the name is required. Commas or tabs both work, so you can paste from a spreadsheet.</p>
+    <textarea id="bulkTxt" style="min-height:200px" placeholder="Aroha Smith, aroha.smith, Exec&#10;Ben Ng, , SOC&#10;Chris Ward, chris, OT Engineering, letmein-123${teams().length ? `&#10;Dana Fox, , Comms, , ${esc(teams()[0].name)}` : ""}"></textarea>
     <div class="row" style="margin-top:12px"><label class="small"><input type="checkbox" id="bulkReplace"> Replace the current list</label><span class="spacer"></span>
       <button class="btn ghost" data-act="close">Cancel</button><button class="btn primary" data-act="bulk-go">Add to list</button></div>`);
 }
@@ -862,7 +908,8 @@ function parseBulk(txt){
     if(!line.trim()) continue;
     const f = line.split(/\t|,/).map(s => s.trim());
     if(/^name$/i.test(f[0]) && /mail/i.test(f[1]||"")) continue;
-    out.push({name:f[0]||"", email:f[1]||"", role:f[2]||"", password:f[3]||""});
+    out.push({name:f[0]||"", email:f[1]||"", role:f[2]||"", password:f[3]||"",
+      team:teams().find(t => [t.name.toLowerCase(), t.id].includes((f[4]||"").toLowerCase()))?.id || ""});
   }
   return out;
 }
@@ -870,6 +917,7 @@ function printCreds(){
   const st = S.st;
   $("#print").innerHTML = `<div class="credgrid">${st.participants.map(p => `<div class="cred">${logoImg(false)}
     <h4>${esc(p.name)} <small>— ${esc(p.role)}</small></h4>
+    ${teamName(p.team) ? `Team: <b>${esc(teamName(p.team))}</b><br>` : ""}
     Webmail: <code>${esc(st.config.webmail_url)}</code><br>
     Username: <code>${esc(p.email)}</code><br>
     Password: <code>${esc(p.password)}</code><br>
@@ -953,7 +1001,7 @@ function webSiteCard(s, st, pages){
   return `<div class="card web-card${prot?" prot":""}">
     <div class="web-top">
       <span class="web-dot ${prot?"protected":stt}"></span>
-      <div style="min-width:0"><div class="web-name">${esc(s.title || s.label)} ${s.title ? "" : srcTag}</div>${s.url?`<a class="web-url" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a>`:`<div class="small muted">no URL set</div>`}</div>
+      <div style="min-width:0"><div class="web-name">${esc(s.title || s.host)} ${s.team ? `<span class="chip">${esc(teamName(s.team))}</span>` : s.title ? "" : srcTag}</div>${s.url?`<a class="web-url" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a>`:`<div class="small muted">no URL set</div>`}</div>
       ${prot ? `<span class="web-status protected" title="${protT}">🔒 Protected</span>` : `<span class="web-status ${stt}">${label}</span>`}
     </div>
     <div class="web-root">root: ${esc(s.root || "⚠ not set")}${s.conf?` · nginx: ${esc(s.conf)}`:""}${sub?` · ${sub}`:""}${prot?` · excluded (${esc(s.protect_reason)})`:""}</div>
@@ -970,9 +1018,13 @@ function webSiteCard(s, st, pages){
 }
 function renderWebsites(){
   const st = S.st, sites = st.websites || [], pages = st.web_pages || [];
-  const active = sites.filter(s => !s.protected && s.on), off = sites.filter(s => !s.protected && !s.on), protd = sites.filter(s => s.protected);
+  // The original of a site that every team has its own copy of is only in the way
+  const copied = new Set(sites.filter(s => s.team).map(s => s.host.slice(s.team.length + 1)));
+  const active = sites.filter(s => !s.protected && s.on), off = sites.filter(s => !s.protected && !s.on && !copied.has(s.host)), protd = sites.filter(s => s.protected);
   const need = st.exercise ? st.exercise.sites : [], wrong = need.length && (off.some(s => need.includes(s.host)) || active.some(s => RIPPLE_SITES[s.kind] && s.switchable && !need.includes(s.host)));
   const anyAltered = active.some(s => (s.state.status || "normal") !== "normal");
+  const mine = s => !S.webTeam || (S.webTeam === "-" ? !s.team : s.team === S.webTeam);
+  const views = teams().length ? [["", "All"], ...teams().map(t => [t.id, t.name]), ["-", "Shared by everyone"]] : [];
   const openProt = S.sectionOpen.has("web-protected");
   $("#view").innerHTML = `
   <div class="grid">
@@ -983,13 +1035,15 @@ function renderWebsites(){
       ${wrong ? `<button class="btn" data-act="web-match">Match the exercise</button>` : ""}
       ${anyAltered ? `<button class="btn warn" data-act="web-restore-all">Restore all</button>` : ""}
     </div>
+    ${teams().length ? teamProgress() : ""}
+    ${views.length ? `<div class="filters" style="flex-wrap:wrap">${views.map(([k,l]) => `<button class="${(S.webTeam||"")===k?"on":""}" data-act="web-team" data-id="${esc(k)}">${esc(l)}</button>`).join("")}</div>` : ""}
     ${webDiscoveryCard(st)}
-    ${active.length ? active.map(s => webSiteCard(s, st, pages)).join("")
+    ${active.length ? active.filter(mine).map(s => webSiteCard(s, st, pages)).join("")
       : (sites.length ? "" : `<div class="card empty">No websites configured yet.<br><span class="small">Add them in <b>Settings → Websites</b>, one per line:<br><code>Label | http://host | /var/www/html/site</code></span></div>`)}
     ${off.length ? `<details class="collapse" ${S.sectionOpen.has("web-off")||!active.length?"open":""} data-section="web-off">
-      <summary><span class="sum-title">Turned off <span class="chip">${off.length}</span></span><span class="small muted">participants can't open these</span></summary>
-      <div class="collapse-body">${siteGroups(off).map(([label, list]) => `<h3 style="margin:10px 0 0;font-size:14px">${label}</h3>${list.map(s => `<div class="site-off">
-        <div style="min-width:0"><b>${esc(s.title || s.label)}</b><div class="small muted">${esc([s.title && s.host, s.about].filter(Boolean).join(". "))}</div></div><span class="spacer"></span>
+      <summary><span class="sum-title">Turned off <span class="chip">${off.filter(mine).length}</span></span><span class="small muted">participants can't open these</span></summary>
+      <div class="collapse-body">${siteGroups(off.filter(mine)).map(([label, list]) => `<h3 style="margin:10px 0 0;font-size:14px">${label}</h3>${list.map(s => `<div class="site-off">
+        <div style="min-width:0"><b>${esc(s.title || s.label)}</b> ${s.team ? `<span class="chip">${esc(teamName(s.team))}</span>` : ""}<div class="small muted">${esc([s.title && s.host, s.about].filter(Boolean).join(". "))}</div></div><span class="spacer"></span>
         <button class="btn" data-act="web-switch" data-site="${esc(s.id)}" data-on="1" ${s.switchable?"":"disabled"}>Turn on</button></div>`).join("")}`).join("")}</div>
     </details>` : ""}
     ${protd.length ? `<details class="collapse" ${openProt?"open":""} data-section="web-protected">
@@ -1004,7 +1058,7 @@ function renderWebsites(){
 async function renderReset(){
   if(!S.resetSteps){
     $("#view").innerHTML = `<div class="card empty">Loading…</div>`;
-    try{ S.resetSteps = (await api("/api/reset/preview")).steps; }catch(e){ return; }
+    try{ S.resetSteps = (await api("/api/reset/preview" + (S.resetTeam ? "?team=" + encodeURIComponent(S.resetTeam) : ""))).steps; }catch(e){ return; }
   }
   const steps = S.resetSteps;
   $("#view").innerHTML = `
@@ -1012,6 +1066,8 @@ async function renderReset(){
     <div class="card">
       <h2>Soft reset</h2>
       <p class="small muted">Returns the platform to a clean state for the next group. Accounts, passwords, exercise packs and settings are kept. For a full rebuild use your Clonezilla/Rescuezilla image.</p>
+      ${teams().length ? `<label class="f"><span>What to reset</span><select id="resetTeam" style="max-width:320px"><option value="">Everything, for every team</option>${teams().map(t => `<option value="${esc(t.id)}" ${t.id===S.resetTeam?"selected":""}>Only ${esc(t.name)}</option>`).join("")}</select>
+        ${S.resetTeam ? `<div class="help">The other teams aren't affected. The clock, injects and slides are shared, so they stay as they are.</div>` : ""}</label>` : ""}
       <div class="steps">${steps.map(s => `<label class="${s.disabled?"dis":""}"><input type="checkbox" data-step="${s.id}" ${s.default&&!s.disabled?"checked":""} ${s.disabled?"disabled":""}>
         <div><b>${esc(s.label)}</b><div class="small muted">${esc(s.detail)}</div></div></label>`).join("")}</div>
       <div class="row" style="margin-top:14px">
@@ -1069,6 +1125,19 @@ const FIELDS = [
     ["share_path_template","Per-role share path","text","Placeholders: {shares_root} {role} {role_slug}."],
     ["share_owner","Owner for dropped files (user:group)","text","Optional, e.g. nobody:nogroup. Files are always chmod 664."],
     ["reset_shares_mode","On reset, clear","select","contents|dropped"],
+  ], "setup"],
+  ["Teams", [
+    ["teams_command","Command that sets up the teams","text","Gives each team its own websites, social sites, logins and file shares. Blank means this server has no teams."],
+    ["teams_root","Folder with the teams' social sites","text"],
+    ["team_share_path_template","Per-role share path for a team","text","Placeholders: {shares_root} {team} {role} {role_slug}."],
+    ["team_reset_commands","Commands to run when one team is reset","list","Placeholder: {team}."],
+    ["mail_folder_command","Command that adds a team's folder to the facilitator's mailbox","text","Placeholders: {to} {folder}. Blank leaves everything in the inbox."],
+    ["mail_sort_command","Command that moves a team's messages to its folder","text","Placeholders: {to} {folder} {sender}."],
+    ["mail_folder_wipe_command","Command that empties a team's folder on reset","text","Placeholders: {to} {folder}."],
+  ], "setup"],
+  ["Team sheets", [
+    ["sheets_url","Address of the online sheets","text","e.g. http://team.rpl. It has to reach this panel's /team/ page. Blank means printed sheets only."],
+    ["site_looks_dir","Folder with the websites' look","text","Gives the sheets the colours and pictures of the exercise's organisation."],
   ], "setup"],
   ["Reset", [
     ["reset_extra_paths","Extra paths to empty on reset","list","Folders or files, e.g. presentation state or web logs. Folders are emptied, not deleted."],
@@ -1153,7 +1222,9 @@ function adhocModal(){
       <option value="__custom">Custom sender…</option></select></label>
     <div class="row ${personas.length?"hidden":""}" id="ahCustom" style="gap:10px;margin-bottom:12px">
       <input type="text" id="ahName" placeholder="Sender name" style="flex:1"><input type="text" id="ahEmail" placeholder="sender@${esc(st.config.mail_domain)}" style="flex:1"></div>
-    <span class="small muted">Send to</span>
+    ${teams().length ? `<span class="small muted">Teams</span>
+    <div class="rolepick">${teams().map(t => `<label><input type="checkbox" value="${esc(t.id)}" class="ahTeam" checked> ${esc(t.name)}</label>`).join("")}</div>` : ""}
+    <span class="small muted">${teams().length ? "People in those teams" : "Send to"}</span>
     <div class="rolepick"><label><input type="checkbox" value="all" class="ahRole"> Everyone</label>
       ${roles.map(r => `<label><input type="checkbox" value="${esc(r)}" class="ahRole"> ${esc(r)}</label>`).join("")}</div>
     <label class="f"><span>Extra addresses (optional)</span><input type="text" id="ahTo" placeholder="name@${esc(st.config.mail_domain)}, …"></label>
@@ -1172,7 +1243,7 @@ document.addEventListener("click", async e => {
   const tabBtn = e.target.closest("#tabs button");
   if(tabBtn){ return setTab(tabBtn.dataset.tab); }
   const el = e.target.closest("[data-act]");
-  if(!el || el.dataset.act.startsWith("b-")) return;   // b-: the exercise builder's, in builder.js
+  if(!el || /^(b|ts)-/.test(el.dataset.act)) return;   // b-: the exercise builder's, in builder.js. ts-: the team sheets', in sheets.js
   const a = el.dataset.act, id = el.dataset.id;
   if(a === "bg"){ if(e.target === el) closeModal(); return; }
   if(a === "auto" || a === "auto-slides") return;   // handled on 'change'; must not preventDefault the checkbox
@@ -1193,9 +1264,10 @@ document.addEventListener("click", async e => {
     case "filter": S.filter = el.dataset.f; renderRun(); tick(); break;
     case "fire": {
       const inj = injects().find(i => i.id === id);
-      if(el.dataset.again && !confirm(`Send "${inj?.title}" again? Recipients will get a second copy.`)) return;
+      const team = el.dataset.team;
+      if(el.dataset.again && !confirm(`Send "${inj?.title}" ${team ? `to ${teamName(team)} ` : ""}again? Recipients will get a second copy.`)) return;
       el.disabled = true; el.textContent = "Sending…";
-      await act("/api/inject/fire", {id}, "Sent"); break;
+      await act("/api/inject/fire", team ? {id, teams:[team]} : {id}, team ? `Sent to ${teamName(team)}` : "Sent"); break;
     }
     case "hold": act("/api/inject/hold", {id, hold: el.dataset.h === "1"}); break;
     case "skip": act("/api/inject/skip", {id}); break;
@@ -1207,14 +1279,29 @@ document.addEventListener("click", async e => {
       const p = sel === "__custom" ? {name:$("#ahName").value, email:$("#ahEmail").value} : ex.personas[sel];
       const body = {from_name:p.name, from_email:p.email, to_roles:[...document.querySelectorAll(".ahRole:checked")].map(x => x.value),
         to_emails:$("#ahTo").value, subject:$("#ahSubj").value, body:$("#ahBody").value, high:$("#ahHigh").checked};
+      if(teams().length){
+        body.teams = [...document.querySelectorAll(".ahTeam:checked")].map(x => x.value);
+        if(!body.teams.length && body.to_roles.length) return toast("Choose at least one team", true);
+      }
       if(!body.subject.trim()) return toast("Add a subject", true);
       el.disabled = true;
       const r = await act("/api/inject/adhoc", body, "Sent");
       if(r) closeModal(); else el.disabled = false;
       break;
     }
+    /* teams */
+    case "team-add": {
+      const name = $("#teamNew").value.trim();
+      if(!name) return $("#teamNew").focus();
+      saveTeams([...teams().map(t => ({id:t.id})), {name}], `${name} added`); break;
+    }
+    case "team-del":
+      if(!confirm(`Remove ${teamName(id)}? Its websites, posts and files are deleted. Its people stay on the list, without a team.`)) return;
+      saveTeams(teams().filter(t => t.id !== id).map(t => ({id:t.id})), "Team removed"); break;
+    case "team-retry": act("/api/teams/retry", {}); break;
+    case "web-team": S.webTeam = id; renderWebsites(); break;
     /* participants */
-    case "p-add": S.draft.push({name:"",email:"",role:"",password:""}); S.draftDirty = true; renderParticipants(); document.querySelector(`[data-pi="${S.draft.length-1}"][data-pf="name"]`)?.focus(); break;
+    case "p-add": S.draft.push({name:"",email:"",role:"",password:"",team:""}); S.draftDirty = true; renderParticipants(); document.querySelector(`[data-pi="${S.draft.length-1}"][data-pf="name"]`)?.focus(); break;
     case "p-del": S.draft.splice(+el.dataset.i, 1); S.draftDirty = true; renderParticipants(); break;
     case "p-discard": S.draftDirty = false; S.draft = null; renderParticipants(); break;
     case "p-genpw": if(confirm("Generate new passwords for everyone? Old credential slips will stop working once you save.")){ S.draft.forEach(p => p.password = ""); S.draftDirty = true; renderParticipants(); toast("New passwords are generated when you save"); } break;
@@ -1271,7 +1358,7 @@ document.addEventListener("click", async e => {
       if($("#resetConfirm").value !== "RESET") return toast("Type RESET to confirm", true);
       el.disabled = true; el.textContent = "Resetting…";
       try{
-        const r = await api("/api/reset", {steps, confirm:"RESET"});
+        const r = await api("/api/reset", {steps, confirm:"RESET", team:S.resetTeam || ""});
         S.resetReport = r.report; S.resetSteps = null;
         toast(r.report.every(x => x.ok) ? "Reset complete" : "Reset finished with problems", !r.report.every(x => x.ok));
         await poll(true); renderReset();
@@ -1314,6 +1401,7 @@ document.addEventListener("click", async e => {
   }
 });
 document.addEventListener("change", e => {
+  if(e.target.id === "resetTeam"){ S.resetTeam = e.target.value; S.resetSteps = S.resetReport = null; return renderReset(); }
   if(e.target.dataset.exfilter){ S.exFilter[e.target.dataset.exfilter] = e.target.value; return renderExercises(); }
   if(e.target.matches('[data-act="auto-slides"]')) act("/api/slides", {enabled:e.target.checked}, e.target.checked ? "Slides follow the injects" : "Slides stay where the presenter puts them");
   if(e.target.matches('[data-act="auto"]')) act("/api/auto", {enabled:e.target.checked}, e.target.checked ? "Auto-send on" : "Auto-send off — injects wait for you");
@@ -1322,16 +1410,16 @@ document.addEventListener("change", e => {
 });
 document.addEventListener("input", e => {
   const t = e.target;
-  if(t.dataset.pi !== undefined){ S.draft[+t.dataset.pi][t.dataset.pf] = t.value; if(!S.draftDirty){ S.draftDirty = true; const i = t.dataset.pi, f = t.dataset.pf, pos = t.selectionStart; renderParticipants(); const n = document.querySelector(`[data-pi="${i}"][data-pf="${f}"]`); n.focus(); n.setSelectionRange(pos,pos); } }
+  if(t.dataset.pi !== undefined){ S.draft[+t.dataset.pi][t.dataset.pf] = t.value; if(!S.draftDirty){ S.draftDirty = true; const i = t.dataset.pi, f = t.dataset.pf, pos = t.selectionStart; renderParticipants(); const n = document.querySelector(`[data-pi="${i}"][data-pf="${f}"]`); n.focus(); if(n.tagName === "INPUT") n.setSelectionRange(pos,pos); } }
   if(t.dataset.cfg !== undefined) S.settingsDirty = true;
 });
-document.addEventListener("keydown", e => { if(e.key === "Escape") closeModal(); });
-window.addEventListener("beforeunload", e => { if(S.draftDirty || S.settingsDirty || Builder.unsaved()){ e.preventDefault(); e.returnValue = ""; } });
+document.addEventListener("keydown", e => { if(e.key === "Escape") closeModal(); if(e.key === "Enter" && e.target.id === "teamNew") document.querySelector('[data-act="team-add"]').click(); });
+window.addEventListener("beforeunload", e => { if(S.draftDirty || S.settingsDirty || Sheets.unsaved() || Builder.unsaved()){ e.preventDefault(); e.returnValue = ""; } });
 
 function setTab(t){
   if(S.tab === "settings" && t !== "settings" && S.settingsDirty && !confirm("Discard unsaved settings?")) return;
   if(t !== "settings") S.settingsDirty = false;
-  if(t === "reset") S.resetSteps = null;
+  if(t === "reset"){ S.resetSteps = null; S.resetTeam = ""; }
   S.tab = t; localStorageSet("rp_tab", t);
   window.scrollTo(0,0); render();
 }

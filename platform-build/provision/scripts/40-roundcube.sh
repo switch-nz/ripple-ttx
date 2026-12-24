@@ -37,6 +37,8 @@ cat > "$RC/config/config.inc.php" <<EOF
 \$config['plugins'] = ['archive', 'zipdownload', 'markasjunk'];
 \$config['skin'] = 'elastic';
 \$config['enable_installer'] = false;
+// The control panel sorts the facilitator's mail into a folder for each team, so show new mail in all of them
+\$config['check_all_folders'] = true;
 // Offline: spellcheck would call an external service
 \$config['enable_spellcheck'] = false;
 \$config['log_driver'] = 'file';
@@ -73,7 +75,7 @@ fi
 cat > /etc/nginx/sites-available/webmail <<EOF
 server {
     include snippets/ripple-listen.conf;
-    server_name mail.${RIPPLE_TLD} webmail.${RIPPLE_TLD};
+    server_name mail.${RIPPLE_TLD} webmail.${RIPPLE_TLD} *.mail.${RIPPLE_TLD};
     root ${RC}/public_html;
     index index.php;
 

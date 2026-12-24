@@ -1,35 +1,33 @@
 #!/usr/bin/env bash
-# ripple-wp-rewind save|restore
-# save:    keeps a copy of what is on every WordPress site: pages, news, comments,
-#          pictures, and the site's name and front page. The control panel runs it
-#          when an exercise starts.
-# restore: puts that copy back, so what was written during the exercise is gone. The
-#          reset runs it. A site made since then is left alone.
-# Accounts, passwords and other settings are never touched.
+# ripple-wp-rewind save
+# ripple-wp-rewind restore [team]
+# save:    keeps a copy of every WordPress site: pages, news, comments, pictures,
+#          settings and accounts. The control panel runs it when an exercise starts.
+# restore: puts that copy back, so everything changed during the exercise is undone.
+#          The reset runs it. A site made since then is left alone. With a team's id,
+#          only that team's sites are put back, and the copy is kept for the others.
+# Teams run their own sites, so accounts and settings go back too.
 set -euo pipefail
 what="${1:-}"
-[[ "$what" == save || "$what" == restore ]] || { echo "usage: ripple-wp-rewind save|restore" >&2; exit 1; }
+team="${2:-}"
+[[ "$what" == save || "$what" == restore ]] || { echo "usage: ripple-wp-rewind save|restore [team]" >&2; exit 1; }
 
 kept=/var/lib/ripple/wordpress-before
-tables=(posts postmeta terms termmeta term_taxonomy term_relationships comments commentmeta)
-options="'sticky_posts','blogname','blogdescription','show_on_front','page_on_front','page_for_posts'"
 mkdir -p "$(dirname "$kept")"
 umask 077
 exec 9> "$kept.lock"
 flock 9   # a reset straight after the start waits for the copy to finish
 
-# The database name and table prefix, from the site's own settings
+# The database name, from the site's own settings
 settings() {
   db="$(sed -nE "s/^[[:space:]]*define\([[:space:]]*['\"]DB_NAME['\"],[[:space:]]*['\"]([A-Za-z0-9_]+)['\"].*/\1/p" "$1/wp-config.php" | head -n 1)"
-  prefix="$(sed -nE "s/^[[:space:]]*\\\$table_prefix[[:space:]]*=[[:space:]]*['\"]([A-Za-z0-9_]+)['\"].*/\1/p" "$1/wp-config.php" | head -n 1)"
-  [[ -n "$db" && -n "$prefix" ]]
+  [[ -n "$db" ]]
 }
 
 save_site() {
   local root="$1" to="$2"
   mkdir -p "$to/uploads" &&
-  mariadb-dump --single-transaction "$db" "${tables[@]/#/$prefix}" > "$to/content.sql" &&
-  mariadb-dump --single-transaction --no-create-info --replace --where="option_name IN ($options)" "$db" "${prefix}options" >> "$to/content.sql" &&
+  mariadb-dump --single-transaction "$db" > "$to/content.sql" &&
   if [[ -d "$root/wp-content/uploads" ]]; then rsync -a "$root/wp-content/uploads/" "$to/uploads/"; fi
 }
 
@@ -59,9 +57,12 @@ else
   for from in "$kept"/*/; do
     site="$(basename "$from")"; root="/var/www/html/$site"
     [[ -f "$from/content.sql" && "$site" != *.part && -f "$root/wp-config.php" ]] || continue
+    if [[ -n "$team" && "$(jq -r '.team // empty' "$root/.ripple-site.json" 2>/dev/null)" != "$team" ]]; then continue; fi
     if settings "$root" && restore_site "$root" "$from"; then done=$((done + 1)); else failed+=("$site"); fi
   done
   echo "$done site(s) put back"
-  if ((${#failed[@]} == 0)); then rm -rf "$kept"; fi
+  if [[ -z "$team" ]] && ((${#failed[@]} == 0)); then rm -rf "$kept"; fi
+  # In case the teams' logins are newer than the copy
+  if ! /usr/local/sbin/ripple-teams accounts; then failed+=("the teams' logins"); fi
 fi
 if ((${#failed[@]})); then echo "FAILED: ${failed[*]}" >&2; exit 1; fi

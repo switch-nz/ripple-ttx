@@ -8,6 +8,8 @@ Facilitator console for the RIPPLE offline TTX platform. Python and one web page
 |---|---|
 | **Run** | Big exercise clock (start / pause / resume / end, ±1/5 min nudges), next-inject countdown, full inject timeline with *Send now*, *Hold*, *Skip*, *Re-send*, preview with facilitator notes, and ad-hoc emails from any persona. Auto-send can be switched off so every inject waits for you. |
 | **Participants** | Add people one at a time or paste a list; usernames and passwords fill themselves in. *Save & apply* rewrites the Dovecot passwd-file and Postfix vmailbox map, then runs postmap/reload. Prints credential slips. |
+| **Teams** | On the Participants tab. Several groups can do the exercise side by side, each with its own websites, social media, email addresses, file shares and login. Send an inject to every team or one, see one team's websites, sort replies by team and reset one team alone. Needs a command that makes them (*Settings → Teams*), which RIPPLE's installer sets up. |
+| **Team sheets** | Prints a page for each team with its people, logins and addresses, in the colours of the exercise's organisation. A switch lets teams open the same page on their own screens, with a code for each team. |
 | **Exercises** | Lists every exercise pack, flags missing files or bad JSON, selects the exercise to run, shows the facilitator briefing. Create and edit your own here: see "Making your own exercise". |
 | **Websites** | Simulate a defacement or an outage on the platform's hosted sites by swapping in an `index.html`, with one-click restore. See below. |
 | **Reset** | Soft reset with a checklist: rewind run, empty mailboxes (`doveadm expunge`), clear shares, restore websites, undo what was written on them since the exercise started, empty extra state paths, run restart commands. Type `RESET` to confirm. |
@@ -201,4 +203,4 @@ under a new name without `--`.
 
 ## Files the panel creates
 
-`config.json` (settings, wizard answers and password hash, mode 600), `logo.json` (the facilitator's logo), `state.json` (participants, run state, website state, log), `web_pages/` (scenario pages), and in dry-run `outbox/` and `sandbox/` (where all system paths — mail files, shares, website roots — are redirected so nothing real is touched). Participant passwords are stored in `state.json` so slips can be reprinted — treat the box accordingly.
+`config.json` (settings, wizard answers and password hash, mode 600), `logo.json` (the facilitator's logo), `state.json` (participants, team sheet codes, run state, website state, log), `web_pages/` (scenario pages), and in dry-run `outbox/` and `sandbox/` (where all system paths — mail files, shares, website roots — are redirected so nothing real is touched). Participant passwords are stored in `state.json` so slips can be reprinted — treat the box accordingly.

@@ -47,6 +47,10 @@ cat > "$tmp" <<EOF
         IN MX   10 mail.${tld}.
 ripple  IN A    ${ip}
 mail    IN A    ${ip}
+; The wildcard below doesn't reach under names that are listed, and each team has <team>.ripple.${tld}
+*.ripple IN A   ${ip}
+*.ripple IN MX  10 mail.${tld}.
+*.mail  IN A    ${ip}
 *       IN A    ${ip}
 *       IN MX   10 mail.${tld}.
 EOF
