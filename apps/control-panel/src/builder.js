@@ -145,7 +145,7 @@ const Builder = (() => {
   function people(){
     const used = k => B.ex.injects.filter(i => i.from === k).length;
     return `<div class="card"><h2>Roles</h2>
-      <p class="small muted" style="margin-top:0">The teams or jobs people play. You give each person a role on the Participants tab, and injects go to roles.</p>
+      <p class="small muted" style="margin-top:0">The teams or jobs people play. Each gets a mailbox, or you can give roles to named people on the Participants tab. Injects go to roles.</p>
       ${B.ex.roles.map((r,n) => `<div class="row" style="margin-bottom:8px;max-width:460px;flex-wrap:nowrap"><input type="text" data-b="role.${n}" value="${esc(r)}" maxlength="40" aria-label="Role"><button class="btn sm ghost" data-act="b-role-del" data-n="${n}" title="Remove ${esc(r)}">✕</button></div>`).join("")}
       <button class="btn" data-act="b-role-add">+ Add a role</button></div>
     <div class="card"><h2>Characters</h2>
