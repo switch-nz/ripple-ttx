@@ -106,7 +106,7 @@ social_signup() {
   local db value=1
   [[ -f /etc/ripple/social-signup ]] || return 0
   if [[ "$(cat /etc/ripple/social-signup)" == closed ]]; then value=0; fi
-  for db in $(mariadb -N -e 'SHOW DATABASES' | grep -E '^((why|fakebook|linkup)_db|team_.+_(why|fakebook|linkup))$'); do
+  for db in $(mariadb -N -e 'SHOW DATABASES' | grep -E '^(why|fakebook|linkup)_db$'); do
     mariadb -e "UPDATE \`$db\`.settings SET \`value\` = '$value' WHERE \`key\` = 'registration_open'"
   done
 }

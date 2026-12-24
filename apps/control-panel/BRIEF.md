@@ -36,10 +36,11 @@ Includes 19 exercise packs, across five sectors and six incident types. `exercis
 - **Logo:** Settings has one for the whole server. The browser turns the picture into a small PNG, kept in `logo.json` beside the state file. It's
   on the sign-in page, the top bar, login slips and, through the presentation system's `setLogo`, every slide. If that app is stopped, the panel
   keeps trying. The exercise's fictional sites and emails never show it.
-- **Teams:** made on the Participants tab, for groups doing the exercise side by side on one server. Each has its own copy of the exercise's websites, the
-  social and news sites, a mail domain and file shares. A team's address is the usual one with the team in front: `blue.aquaflow-water.rpl`, `blue.why.rpl`,
-  `sam@blue.ripple.rpl`, `\\ripple.rpl\blue`. Everyone shares one clock and one deck, so an inject's slide waits until every team has the inject. Exercises
+- **Teams:** made on the Participants tab, for groups doing the exercise side by side on one server. Each has its own copy of the organisations' websites,
+  a mail domain and file shares. A team's address is the usual one with the team in front: `blue.aquaflow-water.rpl`, `sam@blue.ripple.rpl`, `\\ripple.rpl\blue`. Everyone shares one clock and one deck, so an inject's slide waits until every team has the inject. Exercises
   need nothing special: addresses in messages, senders and web actions become the team's own as they're sent, so **always write the ordinary address in a pack**.
+- **Social media and news are shared** at their ordinary addresses, so teams see and answer each other's posts. On social media each team runs its own account for
+  the organisation, such as `aquaflow_water_blue` (`social_login()`), shown as "AquaFlow Water Services (Blue)". The facilitator updates the one news site.
 - **Making a team's things** is `teams_command` (`ripple-teams` in `platform-build/provision/config/bin`). It gets the full list as JSON on standard input whenever
   the teams or the exercise change, makes what's missing and deletes what's no longer listed. The clock can't start until it has finished.
 - **Team logins:** each team shares one, such as `team-blue`, for its file shares, its organisation's website and social media accounts. With one group it's

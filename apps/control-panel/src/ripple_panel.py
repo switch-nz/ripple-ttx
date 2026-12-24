@@ -82,9 +82,8 @@ DEFAULT_CONFIG = {
         "systemctl reload dovecot",
     ],
     "mail_wipe_commands": ["doveadm expunge -u {email} mailbox * all"],
-    # Teams: each has its own copy of the websites, social sites, mail domain and file shares
+    # Teams: each has its own copy of the organisations' websites, a mail domain and file shares. They share the social and news sites
     "teams_command": "",                  # makes them: gets the list as JSON on standard input. Blank = no teams on this server
-    "teams_root": "/var/www/teams",       # each team's social sites: <teams_root>/<team>/<site>
     "team_share_path_template": "{shares_root}/teams/{team}/injects/{role}",
     "team_reset_commands": [],            # run when one team is reset. Placeholder: {team}
     "mail_folder_command": "doveadm mailbox create -s -u {to} {folder}",  # a folder for each team in the facilitator's mailbox
@@ -560,6 +559,14 @@ class Panel:
         pw = next((t["password"] for t in self.state["teams"] if t["id"] == tid), "") if tid else self.state["team_password"]
         return {"username": f"team-{tid}" if tid else "team", "password": pw}
 
+    def social_login(self, tid: str = "") -> dict:
+        """The account a team runs for its organisation on the shared social sites, named as ripple-teams names it."""
+        ex, login = self.active(), self.team_login(tid)
+        own = self.team_sites(ex)[1] if ex else []
+        if not own or not login["password"]:
+            return {"username": "", "password": ""}
+        return {"username": "_".join(x for x in (own[0].split(".")[0], tid) if x).replace("-", "_"), "password": login["password"]}
+
     def exercise_uses(self, ex: dict) -> list:
         """Every website an exercise touches, including those an inject turns on later."""
         return list(dict.fromkeys(self.exercise_sites(ex) + [w["site"].lower() for i in ex["injects"] for w in i["web"] if w["site"]]))
@@ -694,9 +701,6 @@ class Panel:
                     about.update(team=t, emails=[e.replace("@" + host, f"@{t}.{host}") for e in about.get("emails", [])])
                     (new / ".ripple-site.json").write_text(json.dumps(about), encoding="utf-8")
                     (conf / f"{t}.{host}").write_text(f"server {{ listen 80; server_name {t}.{host}; }}\n", encoding="utf-8")
-            for s in self._manual_sites():
-                if s["root"].startswith("/var/www/"):
-                    self.sys_path(f"{self.cfg['teams_root']}/{t}/{Path(s['root']).name}").mkdir(parents=True, exist_ok=True)
         return True, ""
 
     def for_team(self, text: str, team: str, sites: list) -> str:
@@ -1147,19 +1151,6 @@ class Panel:
                         "source": "manual"})
         return out
 
-    def _team_social_sites(self) -> list:
-        """Each team's own copies of the sites listed by hand, such as why.rpl."""
-        out, root = [], str(self.cfg.get("teams_root", "")).rstrip("/")
-        for t in self.state["teams"] if root else []:
-            for m in self._manual_sites():
-                host = urlparse(m["url"]).hostname
-                docs = f"{root}/{t['id']}/{Path(m['root']).name}"
-                if host and m["root"] and self.sys_path(docs).is_dir():
-                    new = f"{t['id']}.{host}"
-                    out.append({"label": f"{t['id']}.{m['label']}", "url": f"http://{new}", "root": docs, "team": t["id"],
-                                "conf": f"{str(self.cfg['nginx_sites_available']).rstrip('/')}/{new}", "source": "team"})
-        return out
-
     @staticmethod
     def _norm_path(p: str) -> str:
         return str(p).strip().strip('"').rstrip("/")
@@ -1319,7 +1310,7 @@ class Panel:
     def web_sites(self) -> list:
         """Discovered vhosts merged with manual 'websites' lines (manual overrides discovered)."""
         merged, order = {}, []
-        for s in self.discover_vhosts() + self._manual_sites() + self._team_social_sites():
+        for s in self.discover_vhosts() + self._manual_sites():
             sid = slug(s["label"]).lower()
             if sid in merged:
                 for k in ("url", "root", "conf"):
@@ -2019,8 +2010,8 @@ class Panel:
             {"id": "content", "label": f"Undo everything {name} changed on its websites", "default": bool(kept), "disabled": not kept,
              "detail": "Pages, news, settings and accounts go back to how they were when the exercise started." if kept
                        else "Nothing to undo: no exercise has started since the last reset."},
-            {"id": "commands", "label": f"Reset {name}'s social sites", "default": bool(cmds), "disabled": not cmds,
-             "detail": "Removes the posts and accounts its people made." if cmds else "Not available on this server."},
+            {"id": "commands", "label": f"Remove {name}'s social media posts", "default": bool(cmds), "disabled": not cmds,
+             "detail": "What its organisation's account posted, and the replies. Other teams' posts, the news site and any accounts people made themselves stay." if cmds else "Not available on this server."},
         ]
 
     def reset(self, steps: list, team: str = "") -> list:
@@ -2439,10 +2430,10 @@ class Panel:
                 "participants": self.state["participants"],
                 "mailboxes": self.state["mailboxes"],
                 "role_mailboxes": self.role_mailboxes(),
-                "teams": [dict(t, **self.team_login(t["id"])) for t in self.state["teams"]],
+                "teams": [dict(t, **self.team_login(t["id"]), social=self.social_login(t["id"])["username"]) for t in self.state["teams"]],
                 "teams_ready": bool(self.cfg.get("teams_command") or self.dry),
                 "team_setup": self.state["team_setup"],
-                "team_login": self.team_login(),
+                "team_login": dict(self.team_login(), social=self.social_login()["username"]),
                 "websites": [dict(s, state=self.state["site_state"].get(s["id"], {"status": "normal"})) for s in sites],
                 "web_discovery": getattr(self, "_disc_report", {}),
                 "web_pages": self.web_pages(),

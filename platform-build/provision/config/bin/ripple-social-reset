@@ -4,32 +4,25 @@
 # participants posted is removed, then the demo accounts and any loaded
 # scenario are restored. Administrator accounts are never touched. Sites that
 # aren't installed are skipped. The news site isn't touched, because
-# facilitators write its stories. With a team's id, only that team's own sites
-# are reset. Without one, everybody's are.
+# facilitators write its stories. Every team shares these sites, so with a
+# team's id only what that team's organisation posted is removed.
 set -euo pipefail
 [[ -r /etc/ripple/social.env ]] || { echo "No social sites installed"; exit 0; }
+if [[ -n "${1:-}" ]]; then exec /usr/local/sbin/ripple-teams posts "$1"; fi
 # shellcheck disable=SC1091
 source /etc/ripple/social.env
 # shellcheck source=SCRIPTDIR/../lib/common.sh
 source /usr/local/lib/ripple/common.sh
-only="${1:-}"
-[[ "$only" =~ ^[a-z0-9-]*$ ]] || { echo "usage: ripple-social-reset [team]" >&2; exit 1; }
 fail=0
-reset() {  # reset <folder> <database> <name>
-  [[ -f "$1/reset-exercise.php" ]] || return 0
-  if (cd "$1" && runuser -u www-data -- env DB_NAME="$2" DB_USER="$SOCIAL_DB_USER" DB_PASS="$SOCIAL_DB_PASS" DEMO_PASSWORD="$SOCIAL_DEMO_PASS" php reset-exercise.php --yes --seed >/dev/null); then
-    echo "$3: reset"
-  else
-    echo "$3: reset FAILED" >&2; fail=1
-  fi
-}
 for app in why fakebook linkup; do
-  if [[ -z "$only" ]]; then reset "/var/www/$app" "${app}_db" "$app"; fi
-  for root in /var/www/teams/*/"$app"; do
-    team="$(basename "$(dirname "$root")")"
-    if [[ -d "$root" && ( -z "$only" || "$only" == "$team" ) ]]; then reset "$root" "team_${team//-/_}_$app" "$team's $app"; fi
-  done
+  root="/var/www/${app}"
+  [[ -f "$root/reset-exercise.php" ]] || continue
+  if (cd "$root" && runuser -u www-data -- env DB_USER="$SOCIAL_DB_USER" DB_PASS="$SOCIAL_DB_PASS" DEMO_PASSWORD="$SOCIAL_DEMO_PASS" php reset-exercise.php --yes --seed >/dev/null); then
+    echo "${app}: reset"
+  else
+    echo "${app}: reset FAILED" >&2; fail=1
+  fi
 done
-/usr/local/sbin/ripple-teams accounts || fail=1   # the organisation's own accounts went with the rest
+/usr/local/sbin/ripple-teams accounts || fail=1   # the organisations' own accounts went with the rest
 social_signup || fail=1
 exit "$fail"

@@ -133,7 +133,9 @@ try:
     check("no more teams than the server can hold", not quietly(P.save_teams, [{"name": f"Team {n}"} for n in range(13)])[0])
     check("each team has its own login", len({(P.team_login(t)["username"], P.team_login(t)["password"]) for t in ("blue", "kakapo")}) == 2)
     check("each team's website is on, and the original is off", site("blue.aquaflow-water.rpl")["on"] and site("kakapo.aquaflow-water.rpl")["on"] and not site("aquaflow-water.rpl")["on"])
-    check("each has its own social sites", site("blue.why.rpl") and site("kakapo.things.rpl"))
+    check("social media and news are shared", not [s["host"] for s in P.web_sites() if s["team"] and s["host"].split(".", 1)[1] in social] and site("why.rpl") and site("things.rpl"))
+    check("with an account for each team that people can tell apart", [P.social_login(t)["username"] for t in ("blue", "kakapo")] == ["aquaflow_water_blue", "aquaflow_water_kakapo"]
+          and P.social_login("blue")["password"] == P.team_login("blue")["password"])
     check("the panel says the websites match the exercise", set(P.snapshot()["exercise"]["sites"]) <= {s["host"] for s in P.web_sites() if s["on"]})
 
     # ---- people
@@ -267,6 +269,7 @@ try:
     mail()
     quietly(P.fire, next(i for i in ex["injects"] if i["to_roles"] == ["all"])["id"])
     check("and one message goes to everyone", len(mail()) == 1)
+    check("and the organisation's account has its plain name", P.social_login()["username"] == "aquaflow_water", P.social_login())
 
     # ---- the command that makes everything on a real server
     script = tmp / "make-teams"
