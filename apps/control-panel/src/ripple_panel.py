@@ -47,6 +47,7 @@ from urllib.parse import parse_qs, quote, urlparse
 import exercise_builder
 from exercise_builder import SOCIAL_SITES, Builder, Refused
 from exercise_report import Problem, Reports
+from ready_check import ReadyCheck
 from team_log import TeamLog
 from team_sheets import Sheets
 
@@ -268,6 +269,7 @@ class Panel:
         self.sheets = Sheets(self)
         self.reports = Reports(self)
         self.team_log = TeamLog(self)
+        self.ready = ReadyCheck(self)
         self._catalogue = (None, [])
         self.state = self._load_state()
         self.logo = self._load_logo()
@@ -2742,6 +2744,7 @@ class Panel:
                 "adhoc": self.state["adhoc"][-50:],
                 "report": self.reports.brief(),
                 "team_logs": self.team_log.brief(),
+                "ready_check": self.ready.view(),
                 "config": {k: self.cfg.get(k) for k in EDITABLE},
                 "own_sites": self.team_sites(ex)[1] if ex else [],
                 "services": self.services,
@@ -2803,7 +2806,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urlparse(self.path).path
         page = {"/": ("ui.html", "text/html"), "/index.html": ("ui.html", "text/html"), "/builder.js": ("builder.js", "text/javascript"),
-                "/sheets.js": ("sheets.js", "text/javascript"), "/report.js": ("report.js", "text/javascript")}.get(path)
+                "/sheets.js": ("sheets.js", "text/javascript"), "/report.js": ("report.js", "text/javascript"),
+                "/ready.js": ("ready.js", "text/javascript")}.get(path)
         if page:
             body = (BASE / page[0]).read_bytes()
             self.send_response(200)
@@ -3053,6 +3057,14 @@ class Handler(BaseHTTPRequestHandler):
                 return P.reports.change(d)
             except Problem as e:
                 return {"ok": False, "error": str(e)}
+        if path == "/api/ready":
+            try:
+                device = float(d.get("time") or 0)
+            except (TypeError, ValueError):
+                device = 0
+            ok, msg = P.ready.fix(d["fix"]) if d.get("fix") else (True, "")
+            ok, msg = P.ready.start(device) if ok else (ok, msg)
+            return {"ok": ok, "message": msg, "error": None if ok else msg}
         if path == "/api/clock":
             ok, msg = P.clock_action(d.get("action", ""), float(d.get("seconds", 0)))
             return {"ok": ok, "error": None if ok else msg}

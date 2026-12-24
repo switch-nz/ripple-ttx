@@ -66,6 +66,7 @@ jobs:
       - run: python3 apps/control-panel/tests/builder.py
       - run: python3 apps/control-panel/tests/report.py
       - run: python3 apps/control-panel/tests/team_log.py
+      - run: python3 apps/control-panel/tests/ready_check.py
 
   # Installs two components, checks the rest is absent, then adds more
   partial-install:
