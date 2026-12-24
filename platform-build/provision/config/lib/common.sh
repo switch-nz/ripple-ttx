@@ -98,3 +98,16 @@ credential() {
   printf '%s: %s\n' "$1" "$2" >> "$tmp"
   mv "$tmp" "$CREDS"   # mktemp made it readable by root only
 }
+
+# ---- social sites
+
+# social_signup: opens or closes sign-up on the social sites, as chosen in the control panel.
+# Their reset opens it, so this runs again after one.
+social_signup() {
+  local db value=1
+  [[ -f /etc/ripple/social-signup ]] || return 0
+  if [[ "$(cat /etc/ripple/social-signup)" == closed ]]; then value=0; fi
+  for db in $(mariadb -N -e 'SHOW DATABASES' | grep -E '^(why|fakebook|linkup)_db$'); do
+    mariadb -e "UPDATE \`$db\`.settings SET \`value\` = '$value' WHERE \`key\` = 'registration_open'"
+  done
+}

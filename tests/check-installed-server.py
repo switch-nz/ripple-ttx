@@ -98,9 +98,11 @@ if os.path.exists("/etc/nginx/sites-enabled/ctf.rpl"):
     ask("/login", urllib.parse.urlencode({"name": "admin", "password": pw, "nonce": nonce}).encode())
     check("the CTF administrator's password works", '"success": true' in ask("/api/v1/configs").replace('":true', '": true'))
 check("panel can't be claimed by a visitor", panel("session")["needs_setup"] is False and not panel("setup", {"password": "not-the-owner"}).get("ok"))
-check("wrong password refused", panel("login", {"password": "wrong"}).get("code") == 403)
+check("wrong password refused", panel("login", {"username": "ripple", "password": "wrong"}).get("code") == 403)
 check("status needs a sign-in", panel("status").get("code") == 401)
-check("panel sign-in", panel("login", {"password": PANEL_PW}).get("ok"))
+check("wrong username refused", panel("login", {"username": "admin", "password": PANEL_PW}).get("code") == 403)
+check("panel sign-in", panel("login", {"username": "ripple", "password": PANEL_PW}).get("ok"))
+check("a new server starts with the published login, and says so", PANEL_PW == "ripple" and panel("status").get("default_login") is True)
 status = panel("status")
 print("    services:", status.get("services"))
 
@@ -396,7 +398,7 @@ for t, to in (("blue", "facilitator@ripple.rpl"), ("kakapo", "facilitator@kakapo
     smtplib.SMTP("127.0.0.1").send_message(msg)
 time.sleep(25)
 check("their messages are sorted into a folder for each team", in_folder("Blue", "Question from blue") and in_folder("Kākāpō", "Question from kakapo")
-      and not in_folder("Kākāpō", "Question from blue") and not in_folder("INBOX", "Question from"), sh("doveadm", "mailbox", "status", "-u", "facilitator@ripple.rpl", "messages", "*"))
+      and not in_folder("Kākāpō", "Question from blue") and not in_folder("INBOX", "Question from"), (sh("doveadm", "mailbox", "status", "-u", "facilitator@ripple.rpl", "messages", "*"), [x["msg"] for x in panel("status")["log"] if "mail" in x["msg"]]))
 for t in login:
     sh("mariadb", "-e", f"INSERT INTO why_db.posts(user_id, content, created_at) SELECT id, 'TEAM POST', 1 FROM why_db.users WHERE username = 'aquaflow_water_{t}'")
     if "aquaflow-water.rpl" in sites:
@@ -457,6 +459,29 @@ if r.get("ok"):
     check("an exercise saved to a file can be added again", again.get("ok") and kept.read_bytes() == big, {k: again.get(k) for k in ("ok", "error")})
     check("both can be deleted", all(panel("builder/delete", {"id": i}).get("ok") for i in (made, again.get("id"))))
 
+# --- settings that belong to the server
+def signs_up(name):
+    """Whether a participant can make an account on why.rpl."""
+    c = http.client.HTTPConnection("127.0.0.1", timeout=20)
+    c.request("POST", "/api/register", json.dumps({"platform": "why", "username": name, "display_name": name, "password": "Sign-up-1"}), {"Host": "why.rpl", "Content-Type": "application/json"})
+    return c.getresponse().status in (200, 201)
+
+
+check("participants can make social media accounts", signs_up("early_bird"))
+r = panel("settings", {"config": {"social_signup": False}})
+check("until the facilitator turns it off", r.get("ok") and not signs_up("late_bird"), r)
+sh("/usr/local/sbin/ripple-social-reset")
+check("and a reset keeps it off", not signs_up("later_bird"))
+panel("settings", {"config": {"social_signup": True}})
+check("it can be turned on again", signs_up("last_bird"))
+real, steady = time.time(), time.monotonic()
+for c in jar:
+    c.expires = None  # a facilitator's own device keeps its time, but this test shares the server's clock
+r = panel("server/clock", {"time": real + 86400 * 3})
+check("the clock can be set three days ahead, without signing the facilitator out", r.get("ok") and panel("status").get("server_time", 0) - real > 86400 * 2, r)
+r = panel("server/clock", {"time": real + time.monotonic() - steady})
+check("and back", r.get("ok") and abs(time.time() - real) < 3600, r)
+
 # --- the first-start wizard, last because it changes the password
 check("the wizard waits on a new server", panel("status")["config"]["setup_done"] is False)
 options = panel("setup/options")
@@ -464,10 +489,11 @@ check("the wizard offers every exercise's sector", options["sectors"] == sorted(
 check("the wizard offers every exercise's incident type", options["incident_types"] == sorted({p["incident_type"] for p in PACKS.values()}), options["incident_types"])
 check("the wizard offers time zones and file shares", "Pacific/Auckland" in options["time_zones"] and options["shares"], options["shares"])
 NEW_PW, SHARE_PW = "chosen-in-the-wizard", "Shared-files-1"
-r = panel("setup/finish", {"password": NEW_PW, "platform_name": "Test exercise", "sector": "Water", "incident_type": "Third-party breach",
+r = panel("setup/finish", {"username": "tester", "password": NEW_PW, "wifi_name": "Test Wi-Fi", "wifi_password": "test-wifi-1", "platform_name": "Test exercise", "sector": "Water", "incident_type": "Third-party breach",
                            "time_zone": "Pacific/Auckland", "share_password": SHARE_PW})
 check("the wizard finishes", r.get("ok"), r)
 check("the wizard chooses the exercise that fits", panel("status")["exercise"]["id"] == "third-party-breach--water", panel("status")["exercise"]["id"])
+check("the first login comes off the server's screen", not os.path.exists("/etc/issue.d/ripple-setup.issue"))
 check("the time zone changes", os.readlink("/etc/localtime").endswith("/Pacific/Auckland"), os.readlink("/etc/localtime"))
 
 
@@ -503,16 +529,41 @@ if subprocess.run(["which", "smbclient"], capture_output=True).returncode == 0:
     check("and not the published one", not share_opens("Exercise1!"))
 else:
     print("SKIP the file share password: smbclient isn't installed")
-check("the old panel password stops working", panel("login", {"password": PANEL_PW}).get("code") == 403)
-check("the new one works", panel("login", {"password": NEW_PW}).get("ok"))
+check("the old panel password stops working", panel("login", {"username": "ripple", "password": PANEL_PW}).get("code") == 403)
+check("the new one works", panel("login", {"username": "Tester", "password": NEW_PW}).get("ok") and panel("status").get("default_login") is False)
 now_recorded = open("/root/ripple/credentials.txt").read()
 check("the list of passwords is up to date", SHARE_PW in now_recorded and "Exercise1!" not in now_recorded
-      and PANEL_PW not in now_recorded and NEW_PW not in now_recorded)
+      and f"password {PANEL_PW}" not in now_recorded and NEW_PW not in now_recorded)
 shown = {x["label"]: x["text"] for x in panel("logins")["logins"]}
 check("facilitators can see the logins", {"SlideSynq presenter", "File shares", "CTF"} <= set(shown), list(shown))
 check("but not the server's own", not any("dbpass" in t for t in shown.values()) and "Server sign-in" not in shown, list(shown))
 check("visitors can't", page("ripple.rpl", "/control/api/logins")[0] == 401)
 check("the panel opens by the server's address", b"RIPPLE Control" in page("127.0.0.1", "/control/")[1])
+
+# --- the network address, last of all. It's fixed at what it is now, so this server stays reachable
+def network(until):
+    """The panel's view of the address, once it shows the change."""
+    for _ in range(45):
+        n = panel("status").get("network", {})
+        if until(n):
+            break
+        time.sleep(1)
+    return n
+
+
+netplan = lambda: {p.name: p.read_text() for p in pathlib.Path("/etc/netplan").iterdir()}
+net, files = network(lambda n: n), netplan()
+if net.get("address") and not net["fixed"]:
+    r = panel("server/network", {"action": "fix", "address": net["address"]})
+    now = network(lambda n: n.get("fixed"))
+    check("the address can be fixed", r.get("ok") and now.get("fixed") and now["address"] == net["address"] and now["trial_ends"], (r, now))
+    check("the way back is waiting", sh("systemctl", "is-active", "ripple-net-undo.timer") == "active")
+    check("names still work", looks_up("why.rpl") and page("why.rpl")[0] == 200)
+    r = panel("server/network", {"action": "undo"})
+    now = network(lambda n: n.get("address") and not n["trial_ends"])
+    check("and it goes back", r.get("ok") and not now["fixed"] and now["address"] == net["address"] and netplan() == files, (r, now, sorted(netplan())))
+else:
+    print("SKIP the network address:", net)
 
 print(f"\n{tally['PASS']} passed, {tally['FAIL']} failed")
 sys.exit(bool(tally["FAIL"]))

@@ -21,6 +21,7 @@ import fnmatch
 import getpass
 import hashlib
 import hmac
+import ipaddress
 import json
 import mimetypes
 import os
@@ -54,6 +55,8 @@ BASE = Path(__file__).resolve().parent
 DEFAULT_CONFIG = {
     # General
     "platform_name": "RIPPLE",
+    "wifi_name": "RIPPLE",                # the exercise's Wi-Fi, for team sheets and login slips. The router is set up by hand. Blank = no Wi-Fi
+    "wifi_password": "rippleripple",      # Wi-Fi passwords need 8 characters or more. Blank = an open network
     "webmail_url": "http://mail.rpl",
     "listen_host": "0.0.0.0",
     "listen_port": 8088,
@@ -63,6 +66,7 @@ DEFAULT_CONFIG = {
     "sector": "",                         # show this sector's exercises (blank = all of them)
     "incident_type": "",                  # show exercises about this kind of incident (blank = all of them)
     "setup_command": "",                  # applies the wizard's server settings: gets them as JSON on standard input
+    "network_command": "",                # shows and changes the server's address (ripple-net). Blank = no address settings
     "logins_file": "",                    # "Label: details" lines, shown to signed-in facilitators
     # Mail
     "mail_domain": "ripple.rpl",
@@ -128,9 +132,12 @@ DEFAULT_CONFIG = {
     "exercises_dir": "exercises",
     "state_file": "state.json",
     "outbox_dir": "outbox",
+    "social_signup": True,                # whether participants can make their own accounts on the social sites
+    "admin_user": "ripple",
     "admin_password_hash": "",
 }
-EDITABLE = [k for k in DEFAULT_CONFIG if k != "admin_password_hash"]
+EDITABLE = [k for k in DEFAULT_CONFIG if not k.startswith("admin_")]
+DEFAULT_PASSWORD = "ripple"  # every new server's, by the project owner's choice. The panel asks for a new one until it's changed
 
 EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
 DEFAULT_VHOST_MATCH = r"^[a-z0-9_-]+(\.[a-z0-9_-]+)+$"  # a <name>.<tld>-style folder, at least one dot
@@ -252,7 +259,9 @@ class Panel:
         else:
             self.save_config()
         self.sessions: dict = {}
+        self._default_login = ("", False)  # a password hash, and whether it's the default password
         self.services: dict = {}
+        self.net: dict = {}  # the server's address, whether it's fixed, and when a change that isn't kept will be undone
         self.exercises: dict = {}
         self.builder = Builder(self)
         self.sheets = Sheets(self)
@@ -814,6 +823,9 @@ class Panel:
             home = "@" + self.domain(t["id"])
             for sender in [home] + [p["email"] for p in people if p.get("team") == t["id"] and not p["email"].endswith(home)]:
                 ok, msg = self.run(cmd, to=to, folder=t["name"], sender=sender)
+                if not ok and self.cfg.get("mail_folder_command"):  # the folder is missing, if making it failed or someone deleted it
+                    made, why = self.run(self.cfg["mail_folder_command"], to=to, folder=t["name"])
+                    ok, msg = self.run(cmd, to=to, folder=t["name"], sender=sender) if made else (False, f"{msg} {why}")
                 if not ok and self.sorting:
                     self.log("error", f"Can't sort the facilitator's mail by team, so it stays in the inbox: {msg}")
                 works &= ok
@@ -1905,6 +1917,7 @@ class Panel:
             if tick % 10 == 1:
                 try:
                     self.refresh_services()
+                    self.refresh_network()
                 except Exception:
                     pass
             if tick % 10 == 3 and self.state["teams"]:
@@ -2322,7 +2335,33 @@ class Panel:
         return report
 
     # ---- settings
-    def save_settings(self, incoming: dict):
+    def check_basics(self, d: dict) -> str:
+        """What's wrong with the everyday settings in d, in plain words. Settings that aren't in d aren't checked."""
+        name, wifi, key = (str(d.get(k, "")) for k in ("platform_name", "wifi_name", "wifi_password"))
+        zone, share = str(d.get("time_zone", "")), str(d.get("share_password", ""))
+        plain = set(string.ascii_letters + string.digits + string.punctuation)
+        if "platform_name" in d and not 1 <= len(name.strip()) <= 40:
+            return "Give the platform a name of up to 40 characters."
+        if len(wifi.strip().encode()) > 32 or not wifi.isprintable():
+            return "A Wi-Fi name can have up to 32 characters."
+        if key and not (8 <= len(key) <= 63 and set(key) <= plain):
+            return "A Wi-Fi password needs 8 to 63 letters, numbers or symbols, with no spaces. Leave it empty if the Wi-Fi has no password."
+        if zone and zone not in self.time_zones():
+            return "Choose a time zone from the list."
+        if share and not self.has_shares():
+            return "This server has no file shares."
+        if share and (len(share) < 8 or not set(share) <= plain):
+            return "The file share password needs at least 8 letters, numbers or symbols, with no spaces."
+        return ""
+
+    def save_settings(self, incoming: dict, server: dict = None):
+        """server holds the settings that belong to the server and not the panel: time_zone and share_password."""
+        server = {k: str(v) for k, v in (server or {}).items() if k in ("time_zone", "share_password") and v}
+        problem = self.check_basics({**incoming, **server})
+        if problem:
+            return False, problem
+        if server.get("time_zone") == self.current_time_zone():
+            del server["time_zone"]
         changed = []
         for k, v in incoming.items():
             if k not in EDITABLE:
@@ -2344,13 +2383,129 @@ class Panel:
             if self.cfg.get(k) != v:
                 self.cfg[k] = v
                 changed.append(k)
+        if "social_signup" in changed and self.cfg["setup_command"]:
+            server["social_signup"] = "open" if self.cfg["social_signup"] else "closed"
         self.save_config()
         if "exercises_dir" in changed:
             self.load_exercises()
         if changed:
             self.log("info", f"Settings changed: {', '.join(changed)}")
             self.save_state()
+        if server:
+            ok, msg = self.apply_to_server(server)
+            self.log("info" if ok else "error", f"Server settings changed: {', '.join(server)}" if ok else f"Server settings: {msg}")
+            self.save_state()
+            if not ok:
+                if "social_signup" in server:
+                    self.cfg["social_signup"] = not self.cfg["social_signup"]
+                    self.save_config()
+                return False, f"The {' and '.join(k.replace('_', ' ') for k in server)} couldn't be changed. Try again. ({msg})"
+            changed += [k for k in server if k not in changed]
         return True, changed
+
+    # ---- the machine itself
+    def set_clock(self, to: float):
+        """A Raspberry Pi has no battery for its clock, and with no internet nothing corrects it."""
+        if not 1735689600 <= to < 4102444800:  # 2025 to 2099
+            return False, "This device's own date looks wrong. Correct it, then try again."
+        if self.state["clock"]["status"] == "running":
+            return False, "Pause the exercise first, or its clock would jump."
+        before, steady = now(), time.monotonic()
+        ok, msg = self.apply_to_server({"clock": int(to)})
+        if not ok:
+            return False, f"The clock couldn't be set. ({msg})"
+        jump = now() - before - (time.monotonic() - steady)
+        for tok in self.sessions:
+            self.sessions[tok] += jump  # or a big correction would sign everyone out
+        self.log("info", "Server's clock set")
+        self.save_state()
+        return True, "The server's clock is set"
+
+    def refresh_network(self) -> None:
+        cmd = self.cfg.get("network_command")
+        if self.dry:
+            self.net = self.net or {"address": "192.168.0.100", "prefix": 24, "gateway": "192.168.0.1", "mac": "02:00:00:00:00:01", "fixed": False, "trial_ends": 0}
+        elif cmd:
+            r = subprocess.run(shlex.split(cmd) + ["info"], capture_output=True, text=True, timeout=10)
+            self.net = json.loads(r.stdout) if r.returncode == 0 else {}
+
+    def net_run(self, *args):
+        """Runs network_command. In rehearsal, it only pretends."""
+        if self.dry:
+            if args[0] == "try":
+                self.net_before = self.net
+                self.net = dict(self.net, trial_ends=now() + 300, fixed=args[1] == "static", address=args[2].split("/")[0] if args[1] == "static" else self.net["address"])
+            else:
+                self.net = dict(self.net if args[0] == "keep" else self.net_before, trial_ends=0)
+            return True, ""
+        try:
+            r = subprocess.run(shlex.split(self.cfg["network_command"]) + list(args), capture_output=True, text=True, timeout=60)
+        except (OSError, subprocess.SubprocessError) as e:
+            return False, type(e).__name__
+        return r.returncode == 0, (r.stderr.strip() or r.stdout.strip())[:300]
+
+    def change_network(self, d: dict):
+        """A new address is only on trial. Unless a facilitator reaches the panel at it and keeps it, ripple-net puts the old one back."""
+        do = d.get("action")
+        if not (self.cfg.get("network_command") or self.dry):
+            return False, "This server's address can't be changed here."
+        self.refresh_network()
+        on_trial = bool(self.net.get("trial_ends"))
+        if do in ("keep", "undo"):
+            if not on_trial:
+                return False, "There is no address change waiting. It may have gone back already."
+            if do == "undo" and not self.dry:  # the answer has to leave before the address changes
+                threading.Timer(2, self.net_run, ["undo"]).start()
+                ok, msg = True, ""
+            else:
+                ok, msg = self.net_run(do)
+            if ok:
+                self.log("info", f"Network address {self.net.get('address')} kept" if do == "keep" else "Network address going back to the earlier one")
+                self.save_state()
+                self.refresh_network()
+            return ok, msg or ("The address is kept" if do == "keep" else "Going back to the earlier address")
+        if on_trial:
+            return False, "Keep the last address change or go back first."
+        if self.state["clock"]["status"] == "running":
+            return False, "Pause or end the exercise first."
+        address = ""
+        if do == "auto":
+            ok, msg = self.net_run("try", "dhcp")
+        elif do == "fix":
+            try:
+                ip = ipaddress.IPv4Address(str(d.get("address", "")).strip())
+            except ValueError:
+                return False, "That isn't a network address. It should look like 192.168.0.100."
+            here = ipaddress.ip_network(f"{self.net['address']}/{self.net['prefix']}", strict=False) if self.net.get("address") else None
+            net = here if here and ip in here else ipaddress.ip_network(f"{ip}/24", strict=False)
+            if not any(ip in ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")):
+                return False, "Use a private address. They start with 192.168, 10, or 172.16 to 172.31."
+            if ip in (net.network_address, net.broadcast_address):
+                return False, "That address is reserved for the network itself. Choose a last number from 1 to 254."
+            gateway = self.net.get("gateway", "")
+            if str(ip) == gateway:
+                return False, "That's the router's own address."
+            address = str(ip)
+            keep_gateway = [gateway] if gateway and ipaddress.ip_address(gateway) in net else []
+            ok, msg = self.net_run("try", "static", f"{address}/{net.prefixlen}", *keep_gateway)
+        else:
+            return False, "Choose a fixed address, or let the router choose."
+        if not ok:
+            return False, msg or "The address couldn't be changed."
+        self.log("info", f"Trying network address {address or 'from the router'}. It goes back in 5 minutes unless it's kept")
+        self.save_state()
+        return True, "The address is changing"
+
+    def power(self, action: str):
+        if action not in ("restart", "shutdown"):
+            return False, "Choose restart or shutdown."
+        if self.state["clock"]["status"] == "running":
+            return False, "Pause or end the exercise first."
+        self.log("info", "Server restarting" if action == "restart" else "Server shutting down")
+        self.save_state()
+        ok, msg = self.apply_to_server({"power": action})
+        return ok, msg if not ok else "The server is restarting. This page will work again in a few minutes." if action == "restart" \
+            else "The server is shutting down. Wait a minute before you unplug it."
 
     # ---- first-start wizard
     @staticmethod
@@ -2367,6 +2522,9 @@ class Panel:
             return os.readlink("/etc/localtime").split("zoneinfo/", 1)[1]
         except (OSError, IndexError):
             return ""
+
+    def has_shares(self) -> bool:
+        return bool(self.cfg.get("setup_command")) and (self.dry or any(x["label"] == "File shares" for x in self.logins()))
 
     def server_address(self) -> str:
         """The first IPv4 address, for the instructions about the exercise's router."""
@@ -2399,6 +2557,10 @@ class Panel:
         return {
             "ok": True,
             "first_time": not self.cfg.get("setup_done"),
+            "default_login": self.default_login(),
+            "username": self.cfg["admin_user"],
+            "wifi_name": self.cfg["wifi_name"],
+            "wifi_password": self.cfg["wifi_password"],
             "platform_name": self.cfg["platform_name"],
             "sector": self.cfg.get("sector", ""),
             "sectors": self.choices("sector"),
@@ -2410,7 +2572,9 @@ class Panel:
                          if s["switchable"] and s["host"] not in ours and not self.state["teams"]],  # the others follow the exercise
             "time_zones": self.time_zones() if server else [],
             "time_zone": self.current_time_zone(),
-            "shares": server and (self.dry or any(x["label"] == "File shares" for x in self.logins())),
+            "shares": self.has_shares(),
+            "social": server and any(s["id"] in ("why", "fakebook", "linkup") for s in sites),
+            "address": self.server_address(),
             "suggested_share_password": gen_password(),
         }
 
@@ -2429,9 +2593,28 @@ class Panel:
             time.tzset()  # this process keeps the old time zone otherwise
         return r.returncode == 0, (r.stderr.strip() or r.stdout.strip())[:300]
 
-    def set_password(self, pw: str, keep_session: str) -> None:
-        """Also signs out everyone else, because the old password was on the server's screen."""
-        self.cfg["admin_password_hash"] = admin_hash(pw)
+    def default_login(self) -> bool:
+        """Whether the password is still the one every new server has. Checking takes a moment, so the answer is kept."""
+        stored = self.cfg.get("admin_password_hash", "")
+        if self._default_login[0] != stored:
+            self._default_login = (stored, admin_verify(DEFAULT_PASSWORD, stored))
+        return self._default_login[1]
+
+    def check_login(self, user: str, pw: str) -> str:
+        """What's wrong with a new username and password. An empty password keeps the one there is."""
+        if not 1 <= len(user) <= 40 or not user.isprintable():
+            return "Choose a username of up to 40 characters."
+        if pw and len(pw) < 8:
+            return "Choose a password with at least 8 characters."
+        if not pw and user != self.cfg["admin_user"] and self.default_login():
+            return "Choose a new password too."
+        return ""
+
+    def set_login(self, user: str, pw: str, keep_session: str) -> None:
+        """Also signs out everyone else, because every new server starts with the same login."""
+        self.cfg["admin_user"] = user
+        if pw:
+            self.cfg["admin_password_hash"] = admin_hash(pw)
         self.save_config()
         for tok in [t for t in self.sessions if t != keep_session]:
             self.sessions.pop(tok, None)
@@ -2440,14 +2623,15 @@ class Panel:
         """Checks every answer before changing anything."""
         opts = self.setup_options()
         first = opts["first_time"]
-        password = str(d.get("password", ""))
+        password = str(d.get("password", "")) if first else ""
+        user = str(d.get("username", self.cfg["admin_user"])).strip() if first else self.cfg["admin_user"]
         name = " ".join(str(d.get("platform_name", "")).split())
         sector, incident = str(d.get("sector", "")).strip(), str(d.get("incident_type", "")).strip()
         zone, share = str(d.get("time_zone", "")), str(d.get("share_password", ""))
-        if first and len(password) < 8:
-            return False, "Choose a facilitator password with at least 8 characters."
-        if not 1 <= len(name) <= 40:
-            return False, "Give the platform a name of up to 40 characters."
+        basics = {k: str(d[k]).strip() for k in ("wifi_name", "wifi_password") if k in d}
+        problem = self.check_login(user, password) or self.check_basics(dict(basics, platform_name=name, time_zone=zone, share_password=share))
+        if problem:
+            return False, problem
         if sector and sector not in opts["sectors"]:
             return False, "There is no exercise for that sector on this server."
         if incident and (incident not in opts["incident_types"] or not self.matching_exercises(sector, incident)):
@@ -2456,23 +2640,17 @@ class Panel:
         chosen = d.get("sites")
         if chosen is not None and (not isinstance(chosen, list) or not all(s in offered for s in chosen)):
             return False, "One of those websites isn't on this server."
-        if zone and zone not in opts["time_zones"]:
-            return False, "Choose a time zone from the list."
-        if share and not opts["shares"]:
-            return False, "This server has no file shares."
-        if share and (len(share) < 8 or not set(share) <= set(string.ascii_letters + string.digits + string.punctuation)):
-            return False, "The file share password needs at least 8 letters, numbers or symbols, with no spaces."
         with self.lock:
-            self.cfg.update(platform_name=name, sector=sector, incident_type=incident)
+            self.cfg.update(basics, platform_name=name, sector=sector, incident_type=incident)
             self.save_config()
-        if first:
-            self.set_password(password, session)
+        if password:
+            self.set_login(user, password, session)
         server = {}
         if zone:
             server["time_zone"] = zone
         if share:
             server["share_password"] = share
-        if first:
+        if password:
             server["panel_password_changed"] = True
         ok, msg = self.apply_to_server(server)
         if not ok:
@@ -2532,6 +2710,8 @@ class Panel:
             return {
                 "version": VERSION,
                 "dry_run": self.dry,
+                "username": self.cfg["admin_user"],
+                "default_login": self.default_login(),
                 "server_time": now(),
                 "clock": {"status": self.state["clock"]["status"], "elapsed": self.elapsed()},
                 "auto_fire": self.state.get("auto_fire", True),
@@ -2559,6 +2739,7 @@ class Panel:
                 "config": {k: self.cfg.get(k) for k in EDITABLE},
                 "own_sites": self.team_sites(ex)[1] if ex else [],
                 "services": self.services,
+                "network": self.net,
                 "log": self.state["log"][-300:],
             }
 
@@ -2743,18 +2924,20 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/setup":
             if P.cfg.get("admin_password_hash"):
                 return self.send_json({"ok": False, "error": "Already set up"}, 400)
-            pw = data.get("password", "")
-            if len(pw) < 8:
-                return self.send_json({"ok": False, "error": "Use at least 8 characters"}, 400)
-            P.cfg["admin_password_hash"] = admin_hash(pw)
-            P.save_config()
-            P.log("info", "Facilitator password set")
+            user, pw = str(data.get("username", P.cfg["admin_user"])).strip(), str(data.get("password", ""))
+            problem = P.check_login(user, pw) if pw else "Choose a password."
+            if problem:
+                return self.send_json({"ok": False, "error": problem}, 400)
+            P.set_login(user, pw, "")
+            P.log("info", "Facilitator login set")
             return self.send_json({"ok": True}, headers=self.new_session_headers())
         if path == "/api/login":
-            if admin_verify(data.get("password", ""), P.cfg.get("admin_password_hash", "")):
+            known = str(data.get("username", "")).strip().casefold() == P.cfg["admin_user"].casefold()
+            if admin_verify(str(data.get("password", "")), P.cfg.get("admin_password_hash", "")) and known:
+                P._default_login = (P.cfg["admin_password_hash"], data["password"] == DEFAULT_PASSWORD)
                 return self.send_json({"ok": True}, headers=self.new_session_headers())
             time.sleep(1)
-            return self.send_json({"ok": False, "error": "Wrong password"}, 403)
+            return self.send_json({"ok": False, "error": "Wrong username or password"}, 403)
         tok = self.session()
         if not tok:
             return self.send_json({"ok": False, "error": "Not signed in"}, 401)
@@ -2892,19 +3075,33 @@ class Handler(BaseHTTPRequestHandler):
                 return {"ok": False, "error": "Unknown team"}
             return {"ok": True, "report": P.reset(d.get("steps", []), team)}
         if path == "/api/settings":
-            ok, changed = P.save_settings(d.get("config", {}))
+            ok, changed = P.save_settings(d.get("config", {}), d.get("server"))
             return {"ok": ok, "changed": changed, "error": None if ok else changed}
+        if path == "/api/server/clock":
+            ok, msg = P.set_clock(float(d.get("time", 0)))
+            return {"ok": ok, "message": msg, "error": None if ok else msg}
+        if path == "/api/server/network":
+            ok, msg = P.change_network(d)
+            return {"ok": ok, "message": msg, "error": None if ok else msg}
+        if path == "/api/server/power":
+            ok, msg = P.power(d.get("action", ""))
+            return {"ok": ok, "message": msg, "error": None if ok else msg}
         if path == "/api/logo":
             ok, msg = P.set_logo(d.get("image"), d.get("tone"))
             return {"ok": ok, "message": msg, "error": None if ok else msg, "logo": {k: P.logo[k] for k in ("image", "tone")}}
         if path == "/api/password":
             if not admin_verify(d.get("current", ""), P.cfg.get("admin_password_hash", "")):
                 return {"ok": False, "error": "Current password is wrong"}
-            if len(d.get("new", "")) < 8:
-                return {"ok": False, "error": "Use at least 8 characters"}
-            P.set_password(d["new"], tok)
-            P.apply_to_server({"panel_password_changed": True})
-            P.log("info", "Facilitator password changed")
+            user, new = str(d.get("username", P.cfg["admin_user"])).strip(), str(d.get("new", ""))
+            problem = P.check_login(user, new)
+            if problem:
+                return {"ok": False, "error": problem}
+            if not new and user == P.cfg["admin_user"]:
+                return {"ok": False, "error": "Type a new username or a new password."}
+            P.set_login(user, new, tok)
+            if new:
+                P.apply_to_server({"panel_password_changed": True})
+            P.log("info", "Facilitator login changed")
             return {"ok": True}
         return None
 
@@ -2923,7 +3120,7 @@ def main():
     panel = Panel(Path(a.config), a.dry_run)
     if a.set_password_stdin:
         pw = sys.stdin.readline().strip()
-        if len(pw) < 8:
+        if len(pw) < 8 and pw != DEFAULT_PASSWORD:
             sys.exit("The password must be at least 8 characters.")
         panel.cfg["admin_password_hash"] = admin_hash(pw)
         panel.save_config()
@@ -2939,6 +3136,10 @@ def main():
 
     Handler.panel = panel
     panel.refresh_services()
+    try:
+        panel.refresh_network()
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass  # the panel works without it, and tries again in a few seconds
     if not panel.state["participants"] and panel.active() and panel.set_role_mailboxes():
         panel.sync_accounts()  # updated from a version without mailboxes for roles
     if panel.cfg.get("teams_command") and (panel.state["team_setup"]["status"] == "failed" or not panel.state["team_password"]):

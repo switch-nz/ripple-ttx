@@ -10,6 +10,8 @@ set -euo pipefail
 if [[ -n "${1:-}" ]]; then exec /usr/local/sbin/ripple-teams posts "$1"; fi
 # shellcheck disable=SC1091
 source /etc/ripple/social.env
+# shellcheck source=SCRIPTDIR/../lib/common.sh
+source /usr/local/lib/ripple/common.sh
 fail=0
 for app in why fakebook linkup; do
   root="/var/www/${app}"
@@ -28,4 +30,5 @@ if [[ -f /var/www/things/reset-exercise.php ]]; then
   fi
 fi
 /usr/local/sbin/ripple-teams accounts || fail=1   # the organisations' own accounts went with the rest
+social_signup || fail=1
 exit "$fail"

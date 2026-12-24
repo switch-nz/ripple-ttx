@@ -23,7 +23,7 @@ const Sheets = (() => {
           ${d.organisation ? "" : "Choose an exercise and the sheets take on the look of its organisation."}</div></div>
           <a class="btn primary" style="text-decoration:none" href="api/sheets/print" target="_blank">${many ? "View and print all" : "View and print"}</a></div>
         ${empty ? `<div class="alert" style="margin-top:14px">Nobody is on the sheets yet. Add people on the Participants tab first.</div>` : ""}
-        <label class="f" style="margin:18px 0 0"><span>Note to put on every sheet, such as the Wi-Fi name and password, the room or the start time</span>
+        <label class="f" style="margin:18px 0 0"><span>Note to put on every sheet, such as the room or the start time. The Wi-Fi details are added from Settings</span>
           <textarea id="tsNote" class="b-prose" maxlength="600" style="font-family:var(--sans);font-size:15px">${esc(note ?? d.note)}</textarea></label>
         <div class="row" style="margin-top:8px"><button class="btn" data-act="ts-note" ${note === null ? "disabled" : ""}>Save note</button></div>
       </div>

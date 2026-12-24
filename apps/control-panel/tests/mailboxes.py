@@ -41,10 +41,12 @@ try:
         page.on("dialog", lambda d: (asked.append(d.message), d.accept() if agree else d.dismiss()))
         addresses = lambda: [p["email"] for p in page.request.get(f"http://127.0.0.1:{PORT}/api/status").json()["participants"]]
         page.goto(f"http://127.0.0.1:{PORT}/")
+        page.fill("#loginUser", "ripple")
         page.fill("#loginPw", PASSWORD)
         page.click("#loginBtn")
         page.click('[data-tab="participants"]')
-        check("without an exercise it says to choose one", page.get_by_text("come from the roles in the exercise").is_visible())
+        page.wait_for_selector("text=come from the roles in the exercise")  # the panel's first answer can take a moment
+        check("without an exercise it says to choose one", True)
         page.click('[data-tab-go="exercises"]')
         page.click('[data-act="ex-select"][data-id="water-ot-dosing"]')
         page.wait_for_selector("#bigClock")

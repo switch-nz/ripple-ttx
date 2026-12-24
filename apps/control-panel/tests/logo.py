@@ -95,6 +95,7 @@ try:
             return room.evaluate("getComputedStyle([...document.querySelectorAll('.slide-logo')].pop()).backgroundColor")
 
         page.goto(f"http://127.0.0.1:{PANEL}/")
+        page.fill("#loginUser", "ripple")
         page.fill("#loginPw", PASSWORD)
         page.click("#loginBtn")
         page.click('[data-tab="settings"]')
@@ -147,6 +148,7 @@ try:
         check("and on the sign-in page", fresh.is_visible("#loginLogo .own-logo"))
         status = fresh.evaluate("async () => (await fetch('api/logo', {method: 'POST', headers: {'X-Ripple': '1'}, body: '{}'})).status")
         check("changing it needs a sign-in", status == 401, status)
+        fresh.fill("#loginUser", "ripple")
         fresh.fill("#loginPw", PASSWORD)
         fresh.click("#loginBtn")
         fresh.click('[data-tab="settings"]')
@@ -174,6 +176,7 @@ try:
         check("it survives a reset and a restart", fresh.is_visible("#loginLogo .own-logo") and slides()["logo"]["tone"] == "light")
 
         page.goto(f"http://127.0.0.1:{PANEL}/")
+        page.fill("#loginUser", "ripple")
         page.fill("#loginPw", PASSWORD)
         page.click("#loginBtn")
         page.click('[data-tab="settings"]')

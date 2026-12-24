@@ -14,14 +14,14 @@ Facilitator console for the RIPPLE offline TTX platform. Python and one web page
 | **Exercises** | Lists every exercise pack, flags missing files or bad JSON, selects the exercise to run, shows the facilitator briefing. Create and edit your own here: see "Making your own exercise". |
 | **Websites** | Simulate a defacement or an outage on the platform's hosted sites by swapping in an `index.html`, with one-click restore. See below. |
 | **Reset** | Soft reset with a checklist: rewind run, empty mailboxes (`doveadm expunge`), clear shares, restore websites, undo what was written on them since the exercise started, empty extra state paths, run restart commands. Type `RESET` to confirm. |
-| **Settings** | Every path and command, service status, facilitator password. |
+| **Settings** | Name, Wi-Fi details for team sheets, time zone, file share password, social media sign-up, logo and facilitator login. Shut down or restart the server. Every path and command is under Advanced. |
 | **Log** | Everything that happened, with wall-clock and exercise time. |
 
 ## Try it safely first
 
 ```bash
 python3 ripple_panel.py --dry-run
-# open http://localhost:8088, set a facilitator password, pick "Murky Waters"
+# open http://localhost:8088, choose a login, pick "Murky Waters"
 ```
 
 Dry-run runs no commands, writes emails as `.eml` files to `./outbox/`, and redirects every system path (Dovecot, Postfix, shares, reset paths) into `./sandbox/`. Inspect those folders to see exactly what live mode would do.

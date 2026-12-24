@@ -58,6 +58,7 @@ def sign_in(browser, port):
     page = browser.new_context(viewport={"width": 1280, "height": 900}).new_page()
     page.set_default_timeout(10000)
     page.goto(f"http://127.0.0.1:{port}/")
+    page.fill("#loginUser", "ripple")
     page.fill("#loginPw", PASSWORD)
     page.click("#loginBtn")
     page.wait_for_selector("#tabs button")
@@ -92,7 +93,11 @@ def file_shares(browser):
     # A server with everything installed, six mailboxes and a note
     place = lambda kind, label, url, login="", note="", manage="": {"kind": kind, "label": label, "url": url, "username": login, "password": login and "abcd-efgh-jkmn",
                                                                     "note": note, "manage": manage}
-    places = [place("website", "Your organisation's website", "http://green.northgrid-energy.rpl", "team-green",
+    wifi = P.sheets.teams_access()[0]["places"][0]
+    check("the Wi-Fi details come first", (wifi["url"], wifi["password"]) == ("RIPPLE", "rippleripple"), wifi)
+    P.cfg["wifi_name"] = ""
+    check("and are left out when there's no Wi-Fi", all(x["kind"] != "wifi" for x in P.sheets.teams_access()[0]["places"]))
+    places = [wifi, place("website", "Your organisation's website", "http://green.northgrid-energy.rpl", "team-green",
                     "Publish news and change any page. News in the Alerts category shows on every page.", "http://green.northgrid-energy.rpl/wp-admin"),
               place("email", "Email", "http://mail.rpl"), *got["green"], place("other", "Follow the slides", "http://ripple.rpl/audience")]
     places += [place("social", "Social media", f"http://{s}.rpl", "northgrid_energy_green",
@@ -100,7 +105,7 @@ def file_shares(browser):
     places += [place("other", label, url) for label, url in (("News", "http://things.rpl"), ("Check a suspicious file", "http://viruspartial.rpl"), ("Decode and convert data", "http://cyberchef.rpl"))]
     boxes = [{"name": r, "role": r, "email": f"{r.lower()}@green.ripple.rpl", "password": "abcd-efgh-jkmn"} for r in ("Exec", "Security", "Operations", "Comms", "Legal", "Finance")]
     P.sheets.teams_access = lambda: [{"id": "green", "name": "Green", "people": boxes, "places": places}]
-    P.state["sheets_online"], P.state["sheets_note"] = True, "Wi-Fi: RIPPLE, password drip-drop-2026\nWe start at 9.30 in the Harbour Room."
+    P.state["sheets_online"], P.state["sheets_note"] = True, "Bring a laptop and your badge.\nWe start at 9.30 in the Harbour Room."
     P.select_exercise("energy-dark-grid")
     page = browser.new_page()
     page.set_content(P.sheets.print_page()[0])

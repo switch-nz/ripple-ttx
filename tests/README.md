@@ -6,6 +6,7 @@ GitHub runs these on every pull request and before every release. You can run th
 |---|---|---|
 | `bash tests/check-platform.sh` | Scripts, settings, app code, the app loader, and that nothing private would be published | shellcheck, PHP, python3-yaml |
 | `python3 tests/check-websites.py` | The organisations' websites: links, pictures, and that every number and address is invented. `check-platform.sh` runs it too | Python |
+| `bash tests/check-network-change.sh` | Changing the server's address, and putting it back, with a pretend network. `check-platform.sh` runs it too | jq |
 | `bash tests/check-social-sites.sh` | why, fakebook, linkup and things in a real database: starting posts and stories, posting during an exercise, the reset | PHP with pdo_mysql, a throwaway MariaDB |
 | `python3 apps/presentation/tests/end_to_end.py` | A presenter and a participant in two browsers | Playwright, Chrome, Node.js |
 | `python3 apps/viruspartial/tests/end_to_end.py` | Checking files and hashes | Playwright, Chrome |
@@ -17,9 +18,10 @@ GitHub runs these on every pull request and before every release. You can run th
 | `python3 apps/control-panel/tests/team_sheets.py` | Making teams, printing their sheets, opening one with a team's code, and that no team sees another's | Playwright, Chrome |
 | `python3 apps/control-panel/tests/report.py` | Notes, results, participants' feedback and the printed report, and that nobody else can read them | Playwright, Chrome |
 | `python3 apps/control-panel/tests/mailboxes.py` | Choosing a mailbox for each role or for each person | Playwright, Chrome |
+| `python3 apps/control-panel/tests/settings.py` | The Settings tab, the facilitator's login and the reminders, on a computer and a phone. Changes nothing | Playwright, Chrome |
 | `python3 apps/control-panel/tests/builder.py` | Making, editing, sharing and running an exercise in the builder, and refusing harmful files | Playwright, Chrome |
 | `sudo python3 tests/check-installed-server.py --wipe` | A whole exercise on an installed server, the reset, two teams side by side, then the first-start wizard | A new **test** RIPPLE server. It wipes participants and changes the password |
 | `sudo bash tests/check-partial-install.sh --wipe` | Installing only some components, then adding others | A clean **test** Ubuntu 26.04 machine |
 | `sudo bash tests/check-image.sh <image.iso>` | Installing a PC image on a virtual machine with no internet, and its first start. Release runs it | QEMU and `/dev/kvm` |
 
-The first twelve don't build or start a RIPPLE server. To check an image by hand, use the validation checklist in `platform-build/docs/BUILD-GUIDE.md`.
+The first sixteen don't build or start a RIPPLE server. To check an image by hand, use the validation checklist in `platform-build/docs/BUILD-GUIDE.md`.

@@ -41,7 +41,7 @@ the next release image picks it up.
 | Name (always type `http://` in front) | Service |
 |---|---|
 | `http://ripple.rpl/audience` | SlideSynq audience view (`/presenter?key=…` for the speaker) |
-| `http://ripple.rpl/control/` | Facilitator control panel. Its password is in `credentials.txt` |
+| `http://ripple.rpl/control/` | Facilitator control panel. It starts as `ripple` / `ripple` |
 | `http://mail.rpl/` | Webmail. Log in with the **full** address, e.g. `comms@ripple.rpl` |
 | `http://ctf.rpl/` | CTFd. Its administrator is in `credentials.txt` |
 | `http://cyberchef.rpl/` | CyberChef |
@@ -74,7 +74,8 @@ injects, slides and QR codes.
   hand out **the RIPPLE server's address as the DNS server**. That one setting
   is what makes every `.rpl` name work on participant devices.
 - **Server address:** give the server a fixed address, either a DHCP
-  reservation on the router or `sudo ripple-net static 10.10.0.1/24`
+  reservation on the router (the control panel has steps for it, under
+  Settings) or `sudo ripple-net static 10.10.0.1/24`
   ([§4.3](#43--dns-15-dnssh)). DNS follows the address either way.
 
 ---
@@ -146,6 +147,10 @@ sudo platform-build/provision/install.sh ctf                     # add one later
 - **Static address:** `sudo ripple-net static 10.10.0.1/24 [gateway]`.
   `sudo ripple-net dhcp` goes back to DHCP. It sets the other netplan files
   aside, so only one setting applies to the network card.
+- **From the control panel:** Settings can fix the address too. It uses
+  `ripple-net try`, which puts the old settings back after 5 minutes, or at the
+  next start, unless a facilitator reaches the panel at the new address and
+  keeps it.
 - The server resolves `.rpl` through its own Bind9 too, via a
   `systemd-resolved` setting. Recursion is allowed for the local network
   only, and DNSSEC validation is off (an offline network can't reach the
@@ -210,10 +215,11 @@ sudo platform-build/provision/install.sh ctf                     # add one later
 
 **The control panel** is served at `ripple.rpl/control/` from 127.0.0.1:8090.
 - **It runs as root by design**, because it creates mail accounts, changes
-  websites and resets the platform. Anyone with its password controls the
+  websites and resets the platform. Anyone with its login controls the
   server, so give it to facilitators only.
-- The password is generated per server, before the panel first starts. Change
-  it on the Settings tab.
+- Every new server starts with the username `ripple` and password `ripple`. Change
+  them before participants join the network: the set-up wizard asks, and so does a
+  reminder at the top of the panel until it's done. It's also on the Settings tab.
 - `ripple-panel-setup` writes its first settings to
   `/var/lib/ripple/control-panel/`, where exercise packs also live. Settings
   you change are kept when it's updated.
@@ -226,8 +232,8 @@ mail domain, file shares and an account on the social sites, which everyone shar
 - Each team's login is recorded in `credentials.txt`.
 
 **The set-up wizard** opens the first time someone signs in to the control panel on a new server. It asks for a new facilitator
-password, the sector, the kind of incident, a name, the time zone and the file share password.
-- On an image, the server's screen shows the address and first password. The address works before DNS does.
+login, the sector, the kind of incident, a name, the Wi-Fi details, the time zone and the file share password.
+- On an image, the server's screen shows the address and first login. The address works before DNS does.
 - `ripple-setup-apply` makes the server changes. The rest is in the control panel's settings.
 - To run it again, open Settings and choose **Run set-up again**.
 
@@ -305,7 +311,7 @@ During an exercise, the control panel posts through `ripple-social`.
 ## 5 — Running an exercise
 
 **Participant sheet:**
-- the Wi-Fi name and password;
+- the Wi-Fi name and password (from the control panel's Settings. Set your router to match);
 - `http://ripple.rpl/audience`, `http://mail.rpl/` (with their mailbox
   address and password), and any other `http://….rpl/` links they need;
 - the share path and participant login.
@@ -343,8 +349,8 @@ tests DNS handout and nginx together.
 - [ ] `http://ctf.rpl/login` accepts the administrator in `credentials.txt`.
 - [ ] `http://cyberchef.rpl/` loads.
 - [ ] `http://viruspartial.rpl/` loads, and checking a file from the water exercise shows a result.
-- [ ] The set-up wizard opens at the address on the server's screen, and finishing it takes the password off that screen.
-- [ ] `http://ripple.rpl/control/` asks for a password, and the one you chose works.
+- [ ] The set-up wizard opens at the address on the server's screen, and changing the login takes the first one off that screen.
+- [ ] `http://ripple.rpl/control/` asks for a username and password, and the ones you chose work.
 - [ ] After choosing an exercise, each of its websites loads. The control panel's Websites tab lists them.
 - [ ] `\\ripple.rpl\injects` opens with the participant login and is
       read-only. `\\ripple.rpl\team` accepts a new file.

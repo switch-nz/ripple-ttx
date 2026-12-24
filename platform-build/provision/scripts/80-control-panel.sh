@@ -3,8 +3,8 @@
 # 45-front-door.sh). Runs after the other components, so it can list the ones installed.
 #
 # It runs as root by design: it creates mail accounts, changes websites and
-# resets the platform. Its password is the only thing protecting the server, so
-# one is generated before it first starts.
+# resets the platform. Its login is the only thing protecting the server. It
+# starts as ripple / ripple, and the panel asks for a new one until it's changed.
 set -euo pipefail
 : "${RIPPLE_CONFIG_DIR:=/tmp/ripple-config}"
 # shellcheck source=SCRIPTDIR/../config/lib/common.sh

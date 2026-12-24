@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 SRC = pathlib.Path(__file__).resolve().parent.parent / "src"
 TMP = pathlib.Path(tempfile.mkdtemp())
 SHOTS = pathlib.Path(tempfile.gettempdir())
-FIRST, CHOSEN = "first-password-1", "my own password"
+FIRST, CHOSEN = "ripple", "my own password"  # every new server starts with the first
 failed = 0
 
 
@@ -73,8 +73,9 @@ def finish(page, **answers):
         headers: {'Content-Type': 'application/json', 'X-Ripple': '1'}, body: JSON.stringify(a)})).json()""", answers)
 
 
-def sign_in(page, port, password):
+def sign_in(page, port, password, username="ripple"):
     page.goto(f"http://127.0.0.1:{port}/")
+    page.fill("#loginUser", username)
     page.fill("#loginPw", password)
     page.click("#loginBtn")
 
@@ -127,6 +128,7 @@ try:
         page.click("text=Next")
         check("passwords must match", "match" in problem(page), problem(page))
         page.fill('[data-w="password2"]', CHOSEN)
+        page.fill('[data-w="username"]', "Tim")
         page.press('[data-w="password2"]', "Enter")
 
         step(page, "What sector are you in?")
@@ -149,6 +151,11 @@ try:
         check("a file share password with a space is refused", "no spaces" in problem(page), problem(page))
         page.fill('[data-w="share_password"]', "Shared-files-1")
         page.fill('[data-w="platform_name"]', "Tom & <b>Jo</b>")
+        check("the usual Wi-Fi details are filled in", page.input_value('[data-w="wifi_name"]') == "RIPPLE" and page.input_value('[data-w="wifi_password"]') == "rippleripple")
+        page.fill('[data-w="wifi_password"]', "short")
+        page.click("text=Next")
+        check("a short Wi-Fi password is refused", "Wi-Fi password" in problem(page), problem(page))
+        page.fill('[data-w="wifi_password"]', "harbour-room-9")
         page.screenshot(path=SHOTS / "setup-3.png")
         page.click("text=Next")
 
@@ -161,6 +168,7 @@ try:
         page.click("text=Finish")
         step(page, "RIPPLE is set up")
         page.screenshot(path=SHOTS / "setup-5.png")
+        check("the last page says how to set the router", "harbour-room-9" in page.inner_text("#setupView"))
         check("the sector's only exercise is chosen", "Murky Waters" in page.inner_text("#setupView"))
         saved = config(one)
         check("the answers are saved", saved["setup_done"] and saved["sector"] == "Water" and saved["incident_type"] == "Control system attack", saved)
@@ -172,6 +180,9 @@ try:
         other.wait_for_selector(".toast.err")
         check("the first password stops working", other.is_visible("#loginView"))
         sign_in(other, 8191, CHOSEN)
+        other.wait_for_selector(".toast.err")
+        check("so does the first username", other.is_visible("#loginView"))
+        sign_in(other, 8191, CHOSEN, "tim")
         other.wait_for_selector("#appView:not(.hidden)")
         check("the wizard opens only once", not other.is_visible("#setupView"))
 
@@ -183,11 +194,11 @@ try:
         check("it can be opened again, and cancelled", page.is_visible("#appView"))
         r = finish(page, platform_name="RIPPLE", sector="", password="a new password")
         third = browser.new_context().new_page()
-        sign_in(third, 8191, CHOSEN)
+        sign_in(third, 8191, CHOSEN, "Tim")
         third.wait_for_selector("#appView:not(.hidden)", timeout=5000)
         check("running it again never changes the password", r["ok"], r)
         for bad, answers in (("sector", {"sector": "Nonsense"}), ("incident", {"incident_type": "Nonsense"}), ("time zone", {"time_zone": "../../etc/passwd"}),
-                             ("name", {"platform_name": " "}), ("share password", {"share_password": "two\nlines here"})):
+                             ("name", {"platform_name": " "}), ("share password", {"share_password": "two\nlines here"}), ("Wi-Fi password", {"wifi_password": "short"}), ("Wi-Fi name", {"wifi_name": "x" * 33})):
             r = finish(page, **dict({"platform_name": "RIPPLE", "sector": ""}, **answers))
             check(f"a bad {bad} is refused", r["ok"] is False, r)
 
@@ -201,8 +212,10 @@ try:
         step(phone, "Welcome to RIPPLE")
         fits = lambda: phone.evaluate("document.documentElement.scrollWidth <= 375")
         check("fits a phone", fits())
-        phone.fill('[data-w="password"]', CHOSEN)
-        phone.fill('[data-w="password2"]', CHOSEN)
+        phone.fill('[data-w="username"]', "sam")
+        phone.click("text=Next")
+        check("a new username needs a new password", "password too" in problem(phone), problem(phone))
+        phone.fill('[data-w="username"]', "ripple")
         phone.click("text=Next")
         step(phone, "What sector are you in?")
         names = [i.get_attribute("value") for i in phone.locator('[name="sector"]').all()]
@@ -248,6 +261,8 @@ try:
         check("with several suitable exercises, none is chosen", "Choose an exercise" in phone.inner_text("#setupView"))
         check("the last page fits a phone", fits())
         phone.click("text=Open the control panel")
+        check("a panel that kept the first login keeps asking for a new one", "starting login" in phone.inner_text("#defaultLogin"))
+        check("the reminder fits a phone", phone.evaluate("document.querySelector('#defaultLogin .btn').getBoundingClientRect().right <= 375"))
         phone.click('[data-tab="exercises"]')
         cards = lambda: phone.locator(".ex-card h3").all_inner_texts()
         check("other sectors' exercises are put aside", "Test grid" in cards() and "Test general" in cards()
@@ -262,6 +277,7 @@ try:
         phone.locator(".ex-card", has_text="Test grid").locator('[data-act="ex-select"]').click()
         phone.wait_for_selector(".toast")
         check("choosing an exercise turns on its websites", switched_on(many) == ["grid.rpl", "made-here.rpl", "meters.rpl"], switched_on(many))
+        phone.wait_for_selector("#bigClock")  # choosing one opens the Run tab, once the page has caught up
         phone.click('[data-tab="websites"]')
         phone.locator("details", has_text="Turned off").locator("summary").click()
         phone.click('[data-act="web-switch"][data-site="aquaflow-water.rpl"]')

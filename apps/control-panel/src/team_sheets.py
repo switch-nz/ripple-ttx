@@ -46,7 +46,7 @@ class Sheets:
         """One entry for each team, holding only what that team may see. Everything on a sheet comes from here.
 
         id and name are blank when the server has no teams, and everyone is on one sheet. In "places", a blank
-        username or password isn't shown. kind is website, email, files, social or other. "manage" is where to sign in to run a website.
+        username or password isn't shown. kind is wifi, website, email, files, social or other. "manage" is where to sign in to run a website.
         """
         P = self.p
         with P.lock:
@@ -65,6 +65,8 @@ class Sheets:
 
         def add(kind, label, url, username="", password="", note="", manage=""):
             places.append({"kind": kind, "label": label, "url": url, "username": username, "password": password, "note": note, "manage": manage})
+        if cfg.get("wifi_name"):
+            add("wifi", "Wi-Fi", cfg["wifi_name"], password=cfg["wifi_password"])
         org = self.organisation()
         runs = shared if shared["password"] and org and org["host"] in P.team_sites(P.active())[1] else None  # can it sign in to its website?
         if org and front + org["host"] in here:
@@ -265,9 +267,12 @@ class Sheets:
                          + f'<td data-is="Email"><code>{escape(p["email"])}</code></td>'
                          f'<td data-is="Password"><code>{escape(p["password"])}</code></td></tr>' for p in team["people"])
         # Places that differ only in their address share a box, so that a sheet for a whole server still fits on a page
-        boxes, mail, website = {}, "", ""
+        boxes, mail, website, wifi = {}, "", "", ""
         for x in team["places"]:
-            if x["kind"] == "email":
+            if x["kind"] == "wifi":  # a line of its own at the top, because nothing else works without it
+                key = f'password <code>{escape(x["password"])}</code>' if x["password"] else "no password"
+                wifi = f'<p class="wifi"><b>First, join the {escape(x["label"])}:</b> <code>{escape(x["url"])}</code>, {key}</p>'
+            elif x["kind"] == "email":
                 mail += f'<p class="mail">{escape(x["label"])} is at {where(x["url"])}. {escape(x["note"] or use)}</p>'
             elif x.get("manage"):
                 website += (f'<section class="website"><div><div><h2>{escape(x["label"])}</h2><p class="where">{where(x["url"])}</p><p class="more">{escape(x["note"])}</p></div>'
@@ -288,7 +293,7 @@ class Sheets:
 <h1>{escape(title)}</h1><p class="ex">{escape(exercise)}</p></div>{self._logo(True)}</header>
 {f'<i class="stripe" style="background:{stripe}"></i>' if stripe else ""}
 {f'<section class="note"><h2>From your facilitator</h2><p>{escape(note)}</p></section>' if note else ""}
-<section><h2>{heading}</h2>{mail}{f'<table><thead><tr>{who}<th>Email address</th><th>Email password</th></tr></thead><tbody>{people}</tbody></table>' if people else '<p>Nobody has been added yet.</p>'}</section>
+{wifi}<section><h2>{heading}</h2>{mail}{f'<table><thead><tr>{who}<th>Email address</th><th>Email password</th></tr></thead><tbody>{people}</tbody></table>' if people else '<p>Nobody has been added yet.</p>'}</section>
 {website}
 <section><h2>Where to go</h2>{lists}</section>
 <footer>{open_here}<div class="help">{f'<h3>Need help?</h3><p>Email your facilitator at <code>{escape(helper)}</code>.</p>' if helper else ""}</div>
@@ -340,7 +345,7 @@ td{border-top:1px solid #d5dae0;padding:8px 10px 8px 0;vertical-align:top}td:las
 .website>div{display:grid;grid-template-columns:1fr 1fr;gap:12px 30px}
 .places:not(.short){display:block;columns:2;column-gap:30px}
 .places.short{grid-template-columns:repeat(4,auto)}.places.short .where{font-size:1rem}
-.mail{margin-bottom:12px}.mail a{font-weight:600}
+.wifi{padding:18px 30px 0;font-size:1.08rem}.mail{margin-bottom:12px}.mail a{font-weight:600}
 .places li{border-top:1px solid #d5dae0;padding:9px 0 11px;break-inside:avoid}
 h3{font-size:.95rem;font-weight:600}
 .where{font-weight:600;font-size:1.08rem;overflow-wrap:anywhere}
@@ -356,7 +361,7 @@ footer{display:flex;flex-wrap:wrap;gap:12px 30px;align-items:center;padding:22px
 .ask input{font:600 1.4rem ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;border:1px solid #98a3af;border-radius:8px;width:100%}
 .ask button{margin-top:6px}.wrong{color:#b3261e;font-weight:600;margin-top:12px}
 @media screen and (max-width:640px){
- .sheet{margin:12px 0 0}.sheet header{min-height:150px;padding:20px 16px}section{padding:20px 16px 0}.sheet h1{font-size:2.1rem}
+ .sheet{margin:12px 0 0}.sheet header{min-height:150px;padding:20px 16px}section{padding:20px 16px 0}.wifi{padding:18px 16px 0}.sheet h1{font-size:2.1rem}
  .who{max-width:70%}.logo{max-height:46px;max-width:96px}
  .website>div{grid-template-columns:1fr}.places:not(.short){columns:1}.places.short{grid-template-columns:1fr}footer{flex-direction:column;flex-wrap:nowrap;align-items:stretch;padding:20px 16px 26px}
  thead{display:none}tr{display:block;border-top:1px solid #d5dae0;padding:9px 0}td{display:block;border:0;padding:1px 0}td b:empty{display:none}
@@ -366,8 +371,8 @@ footer{display:flex;flex-wrap:wrap;gap:12px 30px;align-items:center;padding:22px
 @media print{
  html{font-size:15px}body{background:#fff;font-size:10pt}.bar{display:none}
  .sheet{margin:0;max-width:none;break-after:page;overflow:visible}.sheet:last-of-type{break-after:auto}
- .sheet header{min-height:28mm;padding:3mm 5mm}.sheet h1{font-size:22pt}.org{margin-bottom:1.5mm}.ex{margin-top:1mm}.stripe{height:2.5mm}section{padding:3mm 0 0}.note,.website{padding:3mm 5mm;margin-top:3mm}footer{padding:3mm 0 0;margin-top:0}.online svg{width:24mm;height:24mm}
- h2{font-size:13pt;break-after:avoid;margin-bottom:1.5mm}tr{break-inside:avoid}td{padding:.9mm 3mm .9mm 0}.fiction{font-size:8pt}.places{gap:0 8mm}.places:not(.short){column-gap:8mm}.mail{margin-bottom:1mm}.places li{padding:1.6mm 0 2mm}
+ .sheet header{min-height:22mm;padding:2.5mm 5mm}.sheet h1{font-size:21pt}.org{margin-bottom:1mm}.ex{margin-top:.5mm}.stripe{height:2.5mm}section{padding:3mm 0 0}.wifi{padding:2mm 0 0;font-size:10pt}.note,.website{padding:3mm 5mm;margin-top:3mm}footer{padding:3mm 0 0;margin-top:0}.online svg{width:22mm;height:22mm}
+ h2{font-size:13pt;break-after:avoid;margin-bottom:1.5mm}tr{break-inside:avoid}td{padding:.6mm 3mm .6mm 0}.fiction{font-size:8pt}.places{gap:0 8mm}.places:not(.short){column-gap:8mm}.mail{margin-bottom:1mm}.places li{padding:1.3mm 0 1.6mm}
  a{color:inherit;text-decoration:none}
 }
 """

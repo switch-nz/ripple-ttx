@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # ripple-setup-apply   (run by the control panel, with JSON on standard input)
-# Applies the server settings chosen in the first-start wizard:
-#   {"time_zone": "Pacific/Auckland", "share_password": "...", "panel_password_changed": true}
+# Applies the server settings chosen in the first-start wizard and under Settings:
+#   {"time_zone": "Pacific/Auckland", "share_password": "...", "panel_password_changed": true,
+#    "social_signup": "open" or "closed", "clock": 1798077600, "power": "restart" or "shutdown"}
 # Each is optional. The control panel checks them first.
 set -euo pipefail
 # shellcheck source=SCRIPTDIR/../lib/common.sh
@@ -28,10 +29,29 @@ if [[ -n "$pw" ]]; then
 fi
 
 if [[ "$(get panel_password_changed)" == true ]]; then
-  credential "Control panel" "http://${RIPPLE_DOMAIN}/control/   (the password you chose)"
+  credential "Control panel" "http://${RIPPLE_DOMAIN}/control/   (the username and password you chose)"
   # The first password is no use now, so take it off the server's screen and the SD card
   rm -f /etc/issue.d/ripple-setup.issue
   card=/boot/firmware/ripple-password.txt
   if [[ -f "$card" ]]; then sed -i '/^To set up RIPPLE/d' "$card"; fi
   agetty --reload 2>/dev/null || true
 fi
+
+signup="$(get social_signup)"
+if [[ -n "$signup" ]]; then
+  printf '%s\n' "$signup" > /etc/ripple/social-signup
+  social_signup
+fi
+
+clock="$(get clock)"
+if [[ -n "$clock" ]]; then
+  [[ "$clock" =~ ^[0-9]{10}$ ]] || { echo "Not a time" >&2; exit 1; }
+  date -s "@$clock" >/dev/null
+  hwclock --systohc 2>/dev/null || true   # a Raspberry Pi may not have one
+fi
+
+# In a few seconds, so that the control panel can answer first
+case "$(get power)" in
+  restart)  systemd-run --quiet --on-active=3 systemctl reboot ;;
+  shutdown) systemd-run --quiet --on-active=3 systemctl poweroff ;;
+esac
