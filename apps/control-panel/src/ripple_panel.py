@@ -44,7 +44,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
 import exercise_builder
-from exercise_builder import Builder, Refused
+from exercise_builder import SOCIAL_SITES, Builder, Refused
 from team_sheets import Sheets
 
 VERSION = "2.2"
@@ -114,6 +114,8 @@ DEFAULT_CONFIG = {
     # Team sheets
     "sheets_url": "",                     # where teams open their sheet online, e.g. http://team.rpl; blank = printed sheets only
     "site_looks_dir": "/opt/ripple/wordpress",  # the websites' colours and pictures, for the look of the sheets
+    # Social media and news
+    "social_command": "",                 # run with "publish" to post an inject's posts and stories, and "refresh" when an exercise starts. Blank = none on this server
     # Reset
     "site_content_command": "",           # run with "save" when an exercise starts and "restore" on a reset, to undo what was written on websites
     "reset_extra_paths": [],
@@ -413,6 +415,9 @@ class Panel:
             for rel in inj["attachments"] + [x["file"] for x in inj["drop"]]:
                 if not self.ex_file(ex, rel):
                     warnings.append(f"{inj['id']}: file not found '{rel}'")
+            for p in inj["social"]:
+                if p["site"] not in SOCIAL_SITES:
+                    warnings.append(f"{inj['id']}: unknown social site '{p['site']}'")
             for w in inj["web"]:
                 if not w["site"]:
                     warnings.append(f"{inj['id']}: web inject has no site id")
@@ -486,6 +491,8 @@ class Panel:
             "drop": drop,
             "drop_roles": as_list(r.get("drop_roles")),
             "web": web,
+            "social": [dict(p, site=str(p.get("site", "")).strip().lower()) for p in as_list(r.get("social")) if isinstance(p, dict)],
+            "news": [p for p in as_list(r.get("news")) if isinstance(p, dict)],
             "notes": r.get("notes", ""),
             "hold": bool(r.get("hold", False)),
         }
@@ -496,6 +503,7 @@ class Panel:
             ch.append("files")
         if inj["web"]:
             ch.append("web")
+        ch += [k for k in ("social", "news") if inj[k]]
         inj["channels"] = ch or ["facilitator"]
         return inj
 
@@ -855,6 +863,8 @@ class Panel:
             self.load_slides(restart=action == "rewind")
             if action == "start" and self.cfg.get("site_content_command"):
                 threading.Thread(target=self.save_site_content, daemon=True).start()  # takes seconds, so the clock doesn't wait
+            if action == "start" and self.cfg.get("social_command"):
+                threading.Thread(target=self.refresh_public, daemon=True).start()
         elif ok and action == "end":
             shown = self.show_slide("debrief")
             if shown:
@@ -932,7 +942,7 @@ class Panel:
                 st["status"] = "skipped"
                 self.log("info", f"{inj_id} skipped")
             elif action == "requeue":
-                st.update(status="pending", detail="", teams={})
+                st.update(status="pending", detail="", teams={}, posted=False)
                 self.log("info", f"{inj_id} re-queued")
             else:
                 return False, "Unknown action"
@@ -970,6 +980,9 @@ class Panel:
             if not targets:
                 return False, "Unknown team"
             had = st.get("teams") or {}
+            # Everyone shares the social and news sites, so a post goes up with the first team's copy, and again only if everyone gets the inject again
+            every_team = all(had.get(t["id"], {}).get("status") == "fired" for t in self.state["teams"])
+            post = not st.get("posted") or (every_team and not teams)
             if not teams:
                 targets = [t for t in targets if had.get(t, {}).get("status") != "fired"] or targets
             before = "pending" if claimed else st.get("status", "pending")
@@ -992,7 +1005,7 @@ class Panel:
                 good = False
                 details.append(f"Error: {type(e).__name__}: {e}")
             results[team] = (good, details)
-        notes, web_ok = [], True
+        notes, web_ok, posted = [], True, False
         try:
             if "web" in inj["channels"]:
                 web_ok, msg = self._apply_web(ex, inj, mode, targets)
@@ -1000,6 +1013,10 @@ class Panel:
         except Exception as e:
             web_ok = False
             notes.append(f"Error: {type(e).__name__}: {e}")
+        if post and (inj["social"] or inj["news"]):
+            posted, msg = self._publish(inj["social"], inj["news"], self._placeholders(ex, el))
+            web_ok &= posted
+            notes.append(msg)
         if inj["channels"] == ["facilitator"]:
             notes.append("Facilitator-delivered (no automated channel)")
         ok = web_ok and all(good for good, _ in results.values())
@@ -1028,6 +1045,8 @@ class Panel:
         text = " | ".join(parts + notes)
         with self.lock:
             st = self.state["injects"].setdefault(inj_id, {})
+            if inj["social"] or inj["news"]:
+                st["posted"] = st.get("posted") or posted
             st.update(status=status, fired_at=el, fired_wall=now(), mode=mode, detail=text, count=st.get("count", 0) + 1, teams=had)
             to = " to " + ", ".join(self.team_name(t) for t in targets) if every and len(targets) < len(every) else ""
             self.log("ok" if ok else "error", f"{inj_id} {inj['title']} ({mode}){to}: {text}")
@@ -1653,6 +1672,52 @@ class Panel:
                 results.append(msg)
         return ok_all, "Web: " + " | ".join(results)
 
+    # ---- social media and news, which every team shares
+    def _publish(self, social: list, news: list, values: dict):
+        """Puts posts and stories on the public sites. Returns whether it worked, and what happened."""
+        fill = lambda d: {k: safe_fill(v, values) if isinstance(v, str) else v for k, v in d.items()}
+        what = {"social": [fill(p) for p in social], "news": [fill(p) for p in news]}
+        done = " and ".join(f"{len(v)} {word if len(v) == 1 else words}" for v, word, words in ((social, "post", "posts"), (news, "news story", "news stories")) if v)
+        if self.dry:
+            out = self.local_path(self.cfg["outbox_dir"])
+            out.mkdir(parents=True, exist_ok=True)
+            (out / f"{time.strftime('%Y%m%d-%H%M%S')}-public-{secrets.token_hex(2)}.json").write_text(json.dumps(what, indent=1, ensure_ascii=False), encoding="utf-8")
+            return True, f"[dry-run] {done}"
+        if not self.cfg.get("social_command"):
+            return True, f"Not posted, because this server has no social media or news sites ({done}). Read it out instead."
+        try:
+            r = subprocess.run(shlex.split(self.cfg["social_command"]) + ["publish"], input=json.dumps(what), capture_output=True, text=True, timeout=60)
+        except (OSError, subprocess.SubprocessError) as e:
+            return False, f"Social media and news: {type(e).__name__}"
+        said = [x for x in (r.stderr.strip()[-300:], r.stdout.strip()[-300:]) if x]
+        return r.returncode == 0, f"Posted {done}" + (f" ({'; '.join(said)})" if said else "") if r.returncode == 0 else f"Social media and news: {'; '.join(said)}"
+
+    def refresh_public(self) -> None:
+        """What was on the social and news sites from the start still looks recent, however long ago the server was installed."""
+        ok, msg = self.run(self.cfg["social_command"] + " refresh")
+        if not ok:
+            self.log("error", f"The default posts and news stories may look old: {msg}")
+            self.save_state()
+
+    def adhoc_public(self, data: dict):
+        """A post or a news story that isn't in the exercise."""
+        d = exercise_builder.clean_inject({k: data.get(k) for k in ("social", "news")}, 0)
+        problem = exercise_builder.public_problem(d)
+        if problem:
+            return False, problem
+        if not (d.get("social") or d.get("news")):
+            return False, "Write something first"
+        el = self.elapsed()
+        ok, msg = self._publish(d.get("social", []), d.get("news", []), self._placeholders(self.active() or {}, el))
+        with self.lock:
+            for p in d.get("social", []) if ok else []:
+                self.state["adhoc"].append({"t": now(), "el": el, "subject": p["text"][:80], "to": SOCIAL_SITES[p["site"]], "from": p["name"], "kind": "social"})
+            for p in d.get("news", []) if ok else []:
+                self.state["adhoc"].append({"t": now(), "el": el, "subject": p["title"], "to": "the news site", "from": p.get("byline", ""), "kind": "news"})
+            self.log("ok" if ok else "error", f"Ad-hoc {'post' if d.get('social') else 'news story'}: {msg}")
+            self.save_state()
+        return ok, msg
+
     def adhoc(self, data: dict):
         ex = self.active() or {}
         with self.lock:
@@ -1938,6 +2003,7 @@ class Panel:
         cmds = self.cfg.get("mail_wipe_commands", [])
         extra = self.cfg.get("reset_extra_paths", [])
         rcmds = self.cfg.get("reset_commands", [])
+        public = rcmds and all("ripple-social-reset" in c for c in rcmds)
         mode = self.cfg.get("reset_shares_mode", "contents")
         kept = self.cfg.get("site_content_command") and self.state.get("site_content_at")
         when = time.strftime("%d %B at %H:%M", time.localtime(kept)).lstrip("0") if kept else ""
@@ -1965,6 +2031,10 @@ class Panel:
                         "Not available on this server")},
             {"id": "paths", "label": "Clear extra state paths", "default": bool(extra), "disabled": not extra,
              "detail": ", ".join(extra) if extra else "None configured (Settings - Reset)"},
+            {"id": "commands", "default": True,
+             "label": "Put social media and the news back to their starting posts and stories",
+             "detail": "Everything posted, commented or published since is deleted, along with any accounts people made. That includes stories you wrote "
+                       "on the news site yourself: to keep one, add it to an exercise first."} if public else
             {"id": "commands", "label": "Run reset commands", "default": bool(rcmds), "disabled": not rcmds,
              "detail": "; ".join(rcmds) if rcmds else "None configured (Settings - Reset)"},
             {"id": "log", "label": "Clear the event log", "default": False, "detail": "Start the next run with an empty log."},
@@ -2002,7 +2072,7 @@ class Panel:
              "detail": "Pages, news, settings and accounts go back to how they were when the exercise started." if kept
                        else "Nothing to undo: no exercise has started since the last reset."},
             {"id": "commands", "label": f"Remove {name}'s social media posts", "default": bool(cmds), "disabled": not cmds,
-             "detail": "What its organisation's account posted, and the replies. Other teams' posts, the news site and any accounts people made themselves stay." if cmds else "Not available on this server."},
+             "detail": "Its organisation's account goes back to its starting posts. Other teams' posts, the news and any accounts people made themselves stay." if cmds else "Not available on this server."},
         ]
 
     def reset(self, steps: list, team: str = "") -> list:
@@ -2590,6 +2660,9 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/api/inject/hold", "/api/inject/skip", "/api/inject/requeue"):
             ok, msg = P.set_inject(d.get("id", ""), path.rsplit("/", 1)[1], d.get("hold"))
             return {"ok": ok, "error": None if ok else msg}
+        if path == "/api/inject/adhoc-public":
+            ok, msg = P.adhoc_public(d)
+            return {"ok": ok, "message": msg, "error": None if ok else msg}
         if path == "/api/inject/adhoc":
             ok, msg = P.adhoc(d)
             return {"ok": ok, "message": msg, "error": None if ok else msg}

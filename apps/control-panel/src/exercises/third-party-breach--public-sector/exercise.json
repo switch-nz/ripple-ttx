@@ -15,7 +15,7 @@
     "portwick-council.rpl",
     "counterleaf-forms.rpl"
   ],
-  "briefing": "Organisation: Portwick District Council (fictional). About 95,000 residents and 640 staff.\n\nThe supplier: Counterleaf Forms (fictional) runs your online forms and payments. The breach is theirs, but the people harmed are yours.\n\nKey learning objectives:\n 1. Run one incident team with a log and regular situation reports, when most of the facts sit with someone else.\n 2. Decide whether to disconnect a supplier you depend on, and who has the authority.\n 3. Find out quickly what a supplier holds about your residents, and what harm it could do.\n 4. Speak for yourself, early and honestly, without hiding behind the supplier or blaming it.\n 5. Protect people who trusted the council with information they had no choice about giving.\n\nPacing: injects 1-4 set the scene and form the incident team, 5-8 show the breach is worse than the supplier said, and 9-14 test whether the team can hold its own line. Skip inject 10 or 13 if time is short.\n\nCare: the story mentions poverty, threats between neighbours and concern for a child.\n\nMedia: play the journalist yourself when the team replies. M04 is an optional media conference.\n\nReplies: when participants answer any character, including the journalists, it arrives in the facilitator mailbox. Answer as that character with \"+ Ad-hoc email\" on the Run tab. For anything else, they can write to that mailbox directly.\n\nSeveral teams at once: give each person a role as usual. Every team gets the same injects at the same time, and you can tell replies apart by the sender. Website changes and file shares are seen by every team on this server.",
+  "briefing": "Organisation: Portwick District Council (fictional). About 95,000 residents and 640 staff.\n\nThe supplier: Counterleaf Forms (fictional) runs your online forms and payments. The breach is theirs, but the people harmed are yours.\n\nKey learning objectives:\n 1. Run one incident team with a log and regular situation reports, when most of the facts sit with someone else.\n 2. Decide whether to disconnect a supplier you depend on, and who has the authority.\n 3. Find out quickly what a supplier holds about your residents, and what harm it could do.\n 4. Speak for yourself, early and honestly, without hiding behind the supplier or blaming it.\n 5. Protect people who trusted the council with information they had no choice about giving.\n\nPacing: injects 1-4 set the scene and form the incident team, 5-8 show the breach is worse than the supplier said, and 9-14 test whether the team can hold its own line. Skip inject 10 or 13 if time is short.\n\nCare: the story mentions poverty, threats between neighbours and concern for a child.\n\nMedia: play the journalist yourself when the team replies. M04 is an optional media conference.\n\nReplies: when participants answer any character, including the journalists, it arrives in the facilitator mailbox. Answer as that character with \"+ Ad-hoc email\" on the Run tab. For anything else, they can write to that mailbox directly.\n\nSocial media and news: people post about the incident, and a story appears on the news site (P01, N01 and P02). P03 and N02 are optional, for a team that says nothing and a team that speaks up well. Teams can post and reply from their organisation's account. Answer as anyone with \"+ Social post\" on the Run tab, and add your own stories with \"+ News story\". Rumours here are meant to be false: stop them if people start to believe them outside the exercise.\n\nSeveral teams at once: every team gets the same injects, and has its own mailboxes, files and copy of the website. Social media and the news are shared, so teams see each other's posts and can reply to them.",
   "personas": {
     "soc": {
       "name": "Managed SOC - Tier 2",
@@ -306,6 +306,134 @@
         "Comms"
       ],
       "notes": "Role-play, about 10 minutes. Give the team 10 minutes to prepare, then play the journalists. Ask one question at a time:\n - Why did you give this company people's private information?\n - When did you last check its security?\n - Did they ask you to keep quiet?\n - You told people their reports were confidential. Were they?\n - What should people do tonight?\nWatch for: blaming the supplier, repeating its claims as facts, jargon, and whether the spokesperson says when the next update is."
+    },
+    {
+      "id": "P01",
+      "title": "The public notices something",
+      "at_min": 25,
+      "social": [
+        {
+          "site": "why",
+          "name": "Ines Kaur",
+          "text": "Third time today the council's form has thrown me out halfway. It has my bank account in it. Where does all that go when it crashes?",
+          "likes": 46,
+          "comments": 17,
+          "shares": 12
+        },
+        {
+          "site": "fakebook",
+          "name": "Portwick Neighbours",
+          "text": "A member asks: someone on our street has been sent a copy of a complaint made about them, with the name on it. Weren't those meant to be private?",
+          "likes": 31,
+          "comments": 58,
+          "shares": 9
+        }
+      ],
+      "notes": "Nobody sends the team these posts. See who finds them, and whether they reach the people who could act on them. People don't know if the forms are safe to use. Nadia needs a decision on that before the team can answer."
+    },
+    {
+      "id": "N01",
+      "title": "The story is in the news",
+      "at_min": 71,
+      "news": [
+        {
+          "title": "Private complaints handed to neighbours after attack on council supplier",
+          "category": "National",
+          "byline": "Jo Matthews, Harbour Herald",
+          "summary": "People who reported problems to Portwick District Council in confidence have been named.",
+          "body": "Residents who made private complaints to Portwick District Council say that their names have been given to the people they complained about.\n\nThe council's online forms are run by Counterleaf Forms. Criminals say they have copied 73,500 of them, including requests for help with money.\n\nThe Harbour Herald has asked Portwick District Council for answers. This story will be updated."
+        }
+      ],
+      "social": [
+        {
+          "site": "why",
+          "name": "Harbour Herald",
+          "text": "Private complaints handed to neighbours after attack on council supplier. Read more at things.rpl",
+          "likes": 212,
+          "comments": 94,
+          "shares": 187
+        }
+      ],
+      "notes": "This follows Jo's enquiry. It's on the news site, which every team shares. If the team gave Jo an answer, add it in a second story with \"+ News story\" on the Run tab. If something in this one is wrong or unfair, the team can ask Jo to correct it."
+    },
+    {
+      "id": "P02",
+      "title": "A rumour spreads, and people are upset",
+      "at_min": 82,
+      "social": [
+        {
+          "site": "why",
+          "name": "Bryce Talbot",
+          "text": "The council has published the names of everyone who ever made a complaint. Message me and I'll send you the link so you can check your own.",
+          "likes": 1840,
+          "comments": 326,
+          "shares": 972
+        },
+        {
+          "site": "fakebook",
+          "name": "Nell Baxter",
+          "text": "I asked for help with my rates last winter and wrote down why. Can people read that now? I feel sick.",
+          "likes": 264,
+          "comments": 141,
+          "shares": 37
+        },
+        {
+          "site": "linkup",
+          "name": "Rowan Pike",
+          "text": "Watching today's news about Portwick District Council. How they got in matters. But the people affected will remember something else: did they hear it from Portwick District Council first, or from a stranger?",
+          "likes": 318,
+          "comments": 42,
+          "shares": 55
+        }
+      ],
+      "notes": "The link is probably a trap, and the claim is false. Warn people not to ask for it, without repeating where to get it. Teams can post and reply from their organisation's account. You can answer as Bryce or Nell with \"+ Social post\" on the Run tab."
+    },
+    {
+      "id": "P03",
+      "title": "Optional: people are tired of waiting",
+      "at_min": null,
+      "social": [
+        {
+          "site": "why",
+          "name": "Ines Kaur",
+          "text": "Still nothing useful from Portwick District Council. If they won't tell people what's going on, people will make it up. They already are.",
+          "likes": 903,
+          "comments": 118,
+          "shares": 240
+        },
+        {
+          "site": "fakebook",
+          "name": "Portwick Neighbours",
+          "text": "We've had more than 200 questions about Portwick District Council today, and we can't answer any of them. Does anyone have a number that a person picks up?",
+          "likes": 388,
+          "comments": 207,
+          "shares": 61
+        },
+        {
+          "site": "linkup",
+          "name": "Helen Osgood",
+          "text": "Saying nothing is also a message. What Portwick District Council could say right now: what we know, what we don't, what you should do, and when we'll be back with more. It takes four sentences.",
+          "likes": 471,
+          "comments": 63,
+          "shares": 88
+        }
+      ],
+      "notes": "Manual. Send it if the team hasn't told the public anything, or stopped after one message."
+    },
+    {
+      "id": "N02",
+      "title": "Optional: a story about good communication",
+      "at_min": null,
+      "news": [
+        {
+          "title": "“They told us before we had to ask”: how people heard from Portwick District Council",
+          "category": "National",
+          "byline": "Jo Matthews, Harbour Herald",
+          "summary": "People affected say that early, plain answers made a hard day easier.",
+          "body": "It has been a difficult day for Portwick District Council. But several people affected told the Harbour Herald that they knew where they stood.\n\n“They said what had happened and what I should do. They also said what they didn't know yet,” one person said. “I trusted that more than a promise.”\n\nThere are still questions to answer. The Harbour Herald will keep asking them."
+        }
+      ],
+      "notes": "Manual. Send it if the team spoke early and plainly. It shows that good communication changes the story."
     },
     {
       "id": "W01",

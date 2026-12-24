@@ -1,0 +1,91 @@
+{
+  "people": [
+    {"username": "portwick.neighbours", "name": "Portwick Neighbours", "about": "A place for people in Portwick to share news, ask for help and find lost cats.", "color": "#0a66c2", "followers": 11400, "verified": false, "posts": [
+      {"hours": 3, "text": "Does anyone know why there are orange cones on Harbour Street again?", "likes": 22, "comments": 31, "shares": 2, "replies": [{"from": "gus.ferreira", "text": "New water valves. They told us last week. Café is open, go round the back."}, {"from": "nell.baxter", "text": "Someone said it's until Friday."}]},
+      {"hours": 28, "text": "Found on River Road: one small red gumboot. Left foot. Owner probably hopping.", "likes": 88, "comments": 14, "shares": 9},
+      {"hours": 75, "text": "Reminder of the rules: be kind, no selling, and please check it's true before you share it.", "likes": 64, "comments": 8, "shares": 3}
+    ]},
+    {"username": "fernley.community", "name": "Fernley Community Page", "about": "Events, notices and road conditions for Fernley and the valley.", "color": "#5b7a1d", "followers": 3900, "verified": false, "posts": [
+      {"hours": 8, "text": "Working bee at the hall on Saturday from 9am. Bring gloves. Soup is provided.", "likes": 41, "comments": 12, "shares": 6},
+      {"hours": 52, "text": "The new power poles are up on the valley road. Here's to a winter with the lights on.", "likes": 119, "comments": 17, "shares": 10, "replies": [{"from": "gus.ferreira", "text": "I will believe it when I see it. Literally."}]}
+    ]},
+    {"username": "harbour.herald", "name": "Harbour Herald", "about": "News from Portwick and the coast since 1911.", "color": "#1f3a5f", "followers": 27600, "verified": true, "posts": [
+      {"hours": 6, "text": "Should Harbour Street be closed to cars at weekends? The council wants to hear from you by the end of the month. Tell us what you think below.", "likes": 74, "comments": 93, "shares": 12, "replies": [{"from": "nell.baxter", "text": "Yes please. My kids could walk to the market."}, {"from": "bryce.talbot", "text": "They have already decided. They always have."}]},
+      {"hours": 48, "text": "Your photos: autumn on the breakwater. Thank you to the 60 people who sent one in.", "likes": 210, "comments": 19, "shares": 25}
+    ]},
+    {"username": "coastline.news", "name": "Coastline News", "about": "Live TV and radio news, 6am to 11pm.", "color": "#b3261e", "followers": 58200, "verified": true, "posts": [
+      {"hours": 25, "text": "Have you had a text about a parcel you never ordered? Tell us your story and we may ring you for tonight's programme.", "likes": 96, "comments": 121, "shares": 44, "replies": [{"from": "nell.baxter", "text": "Three this week. My mum nearly paid one."}]}
+    ]},
+    {"username": "nell.baxter", "name": "Nell Baxter", "about": "Eastmoor. Mum of two, dog person.", "color": "#17bf63", "followers": 260, "verified": false, "posts": [
+      {"hours": 14, "text": "Can anyone recommend someone to fix a fence? The dog has found a gap I can't.", "likes": 9, "comments": 16, "shares": 0, "replies": [{"from": "dave.plumbing", "text": "Not me, but ask at the hardware shop for Ari."}]},
+      {"hours": 66, "text": "School lunches: how is it that they want sandwiches until the moment you make sandwiches?", "likes": 47, "comments": 22, "shares": 1}
+    ]},
+    {"username": "gus.ferreira", "name": "Gus Ferreira", "about": "I run the café on the corner of Harbour Street.", "color": "#6f4e37", "followers": 930, "verified": false, "posts": [
+      {"hours": 5, "text": "We're open as usual during the roadworks. Free cheese scone if you had to walk around the cones.", "likes": 133, "comments": 20, "shares": 14}
+    ]},
+    {"username": "bryce.talbot", "name": "Bryce Talbot", "about": "Just asking questions.", "color": "#444444", "followers": 6100, "verified": false, "posts": [
+      {"hours": 18, "text": "Who actually checks these companies? Serious question. Share if you think we deserve an answer.", "likes": 81, "comments": 45, "shares": 37}
+    ]},
+    {"username": "eastmoor.school", "name": "Eastmoor School", "about": "Notices for families of Eastmoor School.", "color": "#7b2d8b", "followers": 1450, "verified": false, "posts": [
+      {"hours": 10, "text": "Our mural at Merrowbank Hospital is finished. We're so proud of our Year 5 artists.", "likes": 164, "comments": 23, "shares": 17},
+      {"hours": 55, "text": "Please label jumpers. We have eleven that all belong to nobody.", "likes": 52, "comments": 13, "shares": 2}
+    ]}
+  ],
+  "organisations": {
+    "aquaflow_water": {"name": "AquaFlow Water Services", "about": "Drinking water for 180,000 homes and businesses. Leak or no water? Call 0800 555 0110, any time.", "website": "http://aquaflow-water.rpl/", "color": "#0b6e99", "followers": 14800, "industry": "Utilities", "location": "Portwick", "posts": [
+      {"hours": 7, "text": "Harbour Street gets new valves this week. The old ones date from 1971. Once these are in, a burst pipe will affect one block instead of the whole street.", "likes": 58, "comments": 19, "shares": 7, "replies": [{"from": "gus.ferreira", "text": "Your crew are welcome in for a coffee."}]},
+      {"hours": 32, "text": "Good news from the hills: our reservoirs are 81 percent full, so no water restrictions are planned.", "likes": 91, "comments": 12, "shares": 14},
+      {"hours": 60, "text": "Thank you to the Year 6 students from Eastmoor School who took over our Northbank plant for a day. They asked better questions than we did.", "likes": 187, "comments": 22, "shares": 16, "replies": [{"from": "eastmoor.school", "text": "They haven't stopped talking about it. Thank you for having us!"}]},
+      {"hours": 97, "text": "Moving house? Tell us a week before and we'll read your meter on the day you leave.", "likes": 18, "comments": 6, "shares": 3},
+      {"hours": 121, "text": "Our yearly water quality report is out. In short: we took 5,018 samples, and every one met the standards for E. coli.", "likes": 73, "comments": 17, "shares": 11},
+      {"hours": 168, "text": "Meet Hana from our night crew. Hana has fixed leaks in Portwick for 22 years and can find most of them by listening.", "likes": 266, "comments": 34, "shares": 28}
+    ]},
+    "northgrid_energy": {"name": "NorthGrid Energy", "about": "The lines company for 140,000 customers. Power out? Call 0800 555 0120, any time.", "website": "http://northgrid-energy.rpl/", "color": "#1d3a8a", "followers": 12100, "industry": "Utilities", "location": "Portwick", "posts": [
+      {"hours": 9, "text": "Our contractors are trimming trees near lines in Eastmoor this week and next. They carry ID and will knock before coming onto your property.", "likes": 27, "comments": 14, "shares": 6},
+      {"hours": 37, "text": "The new transformer on Quarry Road is running. More of you are charging cars at home, so the street needed more power.", "likes": 49, "comments": 18, "shares": 5},
+      {"hours": 65, "text": "We finished this year's pole programme three weeks early. The Fernley valley, which lost power five times last winter, had most of the work.", "likes": 173, "comments": 29, "shares": 26, "replies": [{"from": "fernley.community", "text": "Thank you! We're keeping the candles just in case."}]},
+      {"hours": 94, "text": "Planning to dig? Ask us where the cables are first. It's free, and it could save your life.", "likes": 35, "comments": 3, "shares": 41},
+      {"hours": 125, "text": "Applications are open for eight line apprentices. You need to be 17 or older, and you don't need any experience.", "likes": 92, "comments": 37, "shares": 58},
+      {"hours": 170, "text": "Do you rely on medical equipment at home? Tell us, and we'll let you know about planned power cuts before anyone else.", "likes": 66, "comments": 9, "shares": 49}
+    ]},
+    "merrowbank_hospital": {"name": "Merrowbank Hospital", "about": "A 280-bed public hospital. In an emergency, ring the emergency services. Free advice at any hour: Nurse Line, 0800 555 0135.", "website": "http://merrowbank-hospital.rpl/", "color": "#00695c", "followers": 16300, "industry": "Hospital & Health Care", "location": "Portwick", "posts": [
+      {"hours": 8, "text": "Young patients in our emergency department now have a waiting room of their own, with soft lights and a mural by students from Eastmoor School. Thank you, artists.", "likes": 297, "comments": 41, "shares": 33, "replies": [{"from": "nell.baxter", "text": "We were there on Sunday. It made such a difference."}]},
+      {"hours": 31, "text": "Flu vaccinations are free for over 65s. Come to the main entrance any weekday between 9am and 4pm. You don't need an appointment.", "likes": 88, "comments": 21, "shares": 64},
+      {"hours": 56, "text": "Car park B will be resurfaced this weekend. Please use the Quarry Road entrance and allow ten extra minutes.", "likes": 14, "comments": 17, "shares": 8},
+      {"hours": 89, "text": "Our volunteers made 9,000 cups of tea last year. If you have two hours a week, we would love to meet you.", "likes": 176, "comments": 26, "shares": 31},
+      {"hours": 112, "text": "Thank you, night shift. Forty-one staff received long service awards this month.", "likes": 402, "comments": 63, "shares": 48},
+      {"hours": 158, "text": "If your appointment letter doesn't make sense, ring the number on it. You won't be wasting our time.", "likes": 67, "comments": 11, "shares": 9}
+    ]},
+    "tidewell_homewares": {"name": "Tidewell Homewares", "about": "Honest homewares for real houses. 42 stores, and a repair bench in most of them.", "website": "http://tidewell-homewares.rpl/", "color": "#a34722", "followers": 22700, "industry": "Retail", "location": "Portwick", "posts": [
+      {"hours": 6, "text": "Wool throws: air them outside instead of washing them. If you must wash one, use cold water and dry it flat.", "likes": 77, "comments": 18, "shares": 29},
+      {"hours": 30, "text": "Number 10,000 on the repair bench was a lamp from 1996, brought in by the granddaughter of the person who bought it. It works perfectly.", "likes": 348, "comments": 45, "shares": 52, "replies": [{"from": "grandma.rose", "text": "I have one of those lamps! Still going."}]},
+      {"hours": 58, "text": "Our Fernley store has moved to 92 Main Road. There is more room, and a proper repair bench.", "likes": 69, "comments": 15, "shares": 8, "replies": [{"from": "fernley.community", "text": "Next to the bakery. Dangerous."}]},
+      {"hours": 95, "text": "Lost your receipt? Bring the thing in anyway. We'll look it up.", "likes": 104, "comments": 21, "shares": 10},
+      {"hours": 123, "text": "Saturday is mending day in Eastmoor. Bring one broken thing. We'll bring the glue.", "likes": 142, "comments": 33, "shares": 38},
+      {"hours": 165, "text": "Which should we bring back: the green enamel teapot or the blue one? The staff can't agree, and it's getting tense.", "likes": 188, "comments": 174, "shares": 7}
+    ]},
+    "portwick_council": {"name": "Portwick District Council", "about": "Services and news for the 95,000 people of Portwick District. Ring us any time: 0800 555 0150.", "website": "http://portwick-council.rpl/", "color": "#1f3a5f", "followers": 18900, "industry": "Government Administration", "location": "Portwick", "posts": [
+      {"hours": 8, "text": "Engineers have walked all 3.2 kilometres of the River Road stopbank. It passed its yearly check, and two rabbit burrows have been filled.", "likes": 82, "comments": 19, "shares": 11},
+      {"hours": 29, "text": "Have your say on Harbour Street. Should the block between the market and the wharf be closed to cars at weekends? Tell us at the Town Hall, the library or the market stall.", "likes": 94, "comments": 137, "shares": 22, "replies": [{"from": "bryce.talbot", "text": "Will you publish the replies? All of them?"}]},
+      {"hours": 57, "text": "Portwick Library is open on Sundays, 10am to 4pm. Story time is at 11am, and the good beanbags go early.", "likes": 231, "comments": 28, "shares": 36, "replies": [{"from": "nell.baxter", "text": "This is the best thing the council has done in years."}]},
+      {"hours": 93, "text": "Dog registration is due. It costs 85, or 40 if your dog is desexed. You can do it online or at the Town Hall.", "likes": 37, "comments": 44, "shares": 15},
+      {"hours": 120, "text": "Is there a pothole near you? Send us a photo and the nearest house number. We fixed 214 last month.", "likes": 46, "comments": 89, "shares": 12},
+      {"hours": 166, "text": "Can't pay your rates this quarter? Talk to us early. We can help, and it stays private.", "likes": 58, "comments": 16, "shares": 27}
+    ]},
+    "portmaris": {"name": "Port Maris Authority", "about": "The region's container, cruise and bulk port. Harbour control: 0800 555 0160.", "website": "http://portmaris.rpl/", "color": "#c8441a", "followers": 9400, "industry": "Maritime", "location": "Port Maris", "posts": [
+      {"hours": 10, "text": "We're replacing crane rails on Berth 2 between 9pm and 5am for two weeks. Neighbours on Customs Lane may hear some grinding. We're sorry about the noise.", "likes": 23, "comments": 27, "shares": 5},
+      {"hours": 39, "text": "Penguin news: all 24 nesting boxes on the breakwater have tenants. Please keep dogs on a lead and torches off.", "likes": 412, "comments": 48, "shares": 97},
+      {"hours": 74, "text": "A record month for exports: 28,400 containers. Thank you to everyone who worked it.", "likes": 134, "comments": 15, "shares": 18}
+    ]},
+    "skyharbour_airport": {"name": "SkyHarbour International Airport", "about": "Flights, parking and help at SkyHarbour. Flight times are on our website.", "website": "http://skyharbour-airport.rpl/", "color": "#3a2d7d", "followers": 19500, "industry": "Airlines & Aviation", "location": "Harbour City", "posts": [
+      {"hours": 9, "text": "Laptops can stay in your bag. All five security lanes have new scanners, and the morning queue is about four minutes shorter.", "likes": 171, "comments": 36, "shares": 42},
+      {"hours": 40, "text": "You can now fly direct to Port Alban, twice a day, with SouthBank Air.", "likes": 126, "comments": 53, "shares": 33},
+      {"hours": 77, "text": "Flying for the first time, or flying nervous? Ask for a green lanyard at the information desk and we'll walk you through.", "likes": 264, "comments": 29, "shares": 81}
+    ]}
+  },
+  "anyone": [
+    {"hours": 26, "text": "Our phones are open from 8am to 6pm on weekdays. If it's urgent, please ring instead of messaging us here.", "likes": 18, "comments": 3, "shares": 4},
+    {"hours": 70, "text": "Thank you to everyone who came to our open day. We enjoyed meeting you.", "likes": 64, "comments": 8, "shares": 3},
+    {"hours": 130, "text": "New to this page? Follow us for news and changes to our services.", "likes": 27, "comments": 2, "shares": 5}
+  ]
+}

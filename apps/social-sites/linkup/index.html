@@ -192,7 +192,7 @@
 <script src="common.js"></script>
 <script>
 window.PLATFORM = "linkup";
-const state = { me:null, mode:"login", regOpen:true, openComments:{}, feedMode:"companies" };
+const state = { me:null, mode:"login", regOpen:true, openComments:{}, feedMode:"all" };
 const $ = s => document.querySelector(s);
 
 function renderAuthMode(){
@@ -317,6 +317,7 @@ async function showHome(){
     </div>`;
   $("#main").innerHTML = manager + `
     <div class="card" style="margin-bottom:8px"><div class="feedtabs">
+      <button id="tabAll" class="${state.feedMode==='all'?'on':''}">🌐 Latest</button>
       <button id="tabCos" class="${state.feedMode==='companies'?'on':''}">🏢 Company updates</button>
       <button id="tabNet" class="${state.feedMode==='network'?'on':''}">👥 From your network</button>
     </div></div>
@@ -333,7 +334,7 @@ async function showHome(){
       btn.disabled = true;
       try { let image=null; if(f){ image=(await API.upload(f)).url; } await CO.post(cid, box.value.trim(), image); }
       catch(e){ alert(e.message); updateBtn(); return; }
-      state.feedMode="companies"; showHome();
+      state.feedMode="all"; showHome();
     };
   } else {
     $("#createPage").onclick = showCreateCompany;
@@ -349,6 +350,7 @@ async function showHome(){
       showHome();
     };
   }
+  $("#tabAll").onclick = ()=>setFeedMode("all");
   $("#tabCos").onclick = ()=>setFeedMode("companies");
   $("#tabNet").onclick = ()=>setFeedMode("network");
   renderNetCompose();
@@ -358,6 +360,7 @@ async function showHome(){
 function setFeedMode(m){
   state.feedMode = m;
   const c=$("#tabCos"), n=$("#tabNet");
+  $("#tabAll")?.classList.toggle("on", m==="all");
   if(c&&n){ c.classList.toggle("on", m==="companies"); n.classList.toggle("on", m==="network"); }
   renderNetCompose();
   loadFeed();
@@ -390,7 +393,7 @@ function renderNetCompose(){
 }
 
 async function loadFeed(){
-  const scope = state.feedMode==="network" ? "all" : "companies";
+  const scope = state.feedMode==="companies" ? "companies" : "all";
   const posts = await API.feed(scope);
   const feed=$("#feed"); if(!feed) return;
   feed.innerHTML = posts.length ? posts.map(postCard).join("")

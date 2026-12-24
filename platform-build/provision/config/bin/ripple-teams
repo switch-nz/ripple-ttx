@@ -181,14 +181,15 @@ def social_logins(d, remove):
         host = d["own"][0]
         site = about(SITES / host)
         name = site.get("title") or host
-        accounts.append({"username": handle(t["id"], host), "name": f"{name} ({t['name']})" if t["id"] else name, "about": site.get("about", ""),
+        accounts.append({"username": handle(t["id"], host), "organisation": handle("", host), "name": f"{name} ({t['name']})" if t["id"] else name, "about": site.get("about", ""),
                          "website": f"http://{t['id'] + '.' if t['id'] else ''}{host}/", "password": t["password"]})
     for app in APPS:
         root = pathlib.Path("/var/www") / app
         if (root / "api.php").exists():
             attempt(f"{app} accounts", lambda: run(
                 "runuser", "-u", "www-data", "--", "env", f"DB_NAME={app}_db", "php", "/usr/local/lib/ripple/social-account.php", root,
-                text=json.dumps({"accounts": accounts, "remove": remove, "db_user": social["SOCIAL_DB_USER"], "db_pass": social["SOCIAL_DB_PASS"]}), cwd="/"))
+                text=json.dumps({"accounts": accounts, "remove": remove, "db_user": social["SOCIAL_DB_USER"], "db_pass": social["SOCIAL_DB_PASS"],
+                                 "demo_pass": social.get("SOCIAL_DEMO_PASS", "")}), cwd="/"))
     return [a["username"] for a in accounts]
 
 

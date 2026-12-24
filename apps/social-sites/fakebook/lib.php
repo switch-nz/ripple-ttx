@@ -197,6 +197,8 @@ function ensure_schema(PDO $pdo): void
 
     // Migration: add posts.company_id so a post can be authored by a company page.
     add_column($pdo, 'posts', 'company_id', "INT NULL AFTER user_id");
+    // Default posts, which are there before an exercise starts (see world.php)
+    add_column($pdo, 'posts', 'starter', "TINYINT NOT NULL DEFAULT 0");
 
     /* Migrations for exercise seeding.
      *

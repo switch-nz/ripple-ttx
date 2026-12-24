@@ -32,6 +32,9 @@ MAX_SLIDE_IMAGE = 3_300_000    # what the presentation system takes
 MAX_SLIDE_IMAGES = 20 * MB     # and for a whole deck
 IMAGE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp"}
 WEB_ACTIONS = ("deface", "outage", "nginx503", "restore", "on", "off")
+SOCIAL_SITES = {"why": "why", "fakebook": "Fakebook", "linkup": "LinkUp"}
+MAX_POST = {"why": 280, "fakebook": 5000, "linkup": 3000}
+NEWS_SECTIONS = ("National", "World", "Politics", "Business", "Sport", "Entertainment", "Technology", "Life & Style")
 LAYOUTS = ("title", "bullets", "center")
 ANIMATIONS = ("none", "fade-in", "rise", "zoom-in")
 THEMES = ("midnight", "ocean", "forest", "sunset", "plum", "crimson", "slate", "paper")
@@ -113,14 +116,42 @@ def clean_inject(r: dict, i: int) -> dict:
         if w.get("page") and action in ("deface", "outage"):
             item["page"] = file_path(w["page"])
         web.append(item)
+    social = []
+    for p in as_list(r.get("social"))[:20]:
+        p = p if isinstance(p, dict) else {"text": p}
+        site = str(p.get("site") or "").strip().lower()
+        item = {"site": site if site in SOCIAL_SITES else "why", "name": line(p.get("name"), 60), "text": text(p.get("text"), 5000).strip()}
+        item.update({k: v for k, v in dict({"about": line(p.get("about"), 200)}, **{k: int(number(p.get(k)) or 0) for k in ("likes", "comments", "shares")}).items() if v})
+        social.append(item)
+    news = []
+    for p in as_list(r.get("news"))[:20]:
+        p = p if isinstance(p, dict) else {"title": p}
+        item = {"title": line(p.get("title"), 200), "category": p.get("category") if p.get("category") in NEWS_SECTIONS else NEWS_SECTIONS[0],
+                "summary": line(p.get("summary"), 400), "body": text(p.get("body"), 20_000).strip()}
+        if line(p.get("byline"), 100):
+            item["byline"] = line(p["byline"], 100)
+        news.append(item)
     optional = {
         "from": line(r.get("from"), 120), "to": [a for a in (line(a, 200) for a in as_list(r.get("to"))) if a],
         "subject": line(r.get("subject"), 200), "body": body, "priority": "high" if r.get("priority") == "high" else "",
         "attachments": [p for p in (file_path(p) for p in as_list(r.get("attachments"))) if p], "drop": drop,
-        "drop_roles": [x for x in (role_name(x) for x in as_list(r.get("drop_roles"))) if x], "web": web,
+        "drop_roles": [x for x in (role_name(x) for x in as_list(r.get("drop_roles"))) if x], "web": web, "social": social, "news": news,
         "notes": text(r.get("notes")), "hold": bool(r.get("hold")),
     }
     return dict(out, **{k: v for k, v in optional.items() if v})
+
+
+def public_problem(i: dict) -> str:
+    """What's missing from an inject's posts and news stories, if anything."""
+    for p in i.get("social", []):
+        if not p["name"] or not p["text"]:
+            return "A social media post needs a name and some text."
+        if len(p["text"]) > MAX_POST[p["site"]]:
+            return f"A post on {SOCIAL_SITES[p['site']]} can have {MAX_POST[p['site']]} characters, and one has {len(p['text'])}."
+    for p in i.get("news", []):
+        if not p["title"] or not p["body"]:
+            return "A news story needs a headline and some text."
+    return ""
 
 
 def clean(raw) -> dict:
@@ -536,6 +567,8 @@ class Builder:
                 problem(f"The attachments in {name} are too big to email ({MAX_ATTACHED // MB} MB at most). Put them in the file share instead.", "timeline", at)
             if any(not w["site"] for w in i.get("web", [])):
                 problem(f"Choose which website {name} changes.", "timeline", at)
+            if public_problem(i):
+                problem(f"{name}: {public_problem(i)}", "timeline", at)
             if i["at_min"] is not None and ex["duration_min"] and i["at_min"] > ex["duration_min"]:
                 suggest(f"{name} is sent after the exercise's planned end.", "timeline", at)
             if not i.get("notes"):
@@ -574,6 +607,8 @@ class Builder:
                 suggest("Nobody asks for a situation report. It's a good way to make the team work together.", "timeline")
             if not re.search(r"statement|public|customers|spokes|announce", words):
                 suggest("Nothing asks the team to tell the public or customers anything. Add some crisis communication.", "timeline")
+            if not any(i.get("social") or i.get("news") for i in injects):
+                suggest("Nothing happens on social media or in the news. Add a post from someone affected, or a news story.", "timeline")
         slides = {s["id"]: s for s in deck["slides"]}
         for i in injects:
             s = slides.get(i["id"])

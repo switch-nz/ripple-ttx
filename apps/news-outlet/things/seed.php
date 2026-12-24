@@ -3,7 +3,7 @@
  * Demo content for "things".
  *
  * Creates an admin account (admin, password from ADMIN_PASSWORD or admin123), a set of generic news articles
- * across every section (each with a generated hero image), and two Things
+ * across every section (each with a generated hero image), the exercises' local news from local-news.php, and two Things
  * Quizzes. Runs automatically on first request, or explicitly via setup.php.
  */
 
@@ -61,7 +61,7 @@ function things_articles(): array
             'Officials say the changes are designed to improve reliability in the long run, but acknowledge that some early-morning services have been running behind schedule during the transition.',
             'Passengers are encouraged to check the latest departure information before travelling and to consider off-peak services where possible.',
          ]],
-        ['World', 'Global summit ends with pledge to boost renewable energy', 'Reuters-style wire',
+        ['World', 'Global summit ends with pledge to boost renewable energy', 'Things world desk',
          'Delegates from more than 90 countries agreed to a non-binding target to triple renewable capacity within the decade.',
          [
             'A major international summit has wrapped up with delegates agreeing to a headline pledge to significantly expand renewable energy capacity over the coming years.',
@@ -217,7 +217,8 @@ function seed_run(PDO $pdo): void
     $now = time();
 
     // ---- admin account --------------------------------------------------
-    $stmt = $pdo->prepare("INSERT INTO admins(username, pw_hash, created_at) VALUES(?, ?, ?)");
+    // Ignored after reset-exercise.php, which keeps the administrators and their passwords
+    $stmt = $pdo->prepare("INSERT IGNORE INTO admins(username, pw_hash, created_at) VALUES(?, ?, ?)");
     $stmt->execute(['admin', password_hash(getenv('ADMIN_PASSWORD') ?: 'admin123', PASSWORD_DEFAULT), $now]);
 
     set_setting($pdo, 'seeded_at', (string) $now);
@@ -229,16 +230,22 @@ function seed_run(PDO $pdo): void
     }
     $ins = $pdo->prepare(
         "INSERT INTO articles(slug, title, category, summary, body, image, byline,
-                              published, created_at, updated_at)
-         VALUES(?, ?, ?, ?, ?, ?, ?, 1, ?, ?)"
+                              published, created_at, updated_at, starter)
+         VALUES(?, ?, ?, ?, ?, ?, ?, 1, ?, ?, 1)"
     );
+    // Local news first, then the general stories, which are spread over the days around it
+    require_once __DIR__ . '/local-news.php';
+    $stories = things_local_news();
+    foreach (things_articles() as $n => $a) {
+        $stories[] = [5 + $n * 7, ...$a];
+    }
     $i = 0;
-    foreach (things_articles() as $a) {
-        [$category, $title, $byline, $summary, $paras] = $a;
+    foreach ($stories as $a) {
+        [$hours, $category, $title, $byline, $summary, $paras] = $a;
         $body = implode("\n\n", array_map('things_decode', $paras));
         $img = 'uploads/seed-' . ($i + 1) . '.svg';
         things_write_hero($dir . '/seed-' . ($i + 1) . '.svg', $category);
-        $ts = $now - $i * 3600;
+        $ts = $now - $hours * 3600;
         $ins->execute([
             unique_slug($pdo, slugify(things_decode($title))),
             things_decode($title), $category, things_decode($summary), $body, $img, $byline,
@@ -272,7 +279,7 @@ function seed_run(PDO $pdo): void
     }
 
     if (PHP_SAPI === 'cli') {
-        echo "  Seeded " . count(things_articles()) . " articles and "
+        echo "  Seeded " . count($stories) . " articles and "
             . count(things_quizzes()) . " quizzes for " . SITE_NAME . ".\n";
     }
 }

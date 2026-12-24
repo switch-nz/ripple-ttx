@@ -49,7 +49,17 @@
     "conference_question": "Can you promise that nobody's power will be cut off tonight?",
     "person_email": "private.sender@homemail.example",
     "person_subject": "please take my address down",
-    "person_text": "I can't give my name. I asked you to keep my address private when I joined. You said you would.\n\nSomeone I'm afraid of can now see when I'm at home. What are you going to do today?"
+    "person_text": "I can't give my name. I asked you to keep my address private when I joined. You said you would.\n\nSomeone I'm afraid of can now see when I'm at home. What are you going to do today?",
+    "post_why": "Got a text saying my power will be switched off at noon. I paid on Friday. Is this real or a scam?",
+    "post_fakebook": "A member asks: there's a map going round that shows which houses are empty in the daytime. Our street is on it, and it's right. Where did this come from?",
+    "news_title": "Smart meter records show when homes are empty, say criminals",
+    "news_summary": "The data was stolen from a supplier to NorthGrid Energy. It shows power use for every half hour.",
+    "news_lead": "Criminals say they have the smart meter records of almost 140,000 homes, and that the records show when people get up, go out and go to bed.",
+    "news_more": "The records were stolen from Candlewick Metering, which runs the meters for NorthGrid Energy and other power companies. The same system can switch a home's power off.",
+    "rumour_why": "A friend at the power company says they're turning everybody's meter off at 6 tonight. It'll be minus two. Fill the bath, charge your phone, tell your neighbours.",
+    "question_fakebook": "My neighbour uses a breathing machine at night. Who do I ring to find out if their power is safe? The number just plays music.",
+    "post_notes": "The noon text is partly true: switch-off requests are waiting. Does the team link this post to what Operations told them?",
+    "rumour_notes": "It's false, but close enough to the truth to be believed. The team needs to say what will and won't happen tonight, with a number that somebody answers."
   },
   "ransomware": {
     "scene": "It's just after six in the morning, with high winds forecast this afternoon.\nThe power is on. The office systems are not.",
@@ -96,7 +106,17 @@
     "conference_question": "Did this attack nearly kill one of your workers?",
     "person_email": "v.halloway@homemail.example",
     "person_subject": "breathing machine - battery lasts 4 hours",
-    "person_text": "My husband's breathing machine has a battery that lasts four hours. We're on your medical list. In the last storm somebody rang us. Nobody has rung today.\n\nDo you still have the list?\n\nV. Halloway"
+    "person_text": "My husband's breathing machine has a battery that lasts four hours. We're on your medical list. In the last storm somebody rang us. Nobody has rung today.\n\nDo you still have the list?\n\nV. Halloway",
+    "post_why": "NorthGrid's outage map says no power cuts. I'm standing in a dark kitchen on Mill Lane. One of us is wrong.",
+    "post_fakebook": "A member asks: a NorthGrid crew packed up and left Quarry Road in a hurry this morning. They looked shaken. Does anyone know what happened?",
+    "news_title": "Power company's systems locked as storm heads for the coast",
+    "news_summary": "NorthGrid Energy crews are working from paper. High winds are expected this afternoon.",
+    "news_lead": "NorthGrid Energy has lost the use of the systems that send its crews to jobs, hours before high winds are due to reach the coast.",
+    "news_more": "The network itself is still running. But the company's outage map has stopped updating, so people can't tell if their power cut has been noticed.",
+    "rumour_why": "Hackers control the grid now. They'll cut everyone off when the storm hits. Get petrol, get cash, and don't go near a power line or a NorthGrid van.",
+    "question_fakebook": "If the lights go out tonight, how do we report it? The map is wrong and the phone rings out. My dad is 81 and on his own.",
+    "post_notes": "The map is worse than no map, because it says everything is fine. Can the team take it down or put a message on it?",
+    "rumour_notes": "False: the network controls are separate. The useful answer is how to report a power cut tonight, and what the team is ready for."
   },
   "insider-threat": {
     "scene": "It's a hot, dry Thursday. There's a fire warning for the hills.\nThe network is running normally.",
@@ -137,6 +157,16 @@
     "deface_line": "214 places where trees touch the lines. All marked urgent. All put off to save money.",
     "person_email": "ridge.farm@homemail.example",
     "person_subject": "who has my gate code",
-    "person_text": "A reporter read me the notes your people keep about me. \"Difficult, lives alone.\" And my gate code.\n\nI complained about those trees four times. Is that what makes me difficult?\n\nA. Lindgren, Cutler's Ridge"
+    "person_text": "A reporter read me the notes your people keep about me. \"Difficult, lives alone.\" And my gate code.\n\nI complained about those trees four times. Is that what makes me difficult?\n\nA. Lindgren, Cutler's Ridge",
+    "post_why": "Big flash and a bang up at Cutler's Ridge just after 7. Power went off and came straight back on. It's bone dry up there.",
+    "post_fakebook": "A member asks: there's a fire engine going up to Cutler's Ridge. Is there a fire? Should people up there be packing?",
+    "news_title": "Tree cutting near power lines was put off twice to save money",
+    "news_summary": "NorthGrid Energy knew of 214 places where trees touch its lines in the hills, leaked papers say.",
+    "news_lead": "NorthGrid Energy put off urgent tree cutting in the hills for two years, according to papers sent to reporters by someone who says they work there.",
+    "news_more": "The papers list 214 places where trees touch power lines. There is a fire warning for the hills today.",
+    "rumour_why": "Cutler's Ridge is on FIRE and NorthGrid is covering it up. Get out now, take River Road. Someone who works there started it. Everyone knows who.",
+    "question_fakebook": "We live under those lines. Is the power going to be turned off in the hills today? I'd rather sit in the dark than run.",
+    "post_notes": "This is the line that switched itself back on. The public saw it. Has anyone told the people who live there what happened?",
+    "rumour_notes": "There is no fire. A false call to leave can block the road for fire crews. Who should say so: the team, the fire service, or both?"
   }
 }

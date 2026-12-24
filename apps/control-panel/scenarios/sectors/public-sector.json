@@ -49,7 +49,17 @@
     "conference_question": "You told people their reports were confidential. Were they?",
     "person_email": "resident.mill.lane@homemail.example",
     "person_subject": "you said it was confidential",
-    "person_text": "I told you about the shouting next door because I was worried about the little boy. You said nobody would know it was me.\n\nHis father knocked on my door an hour ago with a copy. I didn't open it.\n\nWhat do I do now?"
+    "person_text": "I told you about the shouting next door because I was worried about the little boy. You said nobody would know it was me.\n\nHis father knocked on my door an hour ago with a copy. I didn't open it.\n\nWhat do I do now?",
+    "post_why": "Third time today the council's form has thrown me out halfway. It has my bank account in it. Where does all that go when it crashes?",
+    "post_fakebook": "A member asks: someone on our street has been sent a copy of a complaint made about them, with the name on it. Weren't those meant to be private?",
+    "news_title": "Private complaints handed to neighbours after attack on council supplier",
+    "news_summary": "People who reported problems to Portwick District Council in confidence have been named.",
+    "news_lead": "Residents who made private complaints to Portwick District Council say that their names have been given to the people they complained about.",
+    "news_more": "The council's online forms are run by Counterleaf Forms. Criminals say they have copied 73,500 of them, including requests for help with money.",
+    "rumour_why": "The council has published the names of everyone who ever made a complaint. Message me and I'll send you the link so you can check your own.",
+    "question_fakebook": "I asked for help with my rates last winter and wrote down why. Can people read that now? I feel sick.",
+    "post_notes": "People don't know if the forms are safe to use. Nadia needs a decision on that before the team can answer.",
+    "rumour_notes": "The link is probably a trap, and the claim is false. Warn people not to ask for it, without repeating where to get it."
   },
   "ransomware": {
     "scene": "It's just after six on a freezing Thursday morning.\nHardship payments are due tomorrow.",
@@ -96,7 +106,17 @@
     "conference_question": "Did the hackers get in through a councillor's account?",
     "person_email": "mill.lane.flat3@homemail.example",
     "person_subject": "payment tomorrow",
-    "person_text": "The hardship money is due tomorrow. I've got two kids and nothing left on the power meter. The website is down and nobody answers.\n\nWill it come? Just yes or no, please, so I can work out what to do.\n\nK. Ferreira"
+    "person_text": "The hardship money is due tomorrow. I've got two kids and nothing left on the power meter. The website is down and nobody answers.\n\nWill it come? Just yes or no, please, so I can work out what to do.\n\nK. Ferreira",
+    "post_why": "Rang the council's after-hours number about ice on Station Road. It just rings. It's minus three out there.",
+    "post_fakebook": "A member asks: is anyone checking on the older people on Mill Lane? The person from the council who visits on Thursdays hasn't come.",
+    "news_title": "Council can't find its list of older people as cold snap bites",
+    "news_summary": "Portwick District Council has lost its systems. Staff are knocking on doors from memory.",
+    "news_lead": "Portwick District Council is trying to remember who it visits. The list of older people who live alone is locked, on one of the coldest days of the year.",
+    "news_more": "Hardship payments are due tomorrow and the system that makes them is locked as well. The council has not said if it was attacked.",
+    "rumour_why": "The council has run out of money and is calling it a “cyber attack”. There won't be any hardship payments tomorrow, or ever. Ask them. They won't deny it.",
+    "question_fakebook": "I'm meant to get my payment tomorrow. The shop is open until 6. Do I spend what I've got left or not? Please, someone just tell me.",
+    "post_notes": "Neighbours can help here. A post that asks people to knock on a door is quick and useful, if someone can approve it.",
+    "rumour_notes": "False, but people are deciding tonight what to eat. If the team doesn't know about the payments yet, when will it know?"
   },
   "insider-threat": {
     "scene": "It's Thursday morning, with heavy rain forecast for the weekend.\nCouncillors vote on a new housing area at River Road tonight.",
@@ -137,6 +157,16 @@
     "deface_line": "River Road was high risk last month. Now it is low risk. The river has not moved. The vote is tonight.",
     "person_email": "river.road.41@homemail.example",
     "person_subject": "my objection was private",
-    "person_text": "I wrote to you about my wife's illness because the form asked for my reasons. A reporter has just read it back to me.\n\nI also asked you if my street floods. You said no. Which map were you looking at?\n\nG. Tamihana, River Road"
+    "person_text": "I wrote to you about my wife's illness because the form asked for my reasons. A reporter has just read it back to me.\n\nI also asked you if my street floods. You said no. Which map were you looking at?\n\nG. Tamihana, River Road",
+    "post_why": "Rang the council last night about a tree across Mill Lane. “This number does not exist.” Then who's in charge after dark?",
+    "post_fakebook": "A member asks: does anyone know a family who slept in their car last night? They say they rang the council and nobody answered.",
+    "news_title": "Flood map changed a month before vote on River Road homes",
+    "news_summary": "Leaked papers show that land marked as high risk was changed to safe. Councillors vote tonight.",
+    "news_lead": "The flood map for River Road was changed a month before councillors were due to vote on building 180 homes there, according to papers sent to reporters.",
+    "news_more": "The land was marked red, for high risk. It is now green. The river has not moved. Heavy rain is forecast for the weekend.",
+    "rumour_why": "The map was changed by Marguerite in planning. She's got family in the building trade. Look it up. See you all outside the chamber tonight.",
+    "question_fakebook": "I bought on River Road in spring because the map was green. Is my house going to flood this weekend? Who do I ask?",
+    "post_notes": "The after-hours number is a real failure with a real family behind it. An apology is possible before the cause is known.",
+    "rumour_notes": "The person named isn't involved, and people are being told to turn up. Who looks after her tonight, and who tells the police?"
   }
 }

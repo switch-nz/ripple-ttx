@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""ripple-social publish     posts and news stories from an exercise, as JSON on standard input
+ripple-social refresh     makes the default posts and stories look recent, when an exercise starts
+
+Run by the control panel. For publish, standard input says what goes where:
+
+  {"social": [{"site": "why", "name": "Nell Baxter", "text": "Is anyone else's water brown?", "likes": 12}],
+   "news": [{"title": "...", "category": "National", "summary": "...", "body": "...", "byline": "..."}]}
+
+Each site's own publish.php does the work. A site that isn't installed is skipped, and named in the output.
+"""
+import json, os, pathlib, subprocess, sys
+
+ENV = pathlib.Path("/etc/ripple/social.env")
+SOCIAL, NEWS = ("why", "fakebook", "linkup"), "things"
+
+
+def site(name, *args, data=None):
+    """Runs one site's publish.php as the web server's user. The passwords go in its environment, not on the command line."""
+    root = pathlib.Path("/var/www") / name
+    if not (root / "publish.php").exists():
+        print(f"{name} isn't installed, so nothing was posted there")
+        return True
+    env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "DB_USER": keys["SOCIAL_DB_USER"], "DB_PASS": keys["SOCIAL_DB_PASS"],
+           "DEMO_PASSWORD": keys.get("SOCIAL_DEMO_PASS", "")}
+    r = subprocess.run(["runuser", "-u", "www-data", "--", "php", "publish.php", *args], cwd=root, env=env, text=True,
+                       input=json.dumps(data) if data else "", capture_output=True)
+    if r.returncode:
+        print(f"{name}: {(r.stderr.strip() or r.stdout.strip())[-300:]}", file=sys.stderr)
+    return r.returncode == 0
+
+
+if sys.argv[1:] not in (["publish"], ["refresh"]):
+    sys.exit(__doc__)
+if not ENV.exists():
+    sys.exit(print("The social and news sites aren't installed, so nothing was posted"))
+keys = dict(line.split("=", 1) for line in ENV.read_text().splitlines() if "=" in line)
+if sys.argv[1] == "refresh":
+    good = [site(name, "refresh") for name in (*SOCIAL, NEWS) if (pathlib.Path("/var/www") / name).exists()]
+else:
+    d = json.load(sys.stdin)
+    todo = {name: {"posts": [p for p in d.get("social") or [] if p.get("site") == name]} for name in SOCIAL}
+    good = [site(name, data=posts) for name, posts in todo.items() if posts["posts"]]
+    if d.get("news"):
+        good.append(site(NEWS, data={"news": d["news"]}))
+sys.exit(0 if all(good) else 1)

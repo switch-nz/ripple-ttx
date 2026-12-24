@@ -15,7 +15,7 @@ tmp = pathlib.Path(tempfile.mkdtemp())
 shutil.copytree(SRC, tmp / "panel", ignore=shutil.ignore_patterns("config.json", "state.json", "sandbox", "outbox", "__pycache__"))
 sys.path.insert(0, str(tmp / "panel"))
 sys.dont_write_bytecode = True
-import ripple_panel  # noqa: E402  (the copy, so its files land in the temporary folder)
+import exercise_builder, ripple_panel  # noqa: E402  (the copy, so its files land in the temporary folder)
 
 failed = 0
 
@@ -45,6 +45,7 @@ try:
     config.write_text(json.dumps({"white_cell_address": WHITE_CELL, "postfix_virtual_file": "/etc/postfix/virtual"}))
     panel = quietly(ripple_panel.Panel, config, True)
     outbox = tmp / "panel/outbox"
+    residents = {(s, p["name"]) for s in ripple_panel.SOCIAL_SITES for p in json.loads((REPO / f"apps/social-sites/{s}/data/world.json").read_text(encoding="utf-8"))["people"]}
 
     for ex in panel.exercises.values():
         name = ex["id"]
@@ -67,6 +68,18 @@ try:
         check(f"{name}: has a holding statement form", "files/holding_statement.txt" in dropped)
         reporters = {i["from"] for i in timed if i["from"] in ("media", "tv", "radio")}
         check(f"{name}: brings pressure from two reporters", len(reporters) > 1, reporters)
+
+        # Pressure from the public, on the sites every team shares
+        public = [i for i in ex["injects"] if i["social"] or i["news"]]
+        unclean = [i["id"] for i in public if exercise_builder.public_problem(i) or i["social"] + i["news"] != [
+            dict(x) for k in ("social", "news") for x in exercise_builder.clean_inject(i, 0).get(k, [])]]
+        check(f"{name}: posts and stories are complete, and the builder keeps all of them", not unclean, unclean)
+        check(f"{name}: the public and the news add pressure while it runs", sum(bool(i["social"]) for i in public if i["at_min"] is not None) > 1
+              and any(i["news"] for i in public if i["at_min"] is not None))
+        asked, story = (min((i["at_min"] for i in timed if pick(i)), default=0) for pick in (lambda i: i["from"] == "media", lambda i: i["news"]))
+        check(f"{name}: the reporter has 20 minutes before the story appears", story >= asked + 20, (asked, story))
+        strangers = {(p["site"], p["name"]) for i in public for p in i["social"]} - residents
+        check(f"{name}: posts come from people who are already on the site", not strangers, strangers)
 
         # A slide for every inject, giving away nothing meant for some roles only
         deck = {s["id"]: s for s in ex["slides"]["slides"]} if ex["slides"] else {}
@@ -101,6 +114,8 @@ try:
         shown = ex["title"] + ex["summary"] + ex["briefing"] + json.dumps(ex["slides"]) + "".join(i["notes"] for i in ex["injects"]) + "".join(
             p.read_text(encoding="utf-8") for p in (SRC / "exercises" / name / "files").iterdir() if p.suffix != ".quarantine")
         check(f"{name}: no blanks left in the slides, notes or files", "{{" not in shown)
+        posted = "".join(p.read_text(encoding="utf-8") for p in outbox.glob("*-public-*.json"))
+        check(f"{name}: no blanks left in the posts and stories", posted and not re.search(r"\{\{|\{\w+\}", posted))
         reached = {a.addr_spec for m in mail for a in m["To"].addresses}
         check(f"{name}: both teams get their messages", reached == {p["email"] for p in people}, reached)
         routed = dict(line.split() for line in (tmp / "panel/sandbox/etc/postfix/virtual").read_text().splitlines()
@@ -152,6 +167,43 @@ try:
     works = False
     quietly(panel.save_site_content)
     check("if the copy fails, the facilitator is told and nothing is offered", step()["disabled"] and "won't undo" in str(panel.state["log"]))
+
+    # Social media and news: every team shares them, so each post goes up once
+    fake = tmp / "ripple-social"
+    fake.write_text(f"#!/bin/sh\necho \"$1 $(cat)\" >> {tmp}/posted\n[ ! -e {tmp}/broken ] || {{ echo 'the site is down' >&2; exit 1; }}\n")
+    fake.chmod(0o755)
+    del panel.run
+    quietly(panel.save_teams, [{"name": "Blue"}, {"name": "Red"}])
+    panel.cli_dry, panel.send_mail = False, lambda *a, **k: None
+    panel.cfg.update(social_command=str(fake), teams_command="", site_content_command="")
+    calls = lambda: [x.split(" ", 1) for x in (tmp / "posted").read_text().splitlines()] if (tmp / "posted").exists() else []
+    quietly(panel.fire, "P01", teams=["blue"])
+    quietly(panel.fire, "P01", teams=["red"])
+    check("a post goes up with the first team's inject, and not again with the second's", len(calls()) == 1, calls())
+    sent = json.loads(calls()[0][1])
+    check("and the site gets everything it needs", [p["site"] for p in sent["social"]] == ["why", "fakebook"] and all(p["name"] and p["text"] for p in sent["social"]) and sent["news"] == [], sent)
+    quietly(panel.fire, "P01")
+    check("sending it to everyone again posts it again", len(calls()) == 2)
+    (tmp / "broken").touch()
+    ok, msg = quietly(panel.fire, "N01")
+    check("a problem is shown, and can be tried again", not ok and "the site is down" in msg and panel.state["injects"]["N01"]["status"] == "failed", msg)
+    (tmp / "broken").unlink()
+    ok, msg = quietly(panel.fire, "N01")
+    check("the second try publishes it", ok and "1 news story" in msg and panel.state["injects"]["N01"]["status"] == "fired", msg)
+    n = len(calls())
+    ok, msg = quietly(panel.adhoc_public, {"social": [{"site": "why", "name": "Nell Baxter", "text": "x" * 281}]})
+    check("a post that's too long is refused before it's sent", not ok and "280" in msg and len(calls()) == n, msg)
+    ok, msg = quietly(panel.adhoc_public, {"news": [{"title": "New story", "category": "Business", "body": "Text"}]})
+    check("the facilitator can publish a story that isn't in the exercise", ok and json.loads(calls()[-1][1])["news"][0]["title"] == "New story" and panel.state["adhoc"][-1]["subject"] == "New story", msg)
+    quietly(panel.refresh_public)
+    check("starting an exercise makes the default posts look recent", calls()[-1][0] == "refresh")
+    panel.cfg["social_command"] = ""
+    ok, msg = quietly(panel.fire, "P02")
+    check("without social media on this server, the facilitator is told to read it out", ok and "Read it out" in msg, msg)
+    panel.cfg["reset_commands"] = ["/usr/local/sbin/ripple-social-reset"]
+    step = next(s for s in panel.reset_preview() if s["id"] == "commands")
+    check("the reset says in plain words what happens to posts and stories", step["default"] and "starting posts and stories" in step["label"] and "/" not in step["label"], step)
+    panel.cli_dry = True
 
     built = subprocess.run([sys.executable, str(SRC.parent / "scenarios/build.py"), "--check"], capture_output=True, text=True)
     check("the shared storylines and the packs agree", built.returncode == 0, built.stdout + built.stderr)

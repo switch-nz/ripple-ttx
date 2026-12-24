@@ -101,6 +101,10 @@ function ensure_schema(PDO $pdo): void
                 REFERENCES quizzes(id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
     );
+    // Default stories, which are there before an exercise starts (see seed.php)
+    if (!$pdo->query("SHOW COLUMNS FROM articles LIKE 'starter'")->fetch()) {
+        $pdo->exec("ALTER TABLE articles ADD COLUMN starter TINYINT NOT NULL DEFAULT 0");
+    }
     $done = true;
 }
 
