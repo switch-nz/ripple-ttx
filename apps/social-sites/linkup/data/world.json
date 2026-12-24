@@ -1,0 +1,76 @@
+{
+  "people": [
+    {"username": "rowan-pike", "name": "Rowan Pike", "about": "Independent security adviser | I read breach reports so you don't have to", "color": "#334155", "followers": 8700, "verified": false, "posts": [
+      {"hours": 6, "text": "Most organisations have an incident plan. Far fewer know where it is when the network is down. Print it. Put it in a drawer. Tell three people which drawer.", "likes": 214, "comments": 26, "shares": 31},
+      {"hours": 80, "text": "The first hour of an incident is mostly about finding out who is in charge. Decide that on a quiet Tuesday instead.", "likes": 178, "comments": 19, "shares": 22}
+    ]},
+    {"username": "helen-osgood", "name": "Helen Osgood", "about": "Consumer advocate | Making sure customers hear it from you first", "color": "#a34722", "followers": 5400, "verified": false, "posts": [
+      {"hours": 11, "text": "If something goes wrong, tell your customers what happened, what it means for them, and what to do next. In that order. \"We take this seriously\" is none of the three.", "likes": 327, "comments": 38, "shares": 54}
+    ]},
+    {"username": "desmond-achterberg", "name": "Desmond Achterberg", "about": "Union organiser | Safe work, fair pay", "color": "#8a1c46", "followers": 3100, "verified": false, "posts": [
+      {"hours": 29, "text": "Thank you to every night shift worker who kept things running this week. You are the reason the rest of us sleep.", "likes": 156, "comments": 12, "shares": 9}
+    ]},
+    {"username": "mei-tanaka", "name": "Mei Tanaka", "about": "Journalist at the Harbour Herald | Business and technology", "color": "#1f3a5f", "followers": 4600, "verified": true, "posts": [
+      {"hours": 22, "text": "I'm writing about how local companies look after their customers' information. If you work in this area and want to talk, on or off the record, my messages are open.", "likes": 64, "comments": 17, "shares": 8}
+    ]}
+  ],
+  "organisations": {
+    "aquaflow_water": {"name": "AquaFlow Water Services", "about": "Drinking water for 180,000 homes and businesses. Leak or no water? Call 0800 555 0110, any time.", "website": "http://aquaflow-water.rpl/", "color": "#0b6e99", "followers": 14800, "industry": "Utilities", "location": "Portwick", "posts": [
+      {"hours": 28, "text": "We're replacing six valves on Harbour Street that have worked since 1971. It is careful work in a narrow street, and the crew are doing it without turning off the whole block.", "likes": 84, "comments": 7, "shares": 6},
+      {"hours": 90, "text": "We're looking for a treatment plant operator at Northbank. Shift work, full training, and a view of the river.", "likes": 61, "comments": 11, "shares": 19},
+      {"hours": 140, "text": "5,018 samples, no failures for E. coli. Thank you to our laboratory team, whose best days are the ones nobody hears about.", "likes": 112, "comments": 9, "shares": 8}
+    ]},
+    "northgrid_energy": {"name": "NorthGrid Energy", "about": "The lines company for 140,000 customers. Power out? Call 0800 555 0120, any time.", "website": "http://northgrid-energy.rpl/", "color": "#1d3a8a", "followers": 12100, "industry": "Utilities", "location": "Portwick", "posts": [
+      {"hours": 34, "text": "412 poles, 11 crews, no injuries. We finished this year's pole programme three weeks early, and we're proud of how it was done.", "likes": 164, "comments": 14, "shares": 12},
+      {"hours": 100, "text": "Eight line apprenticeships are open. No experience needed. Two of our current crew leaders started this way.", "likes": 93, "comments": 16, "shares": 37},
+      {"hours": 155, "text": "Our control room practised a full winter storm last week, on paper, with the lights off. We found three things to fix. That is why we practise.", "likes": 121, "comments": 10, "shares": 15}
+    ]},
+    "merrowbank_hospital": {"name": "Merrowbank Hospital", "about": "A 280-bed public hospital. In an emergency, ring the emergency services. Free advice at any hour: Nurse Line, 0800 555 0135.", "website": "http://merrowbank-hospital.rpl/", "color": "#00695c", "followers": 16300, "industry": "Hospital & Health Care", "location": "Portwick", "posts": [
+      {"hours": 33, "text": "Between them, the 41 people who received long service awards this month have worked at Merrowbank for 1,030 years. We are lucky to have them.", "likes": 243, "comments": 21, "shares": 17},
+      {"hours": 92, "text": "We're hiring nurses for our emergency department and children's ward. Come and spend a shift with the team before you decide.", "likes": 118, "comments": 24, "shares": 52},
+      {"hours": 146, "text": "Our new scanner means shorter waits. The team moved to it over one weekend without cancelling an appointment.", "likes": 97, "comments": 6, "shares": 8}
+    ]},
+    "tidewell_homewares": {"name": "Tidewell Homewares", "about": "Honest homewares for real houses. 42 stores, and a repair bench in most of them.", "website": "http://tidewell-homewares.rpl/", "color": "#a34722", "followers": 22700, "industry": "Retail", "location": "Portwick", "posts": [
+      {"hours": 36, "text": "10,000 repairs. Each one was a sale we didn't make and a customer who came back.", "likes": 286, "comments": 27, "shares": 41},
+      {"hours": 99, "text": "We're hiring store managers in Fernley and Harbour City. You'll need patience, and an opinion about teapots.", "likes": 73, "comments": 19, "shares": 16},
+      {"hours": 151, "text": "We now pay small suppliers within 14 days. Several told us it changed their year.", "likes": 201, "comments": 18, "shares": 29}
+    ]},
+    "portwick_council": {"name": "Portwick District Council", "about": "Services and news for the 95,000 people of Portwick District. Ring us any time: 0800 555 0150.", "website": "http://portwick-council.rpl/", "color": "#1f3a5f", "followers": 18900, "industry": "Government Administration", "location": "Portwick", "posts": [
+      {"hours": 38, "text": "214 potholes, 95,000 residents, and one very determined road crew. Thank you to the team who answer every photo we're sent.", "likes": 88, "comments": 13, "shares": 5},
+      {"hours": 101, "text": "We're looking for an emergency management adviser. You'd plan for the days we hope never come.", "likes": 69, "comments": 12, "shares": 24},
+      {"hours": 153, "text": "The library now opens on Sundays because staff asked if it could. Good ideas rarely start at the top.", "likes": 192, "comments": 15, "shares": 19}
+    ]},
+    "portmaris": {"name": "Port Maris Authority", "about": "The region's container, cruise and bulk port. Harbour control: 0800 555 0160.", "website": "http://portmaris.rpl/", "color": "#c8441a", "followers": 9400, "industry": "Maritime", "location": "Port Maris", "posts": [
+      {"hours": 42, "text": "Last month was our busiest ever. More than half of what left was apples, timber and wool, grown within three hours of this wharf.", "likes": 147, "comments": 11, "shares": 20},
+      {"hours": 105, "text": "We're recruiting two marine pilots. Long training, early starts, and the best office view in the region.", "likes": 84, "comments": 14, "shares": 27}
+    ]},
+    "skyharbour_airport": {"name": "SkyHarbour International Airport", "about": "Flights, parking and help at SkyHarbour. Flight times are on our website.", "website": "http://skyharbour-airport.rpl/", "color": "#3a2d7d", "followers": 19500, "industry": "Airlines & Aviation", "location": "Harbour City", "posts": [
+      {"hours": 43, "text": "The panels on our cargo shed roof now power 1,840 runway lights. It took two years, 14 suppliers and a lot of ladders.", "likes": 181, "comments": 13, "shares": 22},
+      {"hours": 108, "text": "We're hiring for the terminal team. If you're calm at 5am, we would like to meet you.", "likes": 77, "comments": 15, "shares": 18}
+    ]},
+    "fernbrook_systems": {"name": "Fernbrook Field Systems", "about": "Job scheduling for people who work outside.", "website": "http://fernbrook-systems.rpl/", "color": "#2f6b3c", "followers": 2100, "industry": "Software Development", "location": "", "posts": [
+      {"hours": 24, "text": "Crews can now add photos without a signal. They save to the phone and send themselves when the van is back in range.", "likes": 46, "comments": 5, "shares": 4},
+      {"hours": 130, "text": "Fernbrook is ten years old. Our first customer still has our first invoice on the wall.", "likes": 118, "comments": 13, "shares": 6}
+    ]},
+    "candlewick_metering": {"name": "Candlewick Metering", "about": "Smart meters for six power companies.", "website": "http://candlewick-metering.rpl/", "color": "#b4560c", "followers": 1700, "industry": "Utilities", "location": "", "posts": [
+      {"hours": 26, "text": "99.4 percent of meter readings arrived on time this quarter, our best yet. The missing ones were mostly in valleys, where we're adding radio masts.", "likes": 39, "comments": 4, "shares": 3}
+    ]},
+    "larkpost_health": {"name": "Larkpost Health", "about": "Appointment letters and reminders for hospitals.", "website": "http://larkpost-health.rpl/", "color": "#2b4c7e", "followers": 2600, "industry": "Hospital & Health Care", "location": "", "posts": [
+      {"hours": 44, "text": "We tried nine versions of an appointment letter with 40,000 patients. The winner had the date in the first line and nothing else in bold.", "likes": 173, "comments": 21, "shares": 38}
+    ]},
+    "parcelwren": {"name": "Parcelwren", "about": "Next-day parcels across the region.", "website": "http://parcelwren.rpl/", "color": "#1d7874", "followers": 3300, "industry": "Transportation & Logistics", "location": "", "posts": [
+      {"hours": 19, "text": "Twelve electric vans have joined the fleet, covering Portwick and Eastmoor. The rest of the region follows when the chargers are in.", "likes": 89, "comments": 9, "shares": 11}
+    ]},
+    "counterleaf_forms": {"name": "Counterleaf Forms", "about": "Online forms and payments for councils.", "website": "http://counterleaf-forms.rpl/", "color": "#5b3a8c", "followers": 1900, "industry": "Software Development", "location": "", "posts": [
+      {"hours": 47, "text": "Mr, Mrs, Ms, Dr? Most forms never use the answer. We took the question off 300 forms, and nobody noticed.", "likes": 152, "comments": 26, "shares": 33}
+    ]},
+    "kestrel_automation": {"name": "Kestrel Automation", "about": "Control systems for water, food and industry.", "website": "http://kestrel-automation.rpl/", "color": "#a93226", "followers": 2400, "industry": "Industrial Automation", "location": "", "posts": [
+      {"hours": 49, "text": "Kestrel Viewer 6.2 is out, with faster alarm lists and larger text. Customers with a contract can ask the support desk to install it.", "likes": 34, "comments": 6, "shares": 5}
+    ]}
+  },
+  "anyone": [
+    {"hours": 26, "text": "Our phones are open from 8am to 6pm on weekdays. If it's urgent, please ring instead of messaging us here.", "likes": 18, "comments": 3, "shares": 4},
+    {"hours": 70, "text": "Thank you to everyone who came to our open day. We enjoyed meeting you.", "likes": 64, "comments": 8, "shares": 3},
+    {"hours": 130, "text": "New to this page? Follow us for news and changes to our services.", "likes": 27, "comments": 2, "shares": 5}
+  ]
+}

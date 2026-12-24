@@ -45,7 +45,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
 import exercise_builder
-from exercise_builder import Builder, Refused
+from exercise_builder import SOCIAL_SITES, Builder, Refused
+from exercise_report import Problem, Reports
 from team_sheets import Sheets
 
 VERSION = "2.2"
@@ -119,6 +120,8 @@ DEFAULT_CONFIG = {
     "sheets_url": "",                     # where teams open their sheet online, e.g. http://team.rpl; blank = printed sheets only
     "sites_list_file": "",          # the websites that come with RIPPLE, made when an exercise needs them. Blank = all are here already
     "site_looks_dir": "/opt/ripple/wordpress",  # the websites' colours and pictures, for the look of the sheets
+    # Social media and news
+    "social_command": "",                 # run with "publish" to post an inject's posts and stories, and "refresh" when an exercise starts. Blank = none on this server
     # Reset
     "site_content_command": "",           # run with "save" when an exercise starts and "restore" on a reset, to undo what was written on websites
     "reset_extra_paths": [],
@@ -262,6 +265,7 @@ class Panel:
         self.exercises: dict = {}
         self.builder = Builder(self)
         self.sheets = Sheets(self)
+        self.reports = Reports(self)
         self._catalogue = (None, [])
         self.state = self._load_state()
         self.logo = self._load_logo()
@@ -303,6 +307,8 @@ class Panel:
             "sheet_codes": {},     # team id: the code that opens its online sheet
             "sheets_online": False,
             "sheets_note": "",
+            "report": "",          # the report that this run is written to
+            "feedback_open": "",   # the report that participants' feedback goes in, while the form is open
             "log": [],
         }
 
@@ -330,6 +336,10 @@ class Panel:
         with self.lock:
             atomic_write(self.local_path(self.cfg["state_file"]), json.dumps(self.state, indent=1), 0o600)
 
+    @staticmethod
+    def write_private(path: Path, data: str) -> None:
+        atomic_write(path, data, 0o600)
+
     def log(self, level: str, msg: str) -> None:
         with self.lock:
             self.state["log"].append({"t": now(), "el": self.elapsed(), "level": level, "msg": msg})
@@ -354,7 +364,7 @@ class Panel:
         if self.dry:
             return True, f"[dry-run] {shown}"
         try:
-            r = subprocess.run(argv, capture_output=True, text=True, timeout=120)
+            r = subprocess.run(argv, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120)
             out = (r.stdout + r.stderr).strip()
             return r.returncode == 0, f"{shown} -> exit {r.returncode}" + (f": {out[:300]}" if out else "")
         except FileNotFoundError:
@@ -427,6 +437,9 @@ class Panel:
             for rel in inj["attachments"] + [x["file"] for x in inj["drop"]]:
                 if not self.ex_file(ex, rel):
                     warnings.append(f"{inj['id']}: file not found '{rel}'")
+            for p in inj["social"]:
+                if p["site"] not in SOCIAL_SITES:
+                    warnings.append(f"{inj['id']}: unknown social site '{p['site']}'")
             for w in inj["web"]:
                 if not w["site"]:
                     warnings.append(f"{inj['id']}: web inject has no site id")
@@ -500,6 +513,8 @@ class Panel:
             "drop": drop,
             "drop_roles": as_list(r.get("drop_roles")),
             "web": web,
+            "social": [dict(p, site=str(p.get("site", "")).strip().lower()) for p in as_list(r.get("social")) if isinstance(p, dict)],
+            "news": [p for p in as_list(r.get("news")) if isinstance(p, dict)],
             "notes": r.get("notes", ""),
             "hold": bool(r.get("hold", False)),
         }
@@ -510,6 +525,7 @@ class Panel:
             ch.append("files")
         if inj["web"]:
             ch.append("web")
+        ch += [k for k in ("social", "news") if inj[k]]
         inj["channels"] = ch or ["facilitator"]
         return inj
 
@@ -545,7 +561,7 @@ class Panel:
                 return ""
             why = "Adding teams" if teams else "Going back to one group"
         return (f"{why} clears what the last run left behind: messages in the mailboxes, shared files, changes to the exercise's websites, "
-                "and social media posts and accounts. This can't be undone. Copy anything you want to keep first.")
+                "social media posts and accounts, and news stories. This can't be undone. Copy anything you want to keep first. The run's report is kept.")
 
     def clear_last_run(self) -> None:
         """Nothing of the last group's is left for the next one. The exercise's websites are made again too."""
@@ -946,10 +962,19 @@ class Panel:
 
     def clock_action(self, action: str, seconds: float = 0):
         ok, msg = self._clock_action(action, seconds)
+        if ok:
+            what = {"pause": "Exercise paused", "resume": "Exercise carried on", "end": "Exercise ended",
+                    "adjust": f"Clock moved {'on' if seconds >= 0 else 'back'} {abs(int(seconds)) // 60} min"}.get(action)
+            if action == "start":
+                self.reports.begin(self.active())
+            elif what:
+                self.reports.event("end" if action == "end" else "clock", what)
         if ok and action in ("start", "rewind"):
             self.load_slides(restart=action == "rewind")
             if action == "start" and self.cfg.get("site_content_command"):
                 threading.Thread(target=self.save_site_content, daemon=True).start()  # takes seconds, so the clock doesn't wait
+            if action == "start" and self.cfg.get("social_command"):
+                threading.Thread(target=self.refresh_public, daemon=True).start()
         elif ok and action == "end":
             shown = self.show_slide("debrief")
             if shown:
@@ -1004,6 +1029,7 @@ class Panel:
         self.state["clock"] = {"status": "ready", "started_at": 0, "elapsed_before": 0}
         self.state["injects"] = {}
         self.state["adhoc"] = []
+        self.state["report"] = ""  # it's kept, but nothing more is written to it by itself
 
     # ---- injects
     def inject_state(self, inj: dict) -> dict:
@@ -1027,8 +1053,9 @@ class Panel:
             elif action == "skip":
                 st["status"] = "skipped"
                 self.log("info", f"{inj_id} skipped")
+                self.reports.event("inject", f"Not sent: {inj['title']}")
             elif action == "requeue":
-                st.update(status="pending", detail="", teams={})
+                st.update(status="pending", detail="", teams={}, posted=False)
                 self.log("info", f"{inj_id} re-queued")
             else:
                 return False, "Unknown action"
@@ -1066,6 +1093,9 @@ class Panel:
             if not targets:
                 return False, "Unknown team"
             had = st.get("teams") or {}
+            # Everyone shares the social and news sites, so a post goes up with the first team's copy, and again only if everyone gets the inject again
+            every_team = all(had.get(t["id"], {}).get("status") == "fired" for t in self.state["teams"])
+            post = not st.get("posted") or (every_team and not teams)
             if not teams:
                 targets = [t for t in targets if had.get(t, {}).get("status") != "fired"] or targets
             before = "pending" if claimed else st.get("status", "pending")
@@ -1089,7 +1119,7 @@ class Panel:
                 good = False
                 details.append(f"Error: {type(e).__name__}: {e}")
             results[team] = (good, details)
-        notes, web_ok = [], True
+        notes, web_ok, posted = [], True, False
         try:
             if "web" in inj["channels"]:
                 web_ok, msg = self._apply_web(ex, inj, mode, targets)
@@ -1097,6 +1127,10 @@ class Panel:
         except Exception as e:
             web_ok = False
             notes.append(f"Error: {type(e).__name__}: {e}")
+        if post and (inj["social"] or inj["news"]):
+            posted, msg = self._publish(inj["social"], inj["news"], self._placeholders(ex, el))
+            web_ok &= posted
+            notes.append(msg)
         if inj["channels"] == ["facilitator"]:
             notes.append("Facilitator-delivered (no automated channel)")
         ok = web_ok and all(good for good, _ in results.values())
@@ -1125,9 +1159,12 @@ class Panel:
         text = " | ".join(parts + notes)
         with self.lock:
             st = self.state["injects"].setdefault(inj_id, {})
+            if inj["social"] or inj["news"]:
+                st["posted"] = st.get("posted") or posted
             st.update(status=status, fired_at=el, fired_wall=now(), mode=mode, detail=text, count=st.get("count", 0) + 1, teams=had)
             to = " to " + ", ".join(self.team_name(t) for t in targets) if every and len(targets) < len(every) else ""
             self.log("ok" if ok else "error", f"{inj_id} {inj['title']} ({mode}){to}: {text}")
+            self.reports.event("inject", inj["title"] + ("" if ok else " (not everything was sent)"), [self.team_name(t) for t in targets] if to else [])
             self.save_state()
         return ok, text
 
@@ -1776,6 +1813,57 @@ class Panel:
                 results.append(msg)
         return ok_all, "Web: " + " | ".join(results)
 
+    # ---- social media and news, which every team shares
+    def _publish(self, social: list, news: list, values: dict):
+        """Puts posts and stories on the public sites. Returns whether it worked, and what happened."""
+        fill = lambda d: {k: safe_fill(v, values) if isinstance(v, str) else v for k, v in d.items()}
+        what = {"social": [fill(p) for p in social], "news": [fill(p) for p in news]}
+        done = " and ".join(f"{len(v)} {word if len(v) == 1 else words}" for v, word, words in ((social, "post", "posts"), (news, "news story", "news stories")) if v)
+        if self.dry:
+            out = self.local_path(self.cfg["outbox_dir"])
+            out.mkdir(parents=True, exist_ok=True)
+            (out / f"{time.strftime('%Y%m%d-%H%M%S')}-public-{secrets.token_hex(2)}.json").write_text(json.dumps(what, indent=1, ensure_ascii=False), encoding="utf-8")
+            return True, f"[dry-run] {done}"
+        if not self.cfg.get("social_command"):
+            return True, f"Not posted, because this server has no social media or news sites ({done}). Read it out instead."
+        try:
+            r = subprocess.run(shlex.split(self.cfg["social_command"]) + ["publish"], input=json.dumps(what), capture_output=True, text=True, timeout=60)
+        except (OSError, subprocess.SubprocessError) as e:
+            return False, f"Social media and news: {type(e).__name__}"
+        said = [x for x in (r.stderr.strip()[-300:], r.stdout.strip()[-300:]) if x]
+        return r.returncode == 0, f"Posted {done}" + (f" ({'; '.join(said)})" if said else "") if r.returncode == 0 else f"Social media and news: {'; '.join(said)}"
+
+    def refresh_public(self) -> None:
+        """What was on the social and news sites from the start still looks recent, however long ago the server was installed."""
+        ok, msg = self.run(self.cfg["social_command"] + " refresh")
+        if not ok:
+            self.log("error", f"The default posts and news stories may look old: {msg}")
+            self.save_state()
+
+    def adhoc_public(self, data: dict):
+        """A post or a news story that isn't in the exercise."""
+        d = exercise_builder.clean_inject({k: data.get(k) for k in ("social", "news")}, 0)
+        problem = exercise_builder.public_problem(d)
+        if problem:
+            return False, problem
+        if not (d.get("social") or d.get("news")):
+            return False, "Write something first"
+        el = self.elapsed()
+        self.state["used"] = True
+        ok, msg = self._publish(d.get("social", []), d.get("news", []), self._placeholders(self.active() or {}, el))
+        with self.lock:
+            for p in d.get("social", []) if ok else []:
+                self.state["adhoc"].append({"t": now(), "el": el, "subject": p["text"][:80], "to": SOCIAL_SITES[p["site"]], "from": p["name"], "kind": "social"})
+            for p in d.get("news", []) if ok else []:
+                self.state["adhoc"].append({"t": now(), "el": el, "subject": p["title"], "to": "the news site", "from": p.get("byline", ""), "kind": "news"})
+            self.log("ok" if ok else "error", f"Ad-hoc {'post' if d.get('social') else 'news story'}: {msg}")
+            for p in d.get("social", []) if ok else []:
+                self.reports.event("adhoc", f"Extra post on {SOCIAL_SITES[p['site']]} by {p['name']}: {p['text']}")
+            for p in d.get("news", []) if ok else []:
+                self.reports.event("adhoc", f"Extra news story: {p['title']}")
+            self.save_state()
+        return ok, msg
+
     def adhoc(self, data: dict):
         ex = self.active() or {}
         with self.lock:
@@ -1817,6 +1905,7 @@ class Panel:
         with self.lock:
             self.state["adhoc"].append({"t": now(), "el": el, "subject": subject, "to": sent, "from": from_addr})
             self.log("ok", f"Ad-hoc email '{subject}' to {sent} recipient(s)")
+            self.reports.event("adhoc", f"Extra email from {data.get('from_name') or from_addr}: {subject}", [self.team_name(t) for t in teams if t] if len(teams) < len(self.state["teams"]) else [])
             self.save_state()
         return True, f"Sent to {sent} recipient(s)"
 
@@ -2063,6 +2152,7 @@ class Panel:
         cmds = self.cfg.get("mail_wipe_commands", [])
         extra = self.cfg.get("reset_extra_paths", [])
         rcmds = self.cfg.get("reset_commands", [])
+        public = rcmds and all("ripple-social-reset" in c for c in rcmds)
         mode = self.cfg.get("reset_shares_mode", "contents")
         kept = self.cfg.get("site_content_command") and self.state.get("site_content_at")
         when = time.strftime("%d %B at %H:%M", time.localtime(kept)).lstrip("0") if kept else ""
@@ -2090,6 +2180,10 @@ class Panel:
                         "Not available on this server")},
             {"id": "paths", "label": "Clear extra state paths", "default": bool(extra), "disabled": not extra,
              "detail": ", ".join(extra) if extra else "None configured (Settings - Reset)"},
+            {"id": "commands", "default": True,
+             "label": "Put social media and the news back to their starting posts and stories",
+             "detail": "Everything posted, commented or published since is deleted, along with any accounts people made. That includes stories you wrote "
+                       "on the news site yourself: to keep one, add it to an exercise first."} if public else
             {"id": "commands", "label": "Run reset commands", "default": bool(rcmds), "disabled": not rcmds,
              "detail": "; ".join(rcmds) if rcmds else "None configured (Settings - Reset)"},
             {"id": "log", "label": "Clear the event log", "default": False, "detail": "Start the next run with an empty log."},
@@ -2127,7 +2221,7 @@ class Panel:
              "detail": "Pages, news, settings and accounts go back to how they were when the exercise started." if kept
                        else "Nothing to undo: no exercise has started since the last reset."},
             {"id": "commands", "label": f"Remove {name}'s social media posts", "default": bool(cmds), "disabled": not cmds,
-             "detail": "What its organisation's account posted, and the replies. Other teams' posts, the news site and any accounts people made themselves stay." if cmds else "Not available on this server."},
+             "detail": "Its organisation's account goes back to its starting posts. Other teams' posts, the news and any accounts people made themselves stay." if cmds else "Not available on this server."},
         ]
 
     def reset(self, steps: list, team: str = "") -> list:
@@ -2140,6 +2234,7 @@ class Panel:
         with self.lock:
             if self.state["clock"]["status"] == "running" and not team:
                 self._clock_action("end")
+                self.reports.event("end", "Exercise ended")
             people = [dict(p) for p in self.state["participants"] if not team or p.get("team") == team]
             teams = [t for t in self.state["teams"] if not team or t["id"] == team]
         if "run" in steps:
@@ -2640,6 +2735,7 @@ class Panel:
                 "web_discovery": getattr(self, "_disc_report", {}),
                 "web_pages": self.web_pages(),
                 "adhoc": self.state["adhoc"][-50:],
+                "report": self.reports.brief(),
                 "config": {k: self.cfg.get(k) for k in EDITABLE},
                 "own_sites": self.team_sites(ex)[1] if ex else [],
                 "services": self.services,
@@ -2701,7 +2797,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urlparse(self.path).path
         page = {"/": ("ui.html", "text/html"), "/index.html": ("ui.html", "text/html"), "/builder.js": ("builder.js", "text/javascript"),
-                "/sheets.js": ("sheets.js", "text/javascript")}.get(path)
+                "/sheets.js": ("sheets.js", "text/javascript"), "/report.js": ("report.js", "text/javascript")}.get(path)
         if page:
             body = (BASE / page[0]).read_bytes()
             self.send_response(200)
@@ -2711,6 +2807,9 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return
+        if path == "/team/feedback":
+            m = re.search(r"rp_feedback=([a-z0-9-]+)", self.headers.get("Cookie", ""))
+            return self.send_page(*self.panel.reports.feedback_page(m[1] if m else ""))
         if path == "/team" or path.startswith("/team/"):
             return self.team_sheet(path[len("/team/"):])
         if path == "/api/session":
@@ -2742,6 +2841,14 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/sheets/print":
             q = parse_qs(urlparse(self.path).query, keep_blank_values=True)
             return self.send_page(*self.panel.sheets.print_page(q["team"][0] if "team" in q else None))
+        if path in ("/api/report", "/api/report/print", "/api/report/sign"):
+            rid, R = parse_qs(urlparse(self.path).query).get("id", [""])[0], self.panel.reports
+            if path == "/api/report":
+                return self.send_json(R.view(rid))
+            try:
+                return self.send_page(*(R.sign() if path.endswith("sign") else R.print_page(rid)))
+            except Problem as e:
+                return self.send_json({"ok": False, "error": str(e)}, 404)
         if path == "/api/reset/preview":
             team = parse_qs(urlparse(self.path).query).get("team", [""])[0]
             if team and not self.panel.team_name(team):
@@ -2771,6 +2878,17 @@ class Handler(BaseHTTPRequestHandler):
         team = sheets.team_for(m[1]) if m and not wrong else None
         self.send_page(*(sheets.team_page(team) if team else sheets.code_page(wrong)))
 
+    def feedback(self, form):
+        m = re.search(r"rp_feedback=([a-z0-9-]+)", self.headers.get("Cookie", ""))
+        again = m and m[1] == self.panel.state.get("feedback_open")  # one lot of answers from each browser
+        done = m[1] if again else self.panel.reports.answer(form)
+        self.send_response(303)
+        self.send_header("Location", "feedback")
+        if done:
+            self.send_header("Set-Cookie", f"rp_feedback={done}; HttpOnly; SameSite=Lax; Path=/; Max-Age={SESSION_TTL}")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def send_page(self, html, policy):
         body = html.encode()
         self.send_response(200)
@@ -2783,12 +2901,13 @@ class Handler(BaseHTTPRequestHandler):
     # POST
     def do_POST(self):
         path = urlparse(self.path).path
-        if path == "/team/":
+        if path in ("/team/", "/team/feedback"):
             try:
-                n = min(int(self.headers.get("Content-Length", 0)), 1000)
+                n = min(int(self.headers.get("Content-Length", 0)), 60_000 if path.endswith("feedback") else 1000)
             except ValueError:
                 n = 0
-            return self.team_sheet(posted=parse_qs(self.rfile.read(max(n, 0)).decode("utf-8", "replace")))
+            form = parse_qs(self.rfile.read(max(n, 0)).decode("utf-8", "replace"))
+            return self.feedback(form) if path.endswith("feedback") else self.team_sheet(posted=form)
         if self.headers.get("X-Ripple") != "1":
             return self.send_json({"ok": False, "error": "Bad request"}, 400)
         if path in ("/api/builder/upload", "/api/builder/import"):
@@ -2875,6 +2994,11 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/setup/finish":
             ok, msg = P.finish_setup(d, tok)
             return {"ok": ok, "message": msg, "error": None if ok else msg}
+        if path == "/api/report":
+            try:
+                return P.reports.change(d)
+            except Problem as e:
+                return {"ok": False, "error": str(e)}
         if path == "/api/clock":
             ok, msg = P.clock_action(d.get("action", ""), float(d.get("seconds", 0)))
             return {"ok": ok, "error": None if ok else msg}
@@ -2900,11 +3024,17 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/api/inject/hold", "/api/inject/skip", "/api/inject/requeue"):
             ok, msg = P.set_inject(d.get("id", ""), path.rsplit("/", 1)[1], d.get("hold"))
             return {"ok": ok, "error": None if ok else msg}
+        if path == "/api/inject/adhoc-public":
+            ok, msg = P.adhoc_public(d)
+            return {"ok": ok, "message": msg, "error": None if ok else msg}
         if path == "/api/inject/adhoc":
             ok, msg = P.adhoc(d)
             return {"ok": ok, "message": msg, "error": None if ok else msg}
         if path == "/api/web/set":
             ok, msg = P.set_site(d.get("site", ""), d.get("action", ""), page=d.get("page") or None)
+            done = {"deface": "defaced", "outage": "taken down", "nginx503": "taken down", "restore": "put back to normal"}.get(d.get("action"))
+            if ok and done:
+                P.reports.event("web", f"Website {d['site']} {done} by the facilitator")
             return {"ok": ok, "message": msg, "error": None if ok else msg}
         if path == "/api/web/switch":
             want = d.get("sites")

@@ -73,11 +73,20 @@ label.f{display:block;margin-bottom:12px}
 label.f>span{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
 .help{font-size:12px;color:var(--muted);margin-top:3px}
 .chip{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;padding:3px 9px;border-radius:99px;background:var(--panel2);color:var(--muted);text-transform:uppercase;white-space:nowrap}
-.chip.email{background:var(--accent-soft);color:var(--accent-deep)} .chip.files{background:var(--green-bg);color:var(--green)} .chip.facilitator{background:var(--amber-bg);color:var(--amber)} .chip.web{background:#efe6fb;color:#7a46c9}
+.chip.email{background:var(--accent-soft);color:var(--accent-deep)} .chip.files{background:var(--green-bg);color:var(--green)} .chip.facilitator{background:var(--amber-bg);color:var(--amber)} .chip.web{background:#efe6fb;color:#7a46c9} .chip.social{background:#fce7f1;color:#a3195b} .chip.news{background:#e3f1f4;color:#0b5a6b}
+.post{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 8px;background:var(--panel2)} .post pre{white-space:pre-wrap;font-family:var(--sans);margin:4px 0 0}
 .st-fired{background:var(--green-bg);color:var(--green)} .st-failed{background:var(--red-bg);color:var(--red)}
 .st-skipped{color:var(--muted);text-decoration:line-through} .st-sending{background:var(--accent-soft);color:var(--accent-deep)}
 .st-due{background:var(--amber);color:#fff} .st-held{background:var(--amber-bg);color:var(--amber)}
 .empty{padding:40px;text-align:center;color:var(--muted)}
+
+/* report tab */
+.rp-note{display:flex;gap:14px;align-items:flex-start;padding:11px 0 11px 12px;border-left:4px solid var(--line);margin-top:10px}
+.rp-note.k-well{border-color:var(--green)} .rp-note.k-improve{border-color:var(--amber)} .rp-note.k-decision{border-color:var(--accent)}
+.rp-time{font-family:var(--mono);min-width:3.2em} .rp-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.rp-obj{display:flex;flex-wrap:wrap;gap:12px 20px;padding:13px 0;border-top:1px solid var(--line)} .rp-obj textarea{min-height:58px;margin-top:8px;font-family:var(--sans);font-size:14px}
+.rp-rates{display:grid;gap:8px;width:170px;align-content:start} .rp-rates label span{display:block;margin-bottom:2px}
+.rp-open{margin-top:14px;gap:18px} .rp-open svg{width:120px;height:120px}
 
 /* run tab */
 .run-top{display:grid;grid-template-columns:1.35fr 1fr;gap:16px}
@@ -276,6 +285,7 @@ details.collapse.setup>summary .sum-title{font-weight:600;color:var(--muted)}
     <button data-tab="sheets">Team sheets</button>
     <button data-tab="exercises">Exercises</button>
     <button data-tab="websites">Websites</button>
+    <button data-tab="report">Report</button>
     <button data-tab="reset">Reset</button>
     <button data-tab="settings">Settings</button>
     <button data-tab="log">Log</button>
@@ -293,6 +303,7 @@ details.collapse.setup>summary .sum-title{font-weight:600;color:var(--muted)}
 
 <script src="builder.js"></script>
 <script src="sheets.js"></script>
+<script src="report.js"></script>
 <script>
 "use strict";
 /* ------------------------------------------------------------------ state */
@@ -661,7 +672,7 @@ async function poll(force){
   let st;
   try{ st = await api("/api/status"); }catch(e){ return; }
   S.st = st; S.recv = performance.now(); S.localAt = Date.now()/1000;
-  const sig = JSON.stringify([st.clock.status, st.auto_fire, st.auto_slides, st.slides_ready, st.exercise, st.exercises, st.participants, st.config, st.services, st.log.length, st.log.at(-1), st.dry_run, st.adhoc.length, st.websites, st.web_pages, st.web_discovery, st.teams, st.mailboxes, st.role_mailboxes, st.default_login, st.username, st.network, st.team_setup, st.team_login, st.own_sites]);
+  const sig = JSON.stringify([st.clock.status, st.auto_fire, st.auto_slides, st.slides_ready, st.exercise, st.exercises, st.participants, st.config, st.services, st.log.length, st.log.at(-1), st.dry_run, st.adhoc.length, st.websites, st.web_pages, st.web_discovery, st.teams, st.mailboxes, st.role_mailboxes, st.default_login, st.username, st.network, st.team_setup, st.team_login, st.own_sites, st.report]);
   if(force || sig !== S.sig){ S.sig = sig; render(); }
 }
 
@@ -688,7 +699,7 @@ function render(){
   // don't clobber forms the facilitator is editing
   const editing = document.activeElement && $("#view").contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
   if(editing && S.tab !== "run") return;
-  ({run:renderRun, participants:renderParticipants, sheets:Sheets.show, exercises:renderExercises, websites:renderWebsites, reset:renderReset, settings:renderSettings, log:renderLog}[S.tab] || renderRun)();
+  ({run:renderRun, participants:renderParticipants, sheets:Sheets.show, exercises:renderExercises, websites:renderWebsites, report:Report.show, reset:renderReset, settings:renderSettings, log:renderLog}[S.tab] || renderRun)();
   tick();
 }
 
@@ -764,7 +775,7 @@ function renderRun(){
         <div class="bigclock ${c}" id="bigClock">${fmtClock(elapsedNow())}</div>
         <div class="progress"><i id="prog"></i></div>
         <div class="row small muted"><span>${fired}/${injects().length} injects sent</span><span class="spacer"></span><span>Planned duration ${ex.duration_min||"?"} min</span></div>
-        <div class="row">${ctl}<span class="spacer"></span><button class="btn" data-act="adhoc">+ Ad-hoc email</button></div>
+        <div class="row">${ctl}<span class="spacer"></span>${st.report.id ? `<button class="btn" data-act="rp-note">+ Note</button>` : ""}<button class="btn" data-act="adhoc">+ Ad-hoc email</button><button class="btn" data-act="adhoc-post">+ Social post</button><button class="btn" data-act="adhoc-news">+ News story</button></div>
         ${adj}
       </div>
       <div class="card" id="nextCard"></div>
@@ -787,11 +798,17 @@ function statusChip(i){
   if(i.at_min == null) return `<span class="chip">Manual</span>`;
   return `<span class="chip" data-cd="${i.at_min*60}">Scheduled</span>`;
 }
+const SOCIAL = {why:"why", fakebook:"Fakebook", linkup:"LinkUp"};
+const NEWS_SECTIONS = ["National","World","Politics","Business","Sport","Entertainment","Technology","Life & Style"];
+const isPublic = i => i.channels.every(c => c === "social" || c === "news");   // nothing in it belongs to one team
+const publicPosts = i => i.social.map(p => `<div class="post"><div class="small"><b>${esc(p.name)}</b> <span class="muted">on ${esc(SOCIAL[p.site]||p.site)}</span></div><pre>${esc(p.text)}</pre></div>`).join("")
+  + i.news.map(p => `<div class="post"><div class="small muted">News site · ${esc(p.category||"National")}${p.byline?` · ${esc(p.byline)}`:""}</div><b>${esc(p.title)}</b><pre>${esc([p.summary, p.body].filter(Boolean).join("\n\n"))}</pre></div>`).join("");
+
 function injRow(i){
   const s = i.state.status, open = S.expanded.has(i.id), ex = S.st.exercise;
   const targets = i.to_roles.map(r => r.toLowerCase()==="all" ? "Everyone" : r).join(", ") + (i.to.length ? " + " + i.to.length + " address(es)" : "");
   const btns = [];
-  if(s === "pending" || s === "failed") btns.push(`<button class="btn sm ${s==="failed"?"warn":"primary"}" data-act="fire" data-id="${esc(i.id)}">${s==="failed"?"Retry":i.channels[0]==="facilitator"?"Mark delivered":teams().length?(Object.values(i.state.teams||{}).some(x => x.status==="fired")?"Send to the rest":"Send to all"):"Send now"}</button>`);
+  if(s === "pending" || s === "failed") btns.push(`<button class="btn sm ${s==="failed"?"warn":"primary"}" data-act="fire" data-id="${esc(i.id)}">${s==="failed"?"Retry":i.channels[0]==="facilitator"?"Mark delivered":isPublic(i)?"Post now":teams().length?(Object.values(i.state.teams||{}).some(x => x.status==="fired")?"Send to the rest":"Send to all"):"Send now"}</button>`);
   if(s === "fired") btns.push(`<button class="btn sm" data-act="fire" data-id="${esc(i.id)}" data-again="1">Re-send</button>`);
   if(s === "pending" && i.at_min != null) btns.push(`<button class="btn sm" data-act="hold" data-id="${esc(i.id)}" data-h="${i.state.hold?0:1}">${i.state.hold?"Release":"Hold"}</button>`);
   if(s === "pending") btns.push(`<button class="btn sm ghost" data-act="skip" data-id="${esc(i.id)}">Skip</button>`);
@@ -800,13 +817,14 @@ function injRow(i){
   if(open){
     const p = ex.personas[i.from] || {name:"", email:i.from}, slide = ex.slides?.slides.find(s => s.id === i.id);
     body = `<div class="inj-body">
-      ${teams().length ? `<div class="row small"><b>Send to one team</b>${teams().map(t => { const x = i.state.teams?.[t.id];
+      ${teams().length && !isPublic(i) ? `<div class="row small"><b>Send to one team</b>${teams().map(t => { const x = i.state.teams?.[t.id];
         return `<button class="btn sm" data-act="fire" data-id="${esc(i.id)}" data-team="${esc(t.id)}" ${x?.status === "fired" ? 'data-again="1"' : ""} ${s==="sending"?"disabled":""}>${esc(t.name)}</button>${x ? `<span class="muted">${x.status === "fired" ? `sent ${fmtClock(x.at).slice(2)}` : "failed"}</span>` : ""}`; }).join("")}</div>` : ""}
       ${i.notes ? `<div class="notes"><b>Facilitator notes</b><div>${esc(i.notes)}</div></div>` : ""}
       ${i.channels.includes("email") ? `<div class="mail"><div class="hdr"><b>From:</b> ${esc(p.name)} &lt;${esc(p.email || "control@"+S.st.config.mail_domain)}&gt;<br><b>To:</b> ${esc(targets)}<br><b>Subject:</b> ${esc(i.subject)}${i.priority==="high"?' <span class="chip st-due">High priority</span>':""}</div><pre>${esc(i.body)}</pre>
         ${i.attachments.length ? `<div class="kv" style="margin-top:8px">Attachments: <b>${i.attachments.map(esc).join(", ")}</b></div>` : ""}</div>` : ""}
       ${i.drop.length ? `<div class="kv">File drop: <b>${i.drop.map(d => esc(d.as || d.file.split("/").pop())).join(", ")}</b> → shares for <b>${esc((i.drop_roles.length ? i.drop_roles : i.to_roles).join(", "))}</b></div>` : ""}
       ${(i.web||[]).length ? `<div class="kv">Website: ${i.web.map(w => `<b>${esc(w.action)}</b> <code>${esc(w.site)}</code>${w.page?` (${esc(w.page.split("/").pop())})`:""}`).join(", ")}</div>` : ""}
+      ${publicPosts(i)}
       ${slide ? `<div class="kv">Slide everyone sees: <b>${esc(slide.title)}</b></div>` : ""}
       ${i.state.detail ? `<div class="kv">Last result: <b>${esc(i.state.detail)}</b></div>` : ""}
     </div>`;
@@ -815,7 +833,7 @@ function injRow(i){
     <div class="inj-head" data-act="toggle" data-id="${esc(i.id)}">
       <div class="inj-time">${fmtAt(i.at_min)}</div>
       <div><div class="inj-title">${esc(i.title)}</div>
-        <div class="inj-meta"><span class="muted">${esc(i.id)}</span>${i.channels.map(c => `<span class="chip ${c}">${c}</span>`).join("")}<span>→ ${esc(targets)}</span></div></div>
+        <div class="inj-meta"><span class="muted">${esc(i.id)}</span>${i.channels.map(c => `<span class="chip ${c}">${c}</span>`).join("")}<span>→ ${isPublic(i) ? "Public, everyone sees it" : esc(targets)}</span></div></div>
       <div class="inj-st">${statusChip(i)}</div>
       <div class="inj-act">${btns.join("")}</div>
     </div>${body}</div>`;
@@ -1360,6 +1378,31 @@ function adhocModal(){
   if(!personas.length) $("#ahPersona").value = "__custom";
 }
 
+/* Something the public or the media says that isn't in the exercise */
+function adhocPublicModal(kind){
+  const seen = [...new Set((S.st.exercise?.injects||[]).flatMap(i => i.social.map(p => p.name)))];
+  openModal(kind === "social" ? `<h3>Post on social media</h3>
+    <p class="small muted" style="margin-top:0">Every team can see it and reply. A new name gets its own account.</p>
+    <div class="row" style="gap:10px;flex-wrap:nowrap"><label class="f" style="flex:1"><span>Site</span><select id="apSite">${Object.entries(SOCIAL).map(([k,l]) => `<option value="${k}">${l}</option>`).join("")}</select></label>
+      <label class="f" style="flex:2"><span>Posted by</span><input type="text" id="apName" list="apNames" maxlength="60" placeholder="For example: Nell Baxter"></label></div>
+    <datalist id="apNames">${[...new Set([...seen, "Nell Baxter", "Gus Ferreira", "Bryce Talbot", "Ines Kaur", "Harbour Herald", "Coastline News"])].map(n => `<option value="${esc(n)}">`).join("")}</datalist>
+    <label class="f"><span>Post</span><textarea id="apText" maxlength="280" style="min-height:120px;font-family:var(--sans);font-size:14px"></textarea><div class="help" id="apCount"></div></label>
+    <label class="f" style="max-width:160px"><span>Likes it starts with</span><input type="number" id="apLikes" min="0" value="0"></label>
+    <div class="row"><span class="spacer"></span><button class="btn ghost" data-act="close">Cancel</button><button class="btn primary" data-act="adhoc-public" data-kind="social">Post</button></div>`
+  : `<h3>Publish a news story</h3>
+    <p class="small muted" style="margin-top:0">It goes to the top of the news site. To change or remove it later, sign in to the news site as its administrator.</p>
+    <label class="f"><span>Headline</span><input type="text" id="apTitle" maxlength="200"></label>
+    <div class="row" style="gap:10px;flex-wrap:nowrap"><label class="f" style="flex:1"><span>Section</span><select id="apCat">${NEWS_SECTIONS.map(c => `<option>${esc(c)}</option>`).join("")}</select></label>
+      <label class="f" style="flex:1"><span>Written by (optional)</span><input type="text" id="apBy" maxlength="100"></label></div>
+    <label class="f"><span>One-sentence summary</span><input type="text" id="apSum" maxlength="400"></label>
+    <label class="f"><span>Story</span><textarea id="apText" style="min-height:180px;font-family:var(--sans);font-size:14px"></textarea><div class="help">Leave an empty line between paragraphs.</div></label>
+    <div class="row"><span class="spacer"></span><button class="btn ghost" data-act="close">Cancel</button><button class="btn primary" data-act="adhoc-public" data-kind="news">Publish</button></div>`);
+  if(kind === "social"){
+    const limit = () => { const t = $("#apText"), max = {why:280, fakebook:5000, linkup:3000}[$("#apSite").value]; t.maxLength = max; $("#apCount").textContent = `${t.value.length} of ${max} characters`; };
+    $("#apSite").addEventListener("change", limit); $("#apText").addEventListener("input", limit); limit();
+  }
+}
+
 /* ------------------------------------------------------------------ events */
 document.addEventListener("click", async e => {
   const go = e.target.closest("[data-tab-go]");
@@ -1367,7 +1410,7 @@ document.addEventListener("click", async e => {
   const tabBtn = e.target.closest("#tabs button");
   if(tabBtn){ return setTab(tabBtn.dataset.tab); }
   const el = e.target.closest("[data-act]");
-  if(!el || /^(b|ts)-/.test(el.dataset.act)) return;   // b-: the exercise builder's, in builder.js. ts-: the team sheets', in sheets.js
+  if(!el || /^(b|ts|rp)-/.test(el.dataset.act)) return;   // b-: the exercise builder's, in builder.js. ts-: the team sheets', in sheets.js. rp-: the report's, in report.js
   const a = el.dataset.act, id = el.dataset.id;
   if(a === "bg"){ if(e.target === el) closeModal(); return; }
   if(a === "auto" || a === "auto-slides") return;   // handled on 'change'; must not preventDefault the checkbox
@@ -1397,6 +1440,17 @@ document.addEventListener("click", async e => {
     case "skip": act("/api/inject/skip", {id}); break;
     case "requeue": act("/api/inject/requeue", {id}); break;
     case "adhoc": adhocModal(); break;
+    case "adhoc-post": adhocPublicModal("social"); break;
+    case "adhoc-news": adhocPublicModal("news"); break;
+    case "adhoc-public": {
+      const social = el.dataset.kind === "social", text = $("#apText").value.trim();
+      if(!text || !(social ? $("#apName") : $("#apTitle")).value.trim()) return toast(social ? "Say who posts it, and what" : "Add a headline and a story", true);
+      el.disabled = true;
+      const r = await act("/api/inject/adhoc-public", social ? {social:[{site:$("#apSite").value, name:$("#apName").value, text, likes:+$("#apLikes").value||0}]}
+        : {news:[{title:$("#apTitle").value, category:$("#apCat").value, byline:$("#apBy").value, summary:$("#apSum").value, body:text}]}, social ? "Posted" : "Published");
+      if(r) closeModal(); else el.disabled = false;
+      break;
+    }
     case "close": closeModal(); break;
     case "adhoc-send": {
       const sel = $("#ahPersona").value, ex = S.st.exercise || {personas:{}};

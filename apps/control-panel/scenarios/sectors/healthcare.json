@@ -49,7 +49,17 @@
     "conference_question": "Has anyone been put in danger by this?",
     "person_email": "noname.please@homemail.example",
     "person_subject": "do not reply to my home",
-    "person_text": "Please don't write to my house or ring the landline.\n\nMy partner doesn't know I come to your clinic. If a letter about this arrives, I'm not safe.\n\nCan you tell me if I'm on the list without anyone else finding out?"
+    "person_text": "Please don't write to my house or ring the landline.\n\nMy partner doesn't know I come to your clinic. If a letter about this arrives, I'm not safe.\n\nCan you tell me if I'm on the list without anyone else finding out?",
+    "post_why": "Got a text saying my hospital appointment tomorrow is cancelled. Rang to check, waited 40 minutes, and it isn't. How many people won't ring?",
+    "post_fakebook": "A member asks: has anyone else had a strange text from Merrowbank? Mine had the right date and the right clinic, but the link looked wrong.",
+    "news_title": "False texts tell hospital patients to stay at home",
+    "news_summary": "Merrowbank Hospital patients got messages cancelling real appointments. A supplier's records have been stolen.",
+    "news_lead": "Patients of Merrowbank Hospital have been sent texts that cancel appointments the hospital still expects them to keep.",
+    "news_more": "The hospital's letters and reminders are sent by Larkpost Health. Criminals say they have copied its records, including which clinics people attend.",
+    "rumour_why": "Merrowbank's emergency department is turning people away. My cousin was there. Go to Harbour City instead, it's only an hour.",
+    "question_fakebook": "My daughter has an appointment on Thursday. Do we go? Do we ring? Does the hospital even know who it's sending texts to?",
+    "post_notes": "These patients could miss treatment. Can the team say something useful straight away, such as “come unless we ring you”?",
+    "rumour_notes": "It's false, and dangerous: someone may drive for an hour with chest pain. This one needs an answer in minutes, in more than one place."
   },
   "insider-threat": {
     "scene": "It's Thursday morning, and the wards are full.\nA well-known musician was admitted two days ago. The papers don't know yet.",
@@ -90,6 +100,16 @@
     "deface_line": "41 medicine errors on night shifts. 38 called minor. Ask how many families were told.",
     "person_email": "d.farrow@homemail.example",
     "person_subject": "what happened to my dad",
-    "person_text": "My dad was in your intensive care for nine days in May. You told us he had \"a reaction\".\n\nA reporter just told me it was the wrong dose. Is that true? Why didn't anyone tell us?\n\nD. Farrow"
+    "person_text": "My dad was in your intensive care for nine days in May. You told us he had \"a reaction\".\n\nA reporter just told me it was the wrong dose. Is that true? Why didn't anyone tell us?\n\nD. Farrow",
+    "post_why": "Visiting my aunt at Merrowbank. Nurses are checking every chart by hand and nobody will say why. Everything OK there?",
+    "post_fakebook": "A member asks: does anyone know if a famous singer is in Merrowbank? There are people with cameras at the main entrance.",
+    "news_title": "Hospital called serious medicine errors “minor”, papers show",
+    "news_summary": "41 patients at Merrowbank Hospital were given the wrong medicine at night in one year. Most families weren't told.",
+    "news_lead": "Merrowbank Hospital recorded serious medicine errors as minor and didn't tell families, according to papers sent to reporters.",
+    "news_more": "The papers list 41 errors on night shifts in one year. The person who sent them says they asked three times for more staff.",
+    "rumour_why": "It was a nurse on ward 6 who leaked it, and she's got the singer's file too. I've got a name. Message me.",
+    "question_fakebook": "My dad was in there in May and we were told he “had a reaction”. How do I find out if he's one of the 41?",
+    "post_notes": "Two things in one: worry about patient safety, and interest in a famous patient. Never confirm that someone is a patient.",
+    "rumour_notes": "The rumour points at a person and offers private health details. The families with real questions are the ones who need an answer first."
   }
 }

@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 # ripple-social-reset [team]
-# Puts why, fakebook and linkup back to their starting point: everything
-# participants posted is removed, then the demo accounts and any loaded
-# scenario are restored. Administrator accounts are never touched. Sites that
-# aren't installed are skipped. The news site isn't touched, because
-# facilitators write its stories. Every team shares these sites, so with a
-# team's id only what that team's organisation posted is removed.
+# Puts why, fakebook, linkup and the news site back to their starting point:
+# everything posted since is removed, then the default accounts, posts and
+# stories and any loaded scenario are restored. Administrator accounts are never
+# touched. Sites that aren't installed are skipped. Every team shares these
+# sites, so with a team's id only what that team's organisation posted is removed.
 set -euo pipefail
 [[ -r /etc/ripple/social.env ]] || { echo "No social sites installed"; exit 0; }
 if [[ -n "${1:-}" ]]; then exec /usr/local/sbin/ripple-teams posts "$1"; fi
@@ -23,6 +22,13 @@ for app in why fakebook linkup; do
     echo "${app}: reset FAILED" >&2; fail=1
   fi
 done
+if [[ -f /var/www/things/reset-exercise.php ]]; then
+  if (cd /var/www/things && runuser -u www-data -- env DB_USER="$SOCIAL_DB_USER" DB_PASS="$SOCIAL_DB_PASS" php reset-exercise.php --yes >/dev/null); then
+    echo "things: reset"
+  else
+    echo "things: reset FAILED" >&2; fail=1
+  fi
+fi
 /usr/local/sbin/ripple-teams accounts || fail=1   # the organisations' own accounts went with the rest
 social_signup || fail=1
 exit "$fail"

@@ -45,7 +45,7 @@ def build(incident_dir, sector_file, out):
     where = f"{incident_dir.name} + {sector_file.stem}"
     fields = {k: v for source in (incident, sector, sector[incident_dir.name]) for k, v in source.items() if isinstance(v, str)}
     roles = {"@exec": "Exec", "@it": "IT Security", "@ops": sector["role_ops"], "@comms": "Comms", "@legal": sector["role_legal"]}
-    injects = incident["injects"] + common["web_injects"]
+    injects = incident["injects"] + common["public_injects"] + common["web_injects"]
     for i in injects:
         for key in ("to_roles", "drop_roles"):
             if key in i:
@@ -59,7 +59,7 @@ def build(incident_dir, sector_file, out):
         "personas": {**common["personas"], **incident["personas"]}, "injects": injects,
     }
     deck = {"name": incident["name"], "theme": incident["theme"], "transition": "fade",
-            "slides": common["slides_start"] + incident["slides"] + common["slides_end"]}
+            "slides": common["slides_start"] + incident["slides"] + common["public_slides"] + common["slides_end"]}
     (out / "files").mkdir(parents=True)
     for name, data in (("exercise.json", pack), ("slides.json", deck)):
         (out / name).write_text(json.dumps(fill(data, fields, where), indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")

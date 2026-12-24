@@ -49,7 +49,17 @@
     "conference_question": "Is the water safe to drink, and how do you know?",
     "person_email": "t.marchetti@homemail.example",
     "person_subject": "my mother's dialysis",
-    "person_text": "My mother has dialysis at home. Your list told your workers that, and now it's on the internet with her address.\n\nHas someone been told to keep an eye on her? Should she change her locks? Who pays for that?\n\nT. Marchetti"
+    "person_text": "My mother has dialysis at home. Your list told your workers that, and now it's on the internet with her address.\n\nHas someone been told to keep an eye on her? Should she change her locks? Who pays for that?\n\nT. Marchetti",
+    "post_why": "An AquaFlow van turned up at ours for a job they finished yesterday. The crew looked as confused as I was. Anyone else?",
+    "post_fakebook": "A member asks: two people in orange vests were at the Heron Lane pump station this morning and wouldn't say who they were. Is that normal? Should someone ring AquaFlow?",
+    "news_title": "Addresses of people on home dialysis are online after attack on supplier",
+    "news_summary": "Criminals have posted job records that belong to AquaFlow Water Services. They also hold codes for pump stations.",
+    "news_lead": "People who use dialysis machines at home have found their addresses on a criminal group's website, next to notes that were meant for water company crews.",
+    "news_more": "The records came from Fernbrook Field Systems, which runs the app that AquaFlow crews use. The criminals say they also have gate codes for 61 sites.",
+    "rumour_why": "So hackers have the codes to our pump stations and nobody will say if the water is safe? I'm boiling mine until somebody proves it. You should too.",
+    "question_fakebook": "I've bought six bottles of water and I don't even know if I need them. Is the water safe or not? Yes or no, please.",
+    "post_notes": "The post about the pump station may be a crew or may be someone else. Does anyone read it and send somebody to look?",
+    "rumour_notes": "Nothing is wrong with the water. A plain sentence from the team, with how they know, does more than arguing with Bryce."
   },
   "ransomware": {
     "scene": "It's just after six on a Wednesday morning.\nThe treatment plants are running. The office is waking up.",
@@ -97,7 +107,17 @@
     "conference_question": "Would you give this water to your own children tonight?",
     "person_email": "kiosk.owner@homemail.example",
     "person_subject": "is my café allowed to open",
-    "person_text": "I run a café near Northbank. Customers are asking me if the water is poisoned. I've closed for the morning and I can't afford to close all day.\n\nIs it safe or isn't it? Can you put it in writing so I can stick it on the door?\n\nM. Adair"
+    "person_text": "I run a café near Northbank. Customers are asking me if the water is poisoned. I've closed for the morning and I can't afford to close all day.\n\nIs it safe or isn't it? Can you put it in writing so I can stick it on the door?\n\nM. Adair",
+    "post_why": "Tried to report a leak on Kelso Road. AquaFlow's phone line says “we can't see our maps today”. What does that mean?",
+    "post_fakebook": "A member asks: there's water pouring down Kelso Road and it's getting worse. Has anyone managed to get through to AquaFlow?",
+    "news_title": "Water company locked out of its own systems",
+    "news_summary": "AquaFlow Water Services can't open its maps, lab results or bills. It has not said when it will be able to.",
+    "news_lead": "The company that supplies water to 180,000 homes and businesses has lost the use of its office computers, people who work there say.",
+    "news_more": "Lab results, network maps and customer bills are all out of reach. The treatment plants are run by separate systems.",
+    "rumour_why": "No lab results means NOBODY has tested the water today. They're just hoping. Don't give it to babies. Share this before it gets taken down.",
+    "question_fakebook": "The supermarket has no bottled water left. Is it safe to make up my nephew's formula? I can't get a straight answer from anyone.",
+    "post_notes": "The burst on Kelso Road is real, and the public saw it as soon as the crews did. Is anyone passing on what people post?",
+    "rumour_notes": "Samples can be tested by hand, so this is wrong. The team must be able to say who has tested the water, and when."
   },
   "insider-threat": {
     "scene": "It's a quiet Thursday morning.\nLast night the reservoirs filled as normal, and nobody rang.",
@@ -138,6 +158,16 @@
     "deface_line": "23 days of broken sensors at Riverside. Signed off as repaired. Nobody went to look.",
     "person_email": "s.okonjo@homemail.example",
     "person_subject": "you told me it was a bug",
-    "person_text": "In March I rang you because my kids were ill. You told me it was a bug going round. Now the paper says your sensors were broken.\n\nAnd a reporter knew my name and address before I'd said a word. How?\n\nS. Okonjo"
+    "person_text": "In March I rang you because my kids were ill. You told me it was a bug going round. Now the paper says your sensors were broken.\n\nAnd a reporter knew my name and address before I'd said a word. How?\n\nS. Okonjo",
+    "post_why": "Our tap at Hilltop is spitting air. Neighbour's is too. Nothing on AquaFlow's website. Is it just us?",
+    "post_fakebook": "A member asks: is the water low at Hilltop for everyone? A farmer up there says the reservoir looks almost empty.",
+    "news_title": "Water company signed off broken sensors as repaired, documents say",
+    "news_summary": "Three chlorine sensors at the Riverside plant gave wrong readings for 23 days, according to papers sent to reporters.",
+    "news_lead": "Three sensors that check the chlorine in Riverside's water were broken for more than three weeks, and were marked as repaired when they weren't.",
+    "news_more": "The claim is in maintenance reports sent to reporters by someone who says they work for AquaFlow Water Services. Several customers complained that they felt ill in the same month.",
+    "rumour_why": "Everyone at AquaFlow knows who did it. Starts with I, works at Riverside, “off sick” today. Funny, that. Somebody should pay them a visit.",
+    "question_fakebook": "My two were ill in March and I was told it was a bug going round. Was it the water? I want an answer, not a leaflet.",
+    "post_notes": "The low water at Hilltop is happening now, and the public has seen it first. Does the team join it up with the alarm that was switched off?",
+    "rumour_notes": "The person hinted at has done nothing. Can the team protect them without confirming anything about its investigation?"
   }
 }

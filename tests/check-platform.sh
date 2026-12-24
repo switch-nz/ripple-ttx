@@ -50,11 +50,22 @@ check "exercise packs run from start to finish" python3 apps/control-panel/tests
 check "two teams run exercises side by side" python3 apps/control-panel/tests/teams.py
 check "the organisations' websites are complete" python3 tests/check-websites.py
 
+check "the social sites know the organisations by the names on their websites" python3 - <<'PY'
+import json, pathlib, sys
+sites = {p.parent.name.replace('-', '_'): json.loads(p.read_text(encoding='utf-8'))['title'] for p in pathlib.Path('apps/wordpress-sites').rglob('site.json')}
+bad = []
+for app in ('why', 'fakebook', 'linkup'):
+    for handle, o in json.loads(pathlib.Path(f'apps/social-sites/{app}/data/world.json').read_text(encoding='utf-8'))['organisations'].items():
+        if sites.get(handle) != o['name']:
+            bad.append(f"{app}: {handle} is {o['name']!r}, and its website is {sites.get(handle)!r}")
+print('\n'.join(bad)); sys.exit(bool(bad))
+PY
+
 # The installer gets every app (run on a copy, so this folder isn't changed)
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/r"; cp -R apps "$PB" "$tmp/r/"
 check "load-apps.sh" bash "$tmp/r/$PB/load-apps.sh"
-for f in slidesynq/package.json control-panel/start.sh social/why/api.php social/fakebook/api.php social/linkup/api.php social/things/api.php \
+for f in slidesynq/package.json control-panel/start.sh social/why/api.php social/fakebook/api.php social/linkup/api.php social/things/api.php social/why/publish.php social/linkup/data/world.json social/things/reset-exercise.php \
          viruspartial/index.html wordpress/seed.php wordpress/ripple-guard.php wordpress/theme/functions.php wordpress/content/aquaflow-water/site.json ctfd/theme/ripple/static ctfd/plugin/ripple/__init__.py roundcube-skins/outlook/meta.json roundcube-skins/gmail/meta.json; do
   [[ -e "$tmp/r/$PB/provision/files/$f" ]] || bad "the installer wouldn't get $f"
 done

@@ -149,6 +149,11 @@ function seed_run(PDO $pdo): void
         }
     }
 
+    // ---- the exercises' region: its people, its organisations and what they've posted
+    $pdo->exec('UPDATE posts SET starter = 1');
+    require_once __DIR__ . '/world.php';
+    world_seed($pdo);
+
     if (PHP_SAPI === 'cli') {
         echo "  Seeded demo data for " . PLATFORM_NAME . ".\n";
     }

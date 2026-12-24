@@ -14,7 +14,7 @@
     {
       "id": "how",
       "title": "How this works",
-      "body": "Everything you'll see is invented. Nobody is being tested.\nMessages arrive by email. Files arrive in your role's file share.\nReply to people as you would at work. Someone will answer.\nTalk to each other: no single role has the whole story.\nNeed help? Email the facilitator.",
+      "body": "Everything is invented, and nobody is being tested.\nMessages arrive by email, and files in your role's file share.\nKeep an eye on the news and social media too.\nReply as you would at work. Someone will answer. Need help? Email the facilitator.\nTalk to each other: no single role has the whole story.",
       "layout": "bullets",
       "notes": "Explain that anyone can step out at any time. Agree what stops the exercise if something real happens. Point out the facilitator's address on the login slips."
     },
@@ -131,6 +131,36 @@
       "id": "M04",
       "title": "Media conference",
       "body": "You have 10 minutes to prepare.\nWho is speaking, and what is the most important thing to say?",
+      "layout": "center"
+    },
+    {
+      "id": "P01",
+      "title": "People are talking online",
+      "body": "Look at http://why.rpl and http://fakebook.rpl\nWhat have they noticed?\nWho in your team needs to know?",
+      "layout": "bullets"
+    },
+    {
+      "id": "N01",
+      "title": "You're in the news",
+      "body": "Read it at http://things.rpl\nWhat is right, and what is wrong?\nWhat do you want people to know?",
+      "layout": "bullets"
+    },
+    {
+      "id": "P02",
+      "title": "A rumour is spreading",
+      "body": "Look at social media again.\nIs it true, and how do you know?\nWho needs an answer from you first?",
+      "layout": "bullets"
+    },
+    {
+      "id": "P03",
+      "title": "People are waiting to hear from you",
+      "body": "Look at social media.\nWhat can you tell them now?",
+      "layout": "center"
+    },
+    {
+      "id": "N02",
+      "title": "There's a new story in the news",
+      "body": "Read it at http://things.rpl\nWhat did you do that made the difference?",
       "layout": "center"
     },
     {

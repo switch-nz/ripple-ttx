@@ -1,0 +1,142 @@
+"use strict";
+/* The Report tab: notes, results, actions and participants' feedback for each run, and the page to print. Uses the helpers in ui.html. */
+const Report = (() => {
+  let d = null, seen = "", chosen = "";   // chosen: the report being looked at, blank for the latest
+
+  async function load(){
+    d = await api("/api/report?id=" + encodeURIComponent(chosen));
+    if(d.report?.id !== chosen) chosen = "";
+  }
+  async function show(){
+    // The panel redraws whenever something changes. Fetch again only then.
+    if(d) draw();
+    const now = JSON.stringify(S.st.report);
+    if(seen === now) return;
+    seen = now;
+    try{ await load(); }catch(e){ seen = ""; return toast(e.message, true); }
+    const at = document.activeElement;
+    if(S.tab === "report" && !($("#view").contains(at) && /INPUT|TEXTAREA|SELECT/.test(at.tagName))) draw();
+  }
+
+  const when = sec => { const m = Math.floor(sec/60); return Math.floor(m/60) + ":" + String(m%60).padStart(2,"0"); };
+  const day = t => new Date(t*1000).toLocaleString([], {day:"numeric", month:"long", year:"numeric", hour:"numeric", minute:"2-digit"});
+  const pick = (options, value) => options.map(([v,l]) => `<option value="${esc(v)}" ${v === value ? "selected" : ""}>${esc(l)}</option>`).join("");
+  const teamOf = id => d.report.teams.find(t => t.id === id)?.name || "";
+
+  function draw(){
+    const r = d.report;
+    if(!r){
+      $("#view").innerHTML = `<div class="card empty"><p>There are no reports yet. One begins by itself when you start an exercise.</p><p class="small">It records what was sent and when. You add notes, results and agreed actions, then print it.</p><button class="btn primary" data-tab-go="run">Go to Run</button></div>`;
+      return;
+    }
+    const cols = r.teams.length ? r.teams : [{id:"", name:""}], notes = [...r.notes].sort((a,b) => b.el - a.el);
+    const live = r.id === d.current && ["running","paused"].includes(S.st.clock.status);
+    $("#view").innerHTML = `<div class="grid">
+      <div class="card">
+        <div class="row"><div style="flex:1;min-width:240px"><b style="font-size:17px">${esc(r.title)}</b> ${r.rehearsal ? `<span class="chip">Rehearsal</span>` : ""}
+          <div class="small muted">${day(r.started)}${live ? ". What you send is recorded as you go." : `, ${when(r.length)} on the clock`}</div></div>
+          <a class="btn primary" style="text-decoration:none" href="api/report/print?id=${encodeURIComponent(r.id)}" target="_blank">View and print</a></div>
+        <div class="row" style="margin-top:12px">${d.reports.length > 1 ? `<label class="small muted" for="rpPick">Report</label><select id="rpPick" style="max-width:420px">${pick(d.reports.map(x => [x.id, `${day(x.started)}: ${x.title}${x.rehearsal ? " (rehearsal)" : ""}`]), r.id)}</select>` : ""}
+          <span class="spacer"></span>${live ? "" : `<button class="btn ghost" data-act="rp-delete">Delete this report</button>`}</div>
+      </div>
+
+      <div class="card"><div class="row"><h2 style="margin:0;flex:1">Notes</h2><button class="btn" data-act="rp-note">+ Note</button></div>
+        ${notes.length ? notes.map(n => `<div class="rp-note k-${esc(n.kind)}"><b class="rp-time">${when(n.el)}</b><div style="flex:1;min-width:0"><div class="rp-text">${esc(n.text)}</div>
+            <div class="small muted">${[d.kinds[n.kind], teamOf(n.team), r.objectives.find(o => o.id === n.objective)?.text].filter(Boolean).map(esc).join(" · ")}</div></div>
+            <button class="btn sm ghost" data-act="rp-note" data-id="${n.id}">Edit</button></div>`).join("")
+          : `<p class="muted">Write down what you see as it happens. Each note keeps the exercise time, and there's a button on the Run tab too. Participants never see them.</p>`}</div>
+
+      <div class="card"><h2>Objectives</h2>
+        ${r.objectives.map((o, i) => `<div class="rp-obj"><div style="flex:1 1 320px"><b>${i+1}. ${esc(o.text)}</b>
+            <textarea class="b-prose" rows="2" data-rp="objective" data-id="${o.id}" data-k="comment" maxlength="2000" aria-label="Comment on objective ${i+1}" placeholder="What you saw (optional)">${esc(o.comment)}</textarea></div>
+          <div class="rp-rates">${cols.map(t => `<label class="small"><span class="muted">${esc(t.name || "Result")}</span><select data-rp="objective" data-id="${o.id}" data-k="rating" data-team="${esc(t.id)}" aria-label="Result of objective ${i+1}${t.name ? " for " + esc(t.name) : ""}">${pick([["", "Not rated"], ...Object.entries(d.ratings)], o.ratings[t.id] || "")}</select></label>`).join("")}
+            <button class="btn sm ghost" data-act="rp-del" data-kind="objective" data-id="${o.id}" aria-label="Remove objective ${i+1}">Remove</button></div></div>`).join("") || `<p class="muted">This exercise has no objectives. Add the ones you want to look at.</p>`}
+        <div class="row" style="margin-top:12px"><input type="text" id="rpObj" maxlength="300" aria-label="New objective" placeholder="Add an objective" style="flex:1"><button class="btn" data-act="rp-add" data-kind="objective">Add</button></div></div>
+
+      <div class="card"><h2>Agreed actions</h2>
+        ${r.actions.length ? `<div class="tablewrap"><table style="min-width:560px"><thead><tr><th>Action</th><th>Who</th><th>By when</th><th></th></tr></thead><tbody>
+          ${r.actions.map(a => `<tr>${[["what","Action",500],["who","Who",100],["when","By when",60]].map(([k,l,m]) => `<td ${k === "what" ? 'style="width:55%"' : ""}><input type="text" data-rp="action" data-id="${a.id}" data-k="${k}" maxlength="${m}" aria-label="${l}" value="${esc(a[k])}"></td>`).join("")}
+            <td><button class="btn sm ghost" data-act="rp-del" data-kind="action" data-id="${a.id}">Remove</button></td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">What will change because of this exercise? Agree these together before everyone leaves.</p>`}
+        <div class="row" style="margin-top:12px"><input type="text" id="rpAct" maxlength="500" aria-label="New action" placeholder="Add an action" style="flex:1"><button class="btn" data-act="rp-add" data-kind="action">Add</button></div></div>
+
+      <div class="card"><h2>Summary</h2><textarea class="b-prose" rows="5" data-rp="summary" maxlength="6000" aria-label="Summary" style="font-family:var(--sans);font-size:15px" placeholder="A few sentences for someone who wasn't there. It goes at the top of the report.">${esc(r.summary)}</textarea></div>
+
+      ${feedback(r)}
+    </div>`;
+  }
+
+  function feedback(r){
+    const open = d.feedback_open === r.id, all = r.feedback;
+    const score = k => { const n = all.map(a => a.ratings[k]).filter(Boolean); return n.length ? (n.reduce((a,b) => a+b)/n.length).toFixed(1) + " out of 5" : "No answers"; };
+    return `<div class="card"><div class="row"><div style="flex:1;min-width:240px"><h2 style="margin:0">Participants' feedback</h2>
+        <div class="small muted" style="margin-top:4px">${d.address ? "A one-minute form that people fill in on their own device. Names aren't asked for." : "This panel has no address for the form. It can be added in Settings, under Team sheets."}</div></div>
+        ${d.address ? `<label class="switch"><span>${open ? "Open" : "Closed"}</span><input type="checkbox" id="rpOpen" aria-label="Feedback form" ${open ? "checked" : ""}><i></i></label>` : ""}</div>
+      ${open ? `<div class="row rp-open">${d.qr}<div><div>People can answer at</div><b style="font-size:19px">${esc(d.address)}</b><div style="margin-top:8px"><a class="btn sm" style="text-decoration:none" href="api/report/sign" target="_blank">Show it large</a></div></div></div>` : ""}
+      ${all.length ? `<p><b>${all.length} ${all.length === 1 ? "person has" : "people have"} answered</b></p>
+        <div class="tablewrap"><table style="min-width:0"><tbody>${d.questions.map(([k,q]) => `<tr><td>${esc(q)}</td><td style="white-space:nowrap"><b>${score(k)}</b></td></tr>`).join("")}</tbody></table></div>
+        ${d.comments.map(([k,q]) => { const said = all.filter(a => a.comments[k]); return said.length ? `<h3 style="margin:16px 0 6px;font-size:15px">${esc(q)}</h3>${said.map(a => `<div class="post"><div class="rp-text">${esc(a.comments[k])}</div>${teamOf(a.team) ? `<div class="small muted">${esc(teamOf(a.team))}</div>` : ""}</div>`).join("")}` : ""; }).join("")}` : ""}</div>`;
+  }
+
+  /* quiet: something typed was saved, so leave the page alone in case the next box is already in use */
+  async function change(body, quiet){
+    try{
+      d = await api("/api/report", {id: d?.report?.id || S.st.report.id, ...body});
+      if(!quiet && S.tab === "report") draw();
+      return true;
+    }catch(e){ toast(e.message, true); return false; }
+  }
+
+  async function noteModal(item){
+    // From the Run tab, it's always about the exercise that's running
+    if(S.tab !== "report") chosen = "";
+    const at = elapsedNow();
+    if(!d || S.tab !== "report") try{ await load(); }catch(e){ return toast(e.message, true); }
+    const r = d.report, n = r?.notes.find(x => x.id === item) || {kind:"note", text:"", team:"", objective:"", el: r?.id === d.current ? at : r?.length};
+    if(!r) return;
+    openModal(`<h3>${item ? "Edit note" : "Note"}</h3>
+      <label class="f"><span>What did you see?</span><textarea id="rpText" maxlength="4000" style="min-height:120px;font-family:var(--sans);font-size:15px">${esc(n.text)}</textarea></label>
+      <div class="rolepick" role="radiogroup" aria-label="Kind of note">${Object.entries(d.kinds).map(([k,l]) => `<label><input type="radio" name="rpKind" value="${k}" ${k === n.kind ? "checked" : ""}> ${esc(l)}</label>`).join("")}</div>
+      <div class="row" style="gap:10px;flex-wrap:nowrap;align-items:flex-start"><label class="f" style="flex:0 0 110px"><span>Exercise time</span><input type="text" id="rpAt" inputmode="numeric" value="${when(n.el)}"></label>
+        ${r.teams.length ? `<label class="f" style="flex:1"><span>Team</span><select id="rpTeam">${pick([["", "All teams"], ...r.teams.map(t => [t.id, t.name])], n.team)}</select></label>` : ""}</div>
+      ${r.objectives.length ? `<label class="f"><span>About an objective (optional)</span><select id="rpAbout">${pick([["", "None"], ...r.objectives.map((o,i) => [o.id, `${i+1}. ${o.text}`])], n.objective)}</select></label>` : ""}
+      <div class="row">${item ? `<button class="btn ghost" data-act="rp-del" data-kind="note" data-id="${esc(item)}">Delete</button>` : ""}<span class="spacer"></span><button class="btn ghost" data-act="close">Cancel</button><button class="btn primary" data-act="rp-save" data-id="${esc(item || "")}" data-el="${Math.round(n.el)}">Save note</button></div>`);
+    $("#rpText").focus();
+  }
+  async function saveNote(el){
+    const typed = $("#rpAt").value.trim(), m = typed.match(/^(\d{1,2}):([0-5]\d)$/), was = +el.dataset.el;
+    if(!m) return toast("Write the time as hours and minutes, such as 0:45", true);
+    const body = {do:"note", item: el.dataset.id, text: $("#rpText").value, kind: document.querySelector("[name=rpKind]:checked")?.value,
+      el: typed === when(was) ? was : (+m[1]*60 + +m[2])*60, team: $("#rpTeam")?.value, objective: $("#rpAbout")?.value};
+    el.disabled = true;
+    if(await change(body)){ closeModal(); toast("Note saved"); } else el.disabled = false;
+  }
+
+  document.addEventListener("click", async e => {
+    const el = e.target.closest("[data-act]"), act = el?.dataset.act;
+    if(!/^rp-/.test(act || "")) return;
+    const {id, kind} = el.dataset;
+    if(act === "rp-note") return noteModal(id);
+    if(act === "rp-save") return saveNote(el);
+    if(act === "rp-add"){
+      const box = $(kind === "action" ? "#rpAct" : "#rpObj");
+      return change({do: kind, [kind === "action" ? "what" : "text"]: box.value});
+    }
+    if(act === "rp-del"){
+      if(!confirm(kind === "note" ? "Delete this note?" : `Remove this ${kind} from the report?`)) return;
+      if(await change({do: kind + "-delete", item: id}) && kind === "note") closeModal();
+      return;
+    }
+    if(act === "rp-delete" && confirm("Delete this report, with its notes and feedback? You can't get it back.") && await change({do:"delete"})) chosen = "";
+  });
+  document.addEventListener("change", async e => {
+    const el = e.target;
+    if(el.id === "rpPick"){ chosen = el.value; el.blur(); try{ await load(); draw(); }catch(x){ toast(x.message, true); } return; }
+    if(el.id === "rpOpen"){ el.blur(); return change({do:"feedback", open: el.checked}); }
+    const {rp, id, k, team} = el.dataset;
+    if(rp) change(rp === "summary" ? {do:"summary", text: el.value} : {do: rp, item: id, [k]: el.value, team}, true);
+  });
+  document.addEventListener("keydown", e => {
+    if(e.key === "Enter" && /^rp(Obj|Act)$/.test(e.target.id)) e.target.nextElementSibling.click();
+  });
+  return {show};
+})();

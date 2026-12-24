@@ -24,8 +24,9 @@ sector or incident type, see "Shared storylines" in `apps/control-panel/src/READ
 | Business | Paid in Full | Tidewell Homewares | Invoice fraud, a watched mailbox and stolen customer details |
 | Public sector | False Alarm | Portwick District Council | A false evacuation alert, hours before a real storm |
 
-Each has its own slides, which change by themselves as injects are sent. Each runs for two hours and practises crisis communication, coordination inside the team, and pressure from the media. None needs the OT
-simulator. Several teams can take the same exercise on one server, but they share its clock, websites and file shares.
+Each has its own slides, which change by themselves as injects are sent. Each runs for two hours and practises crisis communication, coordination inside the team, and pressure from the media
+and the public. The public's part happens on the social media and news sites: worried questions, a rumour, and a news story. None needs the OT
+simulator. Several teams can take the same exercise on one server, but they share its clock, social media and news site.
 
 To make your own, open the Exercises tab in the control panel and choose **Create an exercise**, or copy one of these. It saves to a file you can share.
 

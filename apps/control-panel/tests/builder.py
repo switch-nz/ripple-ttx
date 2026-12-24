@@ -210,6 +210,31 @@ try:
         deck = {s["id"]: s for s in json.loads((APP / "exercises" / ID / "slides.json").read_text())["slides"]}
         check("the automatic slide follows the renamed role", list(deck) == ["start", "I01", "I02", "debrief"] and deck["I01"]["title"] == "A message for Comms and Security", deck)
 
+        # --- the public and the news
+        go("timeline")
+        page.click('[data-act="b-inj-add"]')
+        page.fill(b("inj.2.title"), "People are talking")
+        page.click(f'label:has({b("inj.2.part.email")})')
+        page.click(f'label:has({b("inj.2.part.social")})')
+        page.click(f'label:has({b("inj.2.part.news")})')
+        check("a public inject's slide is written for it", "People are talking online" in page.inner_text(".b-slide"), page.inner_text(".b-slide"))
+        page.click('[data-act="b-pub-add"][data-k="social"]')
+        page.select_option(b("inj.2.social.1.site"), "linkup")
+        for name, text in (("social.0.name", "Nell Baxter"), ("social.0.text", "x" * 281), ("social.1.name", "Rowan <i>Pike</i>"), ("social.1.text", "Who left the door open?"),
+                           ("news.0.title", "Night visitor at gallery"), ("news.0.body", "One.\n\nTwo."), ("social.0.likes", "12")):
+            page.fill(b("inj.2." + name), text)
+        page.locator(".inj-body").screenshot(path=SHOTS / "builder-7-public.png")
+        go("check")
+        page.wait_for_selector("h2:text-is('To finish first')")
+        check("a post that's too long for the site is pointed out", "can have 280 characters" in page.inner_text("#view"), page.inner_text("#view"))
+        go("timeline")
+        page.fill(b("inj.2.social.0.text"), "Did anyone hear the alarm last night?")
+        page.click('[data-act="b-save"]')
+        saved()
+        made = pack(ID)["injects"][2]
+        check("posts and stories are saved", made.get("social") == [{"site": "why", "name": "Nell Baxter", "text": "Did anyone hear the alarm last night?", "likes": 12},
+              {"site": "linkup", "name": "Rowan <i>Pike</i>", "text": "Who left the door open?"}] and made["news"][0]["body"] == "One.\n\nTwo." and "subject" not in made, made)
+
         # --- running it
         page.click('[data-act="b-close"]')
         page.click(f'[data-act="ex-select"][data-id="{ID}"]')
@@ -222,6 +247,18 @@ try:
               and {a.username for a in mail[0]["To"].addresses} == {"ana", "ben"} and [a.get_filename() for a in mail[0].iter_attachments()] == ["door log.csv"], mail)
         check("the file reaches each role's folder", (APP / "sandbox/srv/ripple/shares/Security/rota.txt").exists())
         check("the uploaded page replaces the website", "Ours now" in (APP / "sandbox/var/www/html/aquaflow-water.rpl/index.html").read_text())
+        page.click('[data-act="adhoc-post"]')
+        page.fill("#apName", "Nell Baxter")
+        page.fill("#apText", "Is the gallery open today?")
+        page.click('[data-act="adhoc-public"]')
+        page.wait_for_selector("#apText", state="detached")
+        page.click('[data-act="adhoc-news"]')
+        page.fill("#apTitle", "Gallery opens late")
+        page.fill("#apText", "It opened at noon.")
+        page.click('[data-act="adhoc-public"]')
+        page.wait_for_selector("#apText", state="detached")
+        public = "".join(p.read_text(encoding="utf-8") for p in (APP / "outbox").glob("*-public-*.json"))
+        check("the facilitator can add a post and a story from the Run tab", "Is the gallery open today?" in public and "Gallery opens late" in public, public)
         ask("clock", {"action": "start"})
         now = ask(f"builder/open?id={ID}")
         change = lambda **more: dict({"id": ID, "revision": now["revision"], "exercise": now["exercise"], "slides": now["slides"], "ready": True}, **more)
