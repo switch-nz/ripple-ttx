@@ -42,7 +42,7 @@ the next release image picks it up.
 |---|---|
 | `http://ripple.rpl/audience` | SlideSynq audience view (`/presenter?key=…` for the speaker) |
 | `http://ripple.rpl/control/` | Facilitator control panel. Its password is in `credentials.txt` |
-| `http://mail.rpl/` | Webmail. Log in with the **full** address, e.g. `ceo@aquaflow-water.rpl` |
+| `http://mail.rpl/` | Webmail. Log in with the **full** address, e.g. `comms@ripple.rpl` |
 | `http://ctf.rpl/` | CTFd. Its administrator is in `credentials.txt` |
 | `http://cyberchef.rpl/` | CyberChef |
 | `http://why.rpl/` … `things.rpl` | Social and news simulations |
@@ -152,7 +152,9 @@ sudo platform-build/provision/install.sh ctf                     # add one later
   trust anchors).
 
 ### 4.4 — WordPress sites (`20-wordpress.sh`)
-- One site per line of `provision/config/sites.list` (`domain|Title`). `ripple-wp-content` gives
+- One site per line of `provision/config/sites.list` (`domain|Title`). The control panel makes the ones
+  an exercise uses when it's chosen, and deletes them when it changes. Sites with no content of their
+  own are made at once, and stay. Without the control panel, all of them are. `ripple-wp-content` gives
   it a look and pages from `apps/wordpress-sites/content`. Each
   gets `/var/www/html/<domain>`, its own database and user, offline
   hardening (no update checks, no outbound HTTP) and working permalinks.
@@ -167,8 +169,8 @@ sudo platform-build/provision/install.sh ctf                     # add one later
 ### 4.5 — Mail (`30-mail.sh`)
 - Postfix + Dovecot 2.4, with the new 2.4 config format written in full.
   Mailboxes come from `provision/config/mail-users.list` (`email|password|Name`).
-- **Every domain in that list is hosted automatically.** The defaults use
-  `ripple.rpl` (facilitator) and `aquaflow-water.rpl` (scenario staff).
+- **Every domain in that list is hosted automatically.** The default is
+  only the facilitator's, at `ripple.rpl`. The control panel makes the rest to suit the exercise.
   The password `generate` becomes a different one on each server, recorded in
   `credentials.txt`. On a running server, edit `/etc/ripple/mail-users.list`,
   then run `sudo ripple-mail-sync`; existing mail is kept.
@@ -343,7 +345,7 @@ tests DNS handout and nginx together.
 - [ ] `http://viruspartial.rpl/` loads, and checking a file from the water exercise shows a result.
 - [ ] The set-up wizard opens at the address on the server's screen, and finishing it takes the password off that screen.
 - [ ] `http://ripple.rpl/control/` asks for a password, and the one you chose works.
-- [ ] Every site in `sites.list` that is turned on loads at `http://<site>.rpl/`. The control panel's Websites tab shows which are on.
+- [ ] After choosing an exercise, each of its websites loads. The control panel's Websites tab lists them.
 - [ ] `\\ripple.rpl\injects` opens with the participant login and is
       read-only. `\\ripple.rpl\team` accepts a new file.
 - [ ] On the server: `sudo ufw status` lists only the ports in §4.12, and

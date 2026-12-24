@@ -586,7 +586,7 @@ class Builder:
             problem("The pictures on the slides are too big together. Use smaller ones, up to 20 MB in all.", "slides")
 
         # A website that isn't on this server fails when it's sent, but the exercise may be meant for another one
-        sites = {s["id"]: s for s in self.panel.web_sites()}
+        sites = {s["id"]: s for s in self.panel.known_sites()}
         for i in injects:
             for w in i.get("web", []):
                 if w["site"] and (w["site"] not in sites or sites[w["site"]]["protected"]):

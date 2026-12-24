@@ -114,6 +114,7 @@ DEFAULT_CONFIG = {
     "websites_protected": [],             # hosts or globs injects must NEVER touch, e.g. ctf.rpl, *.scoring.rpl
     # Team sheets
     "sheets_url": "",                     # where teams open their sheet online, e.g. http://team.rpl; blank = printed sheets only
+    "sites_list_file": "",          # the websites that come with RIPPLE, made when an exercise needs them. Blank = all are here already
     "site_looks_dir": "/opt/ripple/wordpress",  # the websites' colours and pictures, for the look of the sheets
     # Social media and news
     "social_command": "",                 # run with "publish" to post an inject's posts and stories, and "refresh" when an exercise starts. Blank = none on this server
@@ -256,10 +257,12 @@ class Panel:
         self.builder = Builder(self)
         self.sheets = Sheets(self)
         self.reports = Reports(self)
+        self._catalogue = (None, [])
         self.state = self._load_state()
         self.logo = self._load_logo()
         self.mail_jobs = threading.Lock()
-        self.team_jobs, self.team_run, self.team_match, self.sorting = threading.Lock(), 0, False, True
+        self.team_jobs, self.team_run, self.sorting = threading.Lock(), 0, True
+        self.tidy, self.fresh = False, False  # what the next run of _set_up_teams should clear away
         self.load_exercises()
 
     # ---- config / state
@@ -289,6 +292,7 @@ class Panel:
             "dropped_files": [],
             "site_state": {},
             "site_switched": {},   # sites an inject turned on or off, and what they were before
+            "used": False,         # an exercise was run, or an inject sent, since everything was last cleared
             "site_content_at": 0,  # when the websites' content was last copied, for the reset to go back to
             "old_decks": [],
             "sheet_codes": {},     # team id: the code that opens its online sheet
@@ -307,6 +311,7 @@ class Panel:
                 saved = json.loads(p.read_text(encoding="utf-8"))
                 if saved.get("participants"):  # from before there were mailboxes for roles
                     saved.setdefault("mailboxes", "people")
+                saved.setdefault("used", bool(saved.get("injects")) or saved.get("clock", {}).get("status", "ready") != "ready")
                 st.update(saved)
             except Exception as e:  # corrupt state should never stop the panel starting
                 print(f"! state file unreadable ({e}); starting fresh", file=sys.stderr)
@@ -533,6 +538,42 @@ class Panel:
             return "", key.replace("{domain}", dom)
         return "Exercise Control", f"control@{dom}"
 
+    def clear_warning(self, ex_id: str = None, teams: list = None) -> str:
+        """What the facilitator should know before choosing this exercise, or these teams, wipes what a group did. Blank if nothing is lost."""
+        st = self.state
+        if not st["used"] or st["clock"]["status"] in ("running", "paused"):
+            return ""  # while it's running, the change is refused
+        if teams is None:
+            if not self.active() or ex_id == st["active_exercise"]:
+                return ""
+            why = "Changing the exercise"
+        else:
+            if bool(teams) == bool(st["teams"]):
+                return ""
+            why = "Adding teams" if teams else "Going back to one group"
+        return (f"{why} clears what the last run left behind: messages in the mailboxes, shared files, changes to the exercise's websites, "
+                "social media posts and accounts, and news stories. This can't be undone. Copy anything you want to keep first. The run's report is kept.")
+
+    def clear_last_run(self) -> None:
+        """Nothing of the last group's is left for the next one. The exercise's websites are made again too."""
+        report = self.reset(["run", "mail", "shares", "web", "content", "paths", "commands"])
+        with self.lock:
+            if all(r["ok"] for r in report):
+                self.state["used"] = False
+            self.fresh = True
+
+    def clear_exercise(self) -> None:
+        """No exercise is chosen any more, so what was made for the last one goes."""
+        if self.state["used"]:
+            self.clear_last_run()
+        with self.lock:
+            self.state["active_exercise"] = None
+            self._rewind()
+            self.log("info", "No exercise selected")
+            self.save_state()
+        self.tidy = True
+        self.exercise_changed()
+
     def select_exercise(self, ex_id: str):
         with self.lock:
             if self.state["clock"]["status"] in ("running", "paused"):
@@ -541,11 +582,15 @@ class Panel:
                 return False, "Unknown exercise"
             if self.exercises[ex_id]["draft"]:
                 return False, "This exercise is a draft. Finish it in the builder first."
+            clear = self.state["used"] and self.active() and self.state["active_exercise"] != ex_id
+        if clear:  # before the mailboxes change, or the old ones couldn't be emptied
+            self.clear_last_run()
+        with self.lock:
             self.state["active_exercise"] = ex_id
             self._rewind()
             self.log("info", f"Exercise selected: {self.exercises[ex_id]['title']}")
             self.save_state()
-        if not self.state["teams"]:  # with teams, their sites have to be made first
+        if not self.cfg.get("teams_command"):  # otherwise once its websites are made
             self.match_sites(self.exercises[ex_id])
         self.exercise_changed()
         return True, "Exercise selected"
@@ -584,7 +629,8 @@ class Panel:
     def team_sites(self, ex: dict) -> tuple:
         """The websites each team gets its own copy of, and the ones of those it runs itself: its organisation's."""
         used = set(self.exercise_uses(ex)) if ex else set()
-        copy = [s for s in self.web_sites() if not s["team"] and s.get("kind") and (s["host"] in used or s["id"] in used)]
+        copy = [s for s in self.known_sites() if not s["team"] and s.get("kind") and (s["host"] in used or s["id"] in used)]
+        copy.sort(key=lambda s: (s["kind"] != "organisation", s["host"]))  # its social accounts are named after the first
         return [s["host"] for s in copy], [s["host"] for s in copy if s["kind"] in ("organisation", "own")]
 
     def save_teams(self, rows: list):
@@ -593,7 +639,7 @@ class Panel:
             if self.state["clock"]["status"] in ("running", "paused"):
                 return False, "End the exercise before changing the teams."
             if self.state["team_setup"]["status"] == "working":
-                return False, "The teams' websites are still being made. Try again in a minute."
+                return False, "The websites are still being made. Try again in a minute."
             if not (self.cfg.get("teams_command") or self.dry):
                 return False, "This server isn't set up for teams."
             old = {t["id"]: t for t in self.state["teams"]}
@@ -615,6 +661,9 @@ class Panel:
                 teams.append(team)
             if len(teams) > MAX_TEAMS:
                 return False, f"One server can have up to {MAX_TEAMS} teams."
+        if self.state["used"] and bool(teams) != bool(old):
+            self.clear_last_run()  # from ordinary addresses to the teams' own, or back
+        with self.lock:
             gone = [i for i in old if i not in seen]
             self.state["teams"] = teams
             named = self.state["named_people" if self.state["mailboxes"] == "roles" else "participants"]
@@ -638,16 +687,16 @@ class Panel:
             self.log("info", "Teams: " + (", ".join(t["name"] for t in teams) or "none, everyone is in one group"))
             self.save_state()
         self.sync_accounts()
-        self.set_up_teams(match=True)
+        self.set_up_teams()
         return True, "Teams saved"
 
-    def set_up_teams(self, match: bool = False) -> None:
-        """Makes what each team needs for this exercise. It can take minutes, so it runs in the background."""
-        if not (self.cfg.get("teams_command") or (self.dry and (match or self.state["teams"]))):
+    def set_up_teams(self) -> None:
+        """Makes the websites, logins and accounts this exercise needs, for each team, and deletes the last exercise's.
+        It can take minutes, so it runs in the background."""
+        if not (self.cfg.get("teams_command") or self.dry):
             return
         with self.lock:
             self.team_run += 1
-            self.team_match |= match
             if not self.state["team_password"]:
                 self.state["team_password"] = gen_password()
             self.state["team_setup"] = {"status": "working", "msg": ""}
@@ -660,13 +709,18 @@ class Panel:
     def _set_up_teams(self) -> None:
         with self.team_jobs:  # one at a time; each takes the latest teams and exercise
             with self.lock:
-                run, match, self.team_match = self.team_run, self.team_match, False
+                run, tidy, fresh = self.team_run, self.tidy, self.fresh
+                self.tidy = self.fresh = False
                 ex, teams = self.active(), [dict(t) for t in self.state["teams"]]
                 copy, own = self.team_sites(ex)
                 want = {"teams": teams, "single": {"password": self.state["team_password"]}, "copy": copy, "own": own,
-                        "mail_domain": self.cfg["mail_domain"]}
+                        "mail_domain": self.cfg["mail_domain"], "fresh": fresh,
+                        # Never while it's running, in case it's being edited: a team may be using the site
+                        "tidy": (tidy or bool(ex)) and self.state["clock"]["status"] not in ("running", "paused")}
+                if fresh:
+                    self._forget_sites()
             if self.dry:
-                ok, msg = self._rehearse_teams(teams, copy)
+                ok, msg = self._rehearse_teams(want)
             else:
                 try:
                     r = subprocess.run(shlex.split(self.cfg["teams_command"]), input=json.dumps(want), capture_output=True, text=True, timeout=1800)
@@ -675,33 +729,59 @@ class Panel:
                     ok, msg = False, type(e).__name__
             with self.lock:
                 if run != self.team_run:
-                    self.team_match |= match
+                    self.tidy, self.fresh = self.tidy or tidy, self.fresh or fresh and not ok
                     return  # changed meanwhile, so another run is waiting to start
-            if ex and (teams or match):
+                self._forget_sites({s["host"] for s in self.web_sites()})
+            if ex:
                 good, why = self.match_sites(ex)
                 ok, msg = ok and good, msg if good else f"{msg} {why}".strip()
-            if teams:
-                self.sync_accounts()  # the addresses on the teams' own websites
+            if ex:
+                self.sync_accounts()  # the addresses on the websites
                 for t in teams:
                     if self.cfg.get("white_cell_address") and self.cfg.get("mail_folder_command"):
                         self.run(self.cfg["mail_folder_command"], to=self.cfg["white_cell_address"], folder=t["name"])  # fails if it's there
             with self.lock:
                 self.state["team_setup"] = {"status": "ready" if ok else "failed", "msg": "" if ok else msg}
                 if not ok:
-                    self.log("error", f"Team set-up: {msg}")
+                    self.tidy, self.fresh = self.tidy or tidy, self.fresh or fresh  # for when they try again
+                    self.log("error", f"Setting up the exercise: {msg}")
                 elif teams:
                     self.log("ok", f"Each team's websites are ready ({', '.join(t['name'] for t in teams)})")
+                elif copy:
+                    self.log("ok", f"The exercise's websites are ready ({', '.join(copy)})")
                 self.save_state()
 
-    def _rehearse_teams(self, teams: list, copy: list):
-        """In rehearsal, a team's sites are empty folders in the sandbox."""
-        ids = {t["id"] for t in teams}
+    def _forget_sites(self, here: set = ()) -> None:
+        """A website that's been deleted, or is about to be, isn't defaced or switched any more."""
+        ours, ids = {s["host"] for s in self.catalogue()}, [t["id"] + "." for t in self.state["teams"]]
+        for key in ("site_state", "site_switched"):
+            for sid in list(self.state[key]):
+                if sid not in here and (sid in ours or any(sid.startswith(i) and sid[len(i):] in ours for i in ids)):
+                    self.state[key].pop(sid)
+
+    def _rehearse_teams(self, want: dict):
+        """In rehearsal, the exercise's sites are empty folders in the sandbox."""
+        teams, copy, ids = want["teams"], want["copy"], {t["id"] for t in want["teams"]}
+        ours = {s["host"]: s for s in self.catalogue()}
         root, conf = self.sys_path(self.cfg["vhosts_root"]), self.sys_path(self.cfg["nginx_sites_available"])
+
+        def base(s):
+            return s["host"][len(s["team"]) + 1:] if s["team"] else s["host"]
+
+        def drop(s):
+            shutil.rmtree(self.sys_path(s["root"]), ignore_errors=True)
+            (conf / s["host"]).unlink(missing_ok=True)
+            (conf.parent / "sites-enabled" / s["host"]).unlink(missing_ok=True)
+
         for s in self.web_sites():
-            if s["team"] and s["team"] not in ids:
-                shutil.rmtree(self.sys_path(s["root"]), ignore_errors=True)
-                (conf / s["host"]).unlink(missing_ok=True)
-                (conf.parent / "sites-enabled" / s["host"]).unlink(missing_ok=True)
+            unused = want["tidy"] and (want["fresh"] or base(s) not in copy)
+            if s["team"] and (s["team"] not in ids or unused) or s["host"] in ours and unused:
+                drop(s)
+        for host in [h for h in copy if h in ours and not (root / h).exists()]:
+            (root / host).mkdir(parents=True)
+            conf.mkdir(parents=True, exist_ok=True)
+            (root / host / ".ripple-site.json").write_text(json.dumps({k: ours[host][k] for k in ("title", "about", "kind", "emails")}), encoding="utf-8")
+            (conf / host).write_text(f"server {{ listen 80; server_name {host}; }}\n", encoding="utf-8")
         for t in ids:
             for host in copy:
                 new = root / f"{t}.{host}"
@@ -711,6 +791,9 @@ class Panel:
                     about.update(team=t, emails=[e.replace("@" + host, f"@{t}.{host}") for e in about.get("emails", [])])
                     (new / ".ripple-site.json").write_text(json.dumps(about), encoding="utf-8")
                     (conf / f"{t}.{host}").write_text(f"server {{ listen 80; server_name {t}.{host}; }}\n", encoding="utf-8")
+        for s in self.web_sites() if ids else []:
+            if s["host"] in ours:
+                drop(s)
         return True, ""
 
     def for_team(self, text: str, team: str, sites: list) -> str:
@@ -904,8 +987,9 @@ class Panel:
             if action == "start" and st == "ready":
                 if not self.active():
                     return False, "Select an exercise first"
-                if self.state["teams"] and self.state["team_setup"]["status"] == "working":
-                    return False, "The teams' websites are still being made. Try again in a minute."
+                if self.state["team_setup"]["status"] == "working":
+                    return False, "The websites are still being made. Try again in a minute."
+                self.state["used"] = True
                 c.update(status="running", started_at=now(), elapsed_before=0)
                 self.log("info", "Exercise started")
             elif action == "pause" and st == "running":
@@ -1004,6 +1088,7 @@ class Panel:
                 targets = [t for t in targets if had.get(t, {}).get("status") != "fired"] or targets
             before = "pending" if claimed else st.get("status", "pending")
             st["status"] = "sending"
+            self.state["used"] = True
             participants = [dict(p) for p in self.state["participants"]]
             el = self.elapsed()
         results = {}
@@ -1359,6 +1444,32 @@ class Panel:
             s["on"] = not link or link.exists()
         return out
 
+    def catalogue(self) -> list:
+        """The websites that come with RIPPLE. Each is only on the server while the exercise uses it."""
+        path, looks = self.cfg.get("sites_list_file", ""), Path(self.cfg.get("site_looks_dir") or "-") / "content"
+        try:
+            text = Path(path).read_text(encoding="utf-8") if path else ""
+        except OSError:
+            text = ""
+        if self._catalogue[0] != (text, looks):
+            out = []
+            for line in text.splitlines():
+                host, title, folder = ([x.strip() for x in line.split("|")] + ["", ""])[:3]
+                about = looks / (folder or host.split(".")[0]) / "site.json"
+                if not host or host.startswith("#") or not about.is_file():
+                    continue
+                d = json.loads(about.read_text(encoding="utf-8"))
+                out.append({"id": slug(host).lower(), "host": host, "label": host, "title": str(d.get("title") or title), "about": str(d.get("about", "")),
+                            "kind": str(d.get("kind", "")), "emails": [d["email"]] if d.get("email") else [], "team": "", "protected": False, "switchable": False, "on": False})
+            self._catalogue = ((text, looks), out)
+        return [dict(s) for s in self._catalogue[1]]
+
+    def known_sites(self, sites: list = None) -> list:
+        """The websites on this server, and those an exercise could have made."""
+        sites = self.web_sites() if sites is None else sites
+        here = {s["host"] for s in sites}
+        return sites + [s for s in self.catalogue() if s["host"] not in here]
+
     # ---- turning sites on and off: nginx serves the ones linked from sites-enabled
     def _site_link(self, site: dict):
         """The site's place in sites-enabled, or None if this panel can't switch it."""
@@ -1419,7 +1530,7 @@ class Panel:
     def exercise_sites(self, ex: dict, sites: list = None) -> list:
         """Host names of the sites an exercise needs from the start: the ones it lists, and any its injects change.
         A site that an inject turns on isn't needed until then."""
-        hosts = {s["id"]: s["host"] for s in (self.web_sites() if sites is None else sites)}
+        hosts = {s["id"]: s["host"] for s in self.known_sites(sites)}
         uses = [(hosts.get(w["site"], w["site"].lower()), w["action"]) for i in ex["injects"] for w in i["web"] if w["site"]]
         later = {h for h, action in uses if action == "on"}
         return list(dict.fromkeys(ex["sites"] + [h for h, _ in uses if h not in later]))
@@ -1429,7 +1540,7 @@ class Panel:
         sites, need = self.web_sites() if sites is None else sites, self.exercise_sites(ex, sites)
         if not self.state["teams"]:
             return need
-        copied = {s["host"] for s in sites if not s["team"] and s.get("kind")}
+        copied = {s["host"] for s in self.known_sites(sites) if not s["team"] and s.get("kind")}
         return [h for host in need for h in ([f"{t['id']}.{host}" for t in self.state["teams"]] if host in copied else [host])]
 
     def match_sites(self, ex: dict):
@@ -1726,6 +1837,7 @@ class Panel:
         if not (d.get("social") or d.get("news")):
             return False, "Write something first"
         el = self.elapsed()
+        self.state["used"] = True
         ok, msg = self._publish(d.get("social", []), d.get("news", []), self._placeholders(self.active() or {}, el))
         with self.lock:
             for p in d.get("social", []) if ok else []:
@@ -1759,6 +1871,7 @@ class Panel:
         batches = [(t, to) for t, to in batches if to]
         if not batches:
             return False, "No recipients selected"
+        self.state["used"] = True
         for team, to in batches:
             from_addr = (data.get("from_email") or "").strip().replace("{domain}", self.cfg["mail_domain"])
             if team and from_addr.endswith("@" + self.cfg["mail_domain"]):
@@ -2104,9 +2217,11 @@ class Panel:
         if team:
             steps = [s for s in steps if s in ("mail", "shares", "web", "content", "commands")]
         steps = set(steps)
+        everything = {s["id"] for s in self.reset_preview() if s["default"] and not s.get("disabled")} <= steps and not team
         with self.lock:
             if self.state["clock"]["status"] == "running" and not team:
                 self._clock_action("end")
+                self.reports.event("end", "Exercise ended")
             people = [dict(p) for p in self.state["participants"] if not team or p.get("team") == team]
             teams = [t for t in self.state["teams"] if not team or t["id"] == team]
         if "run" in steps:
@@ -2200,6 +2315,8 @@ class Panel:
             if "log" in steps:
                 self.state["log"] = []
             bad = sum(1 for r in report if not r["ok"])
+            if everything and not bad:
+                self.state["used"] = False
             self.log("error" if bad else "ok", f"Soft reset complete{' for ' + self.team_name(team) if team else ''} ({', '.join(sorted(steps))})" + (f" - {bad} problem(s)" if bad else ""))
             self.save_state()
         return report
@@ -2278,7 +2395,7 @@ class Panel:
 
     def setup_options(self) -> dict:
         server = bool(self.cfg.get("setup_command"))
-        sites = [s for s in self.web_sites() if not s["team"]]
+        sites, ours = [s for s in self.web_sites() if not s["team"]], {s["host"] for s in self.catalogue()}
         return {
             "ok": True,
             "first_time": not self.cfg.get("setup_done"),
@@ -2290,7 +2407,7 @@ class Panel:
             "exercises": [dict({k: e[k] for k in ("id", "title", "sector", "incident_type")}, sites=self.exercise_sites(e, sites))
                           for e in self.matching_exercises()],
             "websites": [{k: s.get(k, "") for k in ("id", "host", "title", "about", "kind", "on")} for s in sites
-                         if s["switchable"] and not self.state["teams"]],  # with teams, the websites follow the exercise
+                         if s["switchable"] and s["host"] not in ours and not self.state["teams"]],  # the others follow the exercise
             "time_zones": self.time_zones() if server else [],
             "time_zone": self.current_time_zone(),
             "shares": server and (self.dry or any(x["label"] == "File shares" for x in self.logins())),
@@ -2368,6 +2485,8 @@ class Panel:
             idle = self.state["clock"]["status"] not in ("running", "paused")
         if idle and len(fits) == 1 and self.state.get("active_exercise") not in fits:
             self.select_exercise(fits[0])
+        elif idle and self.active() and self.active()["id"] not in fits:
+            self.clear_exercise()  # it was for another sector or incident
         if idle and chosen is not None:  # after the exercise, which picks its own
             ok, msg = self.switch_sites({s: s in chosen for s in offered})
             if not ok:
@@ -2378,6 +2497,11 @@ class Panel:
             self.log("ok", f"Set-up finished (sector: {sector or 'all'}, incident: {incident or 'all'})")
             self.save_state()
         return True, "Set-up finished"
+
+    def setup_warning(self, d: dict) -> str:
+        """clear_warning, for the exercise that these answers in the wizard lead to."""
+        fits = [e["id"] for e in self.matching_exercises(str(d.get("sector", "")), str(d.get("incident_type", "")))]
+        return "" if self.state.get("active_exercise") in fits else self.clear_warning(fits[0] if len(fits) == 1 else "")
 
     def logins(self) -> list:
         f = self.cfg.get("logins_file", "")
@@ -2426,6 +2550,7 @@ class Panel:
                 "teams_ready": bool(self.cfg.get("teams_command") or self.dry),
                 "team_setup": self.state["team_setup"],
                 "team_login": dict(self.team_login(), social=self.social_login()["username"]),
+                "website_choices": [{k: s.get(k, "") for k in ("id", "host", "label", "title", "kind", "protected")} for s in self.known_sites(sites) if not s["team"]],
                 "websites": [dict(s, state=self.state["site_state"].get(s["id"], {"status": "normal"})) for s in sites],
                 "web_discovery": getattr(self, "_disc_report", {}),
                 "web_pages": self.web_pages(),
@@ -2679,6 +2804,10 @@ class Handler(BaseHTTPRequestHandler):
                 return do(d) if do else None
             except Refused as e:
                 return {"ok": False, "error": str(e)}
+        if path in ("/api/setup/finish", "/api/exercise/select", "/api/teams") and not d.get("confirm"):
+            lost = P.setup_warning(d) if path == "/api/setup/finish" else P.clear_warning(d.get("id", "")) if path == "/api/exercise/select" else P.clear_warning(teams=d.get("teams") or [])
+            if lost:
+                return {"ok": False, "confirm": lost, "error": lost}
         if path == "/api/setup/finish":
             ok, msg = P.finish_setup(d, tok)
             return {"ok": ok, "message": msg, "error": None if ok else msg}

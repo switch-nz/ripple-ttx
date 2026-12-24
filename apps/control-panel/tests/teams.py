@@ -271,6 +271,68 @@ try:
     check("and one message goes to everyone", len(mail()) == 1)
     check("and the organisation's account has its plain name", P.social_login()["username"] == "aquaflow_water", P.social_login())
 
+    # ---- websites are only here while the exercise needs them
+    quietly(P.reset, [s["id"] for s in P.reset_preview()])
+    check("a full reset leaves nothing to warn about", not P.state["used"] and not P.clear_warning("business-paid-in-full") and not P.clear_warning(teams=[1]))
+    quietly(P.change_mailboxes, {"mode": "roles"})
+    mine = "our-own-site.rpl"
+    (BOX / "var/www/html" / mine).mkdir()
+    (BOX / "etc/nginx/sites-available" / mine).write_text(f"server {{ listen 80; server_name {mine}; }}\n")
+    P.cfg["sites_list_file"] = str(REPO / "platform-build/provision/config/sites.list")
+    here = lambda: {s["host"] for s in P.web_sites()} - {mine, *social}
+    uses = lambda: set(P.exercise_uses(P.active()))
+    always = lambda: {mine, *social} <= {s["host"] for s in P.web_sites()}
+    choose = lambda ex_id, **kw: quietly(ripple_panel.Handler.route, type("H", (), {"panel": P})(), "/api/exercise/select", dict(kw, id=ex_id), "")
+    check("the list of websites is read", len(P.catalogue()) == 14 and all(s["title"] and s["kind"] for s in P.catalogue()), P.catalogue())
+    for ex_id in ("business-paid-in-full", "ransomware--water", "water-ot-dosing"):
+        choose(ex_id)
+        check(f"{ex_id}: only its own websites are on the server, and the shared ones stay", here() == uses() and always(), here() ^ uses())
+        check(f"{ex_id}: the ones it starts with are on", {h for h in here() if site(h)["on"]} == set(P.exercise_sites(P.active())), here())
+    check("messages to the addresses on its websites reach the facilitator", f"hello@aquaflow-water.rpl {WHITE_CELL}" in (BOX / "etc/postfix/virtual").read_text())
+    check("the builder still offers every website", {s["host"] for s in P.known_sites()} == {s["host"] for s in P.catalogue()} | {mine, *social})
+    quietly(P.save_teams, [{"name": "Blue"}, {"name": "Red"}])
+    check("with teams, only their copies are here", here() == {f"{t}.{h}" for t in ("blue", "red") for h in uses()} and always(), here())
+    was = P.social_login("blue")
+    quietly(P.save_teams, [{"id": "blue"}, {"id": "red"}, {"name": "Green"}])
+    check("a team can be added later", here() == {f"{t}.{h}" for t in ("blue", "red", "green") for h in uses()} and P.social_login("blue") == was, here())
+    choose("business-paid-in-full")
+    check("another exercise replaces every team's websites", here() == {f"{t}.{h}" for t in ("blue", "red", "green") for h in uses()} and not site("blue.aquaflow-water.rpl"), here())
+    quietly(P.save_teams, [])
+    check("one group is back at the ordinary addresses", here() == uses(), here())
+
+    # ---- and nothing a group did is lost without asking
+    choose("water-ot-dosing")
+    quietly(P.clock_action, "start")
+    quietly(P.fire, next(i for i in ex["injects"] if i["drop"])["id"])
+    check("an exercise can't be changed while it runs", not choose("business-paid-in-full", confirm=True)["ok"] and P.active()["id"] == "water-ot-dosing")
+    quietly(P.clock_action, "end")
+    quietly(P.set_site, "aquaflow-water.rpl", "deface")
+    dropped = lambda: [p for p in (BOX / "srv/ripple/shares").rglob("*") if p.is_file()]
+    r = choose("business-paid-in-full")
+    check("after it has run, changing it warns first and changes nothing", not r["ok"] and "can't be undone" in r["confirm"] and P.active()["id"] == "water-ot-dosing" and dropped() and here() == uses(), r)
+    check("so does adding teams", "Adding teams" in P.clear_warning(teams=[{"name": "Blue"}]))
+    check("choosing the same one doesn't", choose("water-ot-dosing")["ok"] and dropped())
+    old_site = BOX / "var/www/html/aquaflow-water.rpl/changed"
+    old_site.write_text("x")
+    r = choose("ransomware--water", confirm=True)
+    check("once confirmed, everything is cleared", r["ok"] and not dropped() and here() == uses() and not P.state["used"], (r, dropped(), here()))
+    check("and a website both exercises use is made again", site("aquaflow-water.rpl") and not old_site.exists() and status("aquaflow-water.rpl") == "normal")
+    P.state["used"] = True
+    old_site.write_text("x")
+    quietly(P.save_teams, [{"name": "Blue"}])
+    check("teams start with websites nobody has changed", here() == {f"blue.{h}" for h in uses()} and not (BOX / "var/www/html/blue.aquaflow-water.rpl/changed").exists() and not P.state["used"])
+    quietly(P.save_teams, [])
+    answers = {"platform_name": "RIPPLE", "sector": "Water", "incident_type": ""}
+    P.state["used"] = True
+    check("the wizard doesn't warn when the exercise still fits", not P.setup_warning(answers))
+    check("it does when the sector changes", "can't be undone" in P.setup_warning(dict(answers, sector="Energy")))
+    ok, msg = quietly(P.finish_setup, dict(answers, sector="Energy"), "")
+    check("changing the sector clears the last sector's websites and mailboxes", ok and not P.active() and not here() and always() and not P.state["participants"] and not P.social_login()["username"], (msg, here()))
+    check("the wizard only asks about the shared websites and your own", all(s["host"] in (mine, *social) for s in P.setup_options()["websites"]), P.setup_options()["websites"])
+    quietly(P.finish_setup, dict(answers, sector="Energy", incident_type="Ransomware"), "")
+    check("and makes the new one's when one exercise fits", P.active()["sector"] == "Energy" and here() == uses() and P.state["participants"], here())
+    choose("water-ot-dosing")
+
     # ---- the command that makes everything on a real server
     script = tmp / "make-teams"
     script.write_text("#!/usr/bin/env python3\nimport json, pathlib, sys\n"

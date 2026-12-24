@@ -12,7 +12,8 @@ code() { curl -s --noproxy '*' -o /dev/null -w '%{http_code}' -H "Host: $1" "htt
 loads() { [[ "$(code "$1" "${2:-/}")" =~ ^(200|302)$ ]]; }
 says() { grep -q "$3" <<<"$(page "$1" "$2")"; }  # not a pipe: grep stopping early would fail it
 no() { ! "$@"; }
-install() { platform-build/provision/install.sh "$@" >/tmp/partial.log 2>&1 || { tail -40 /tmp/partial.log; echo "FAIL install $*"; exit 1; }; }
+# It has stopped for good now and then on GitHub's machines. The log and the processes say where
+install() { timeout -k 30 900 platform-build/provision/install.sh "$@" >/tmp/partial.log 2>&1 || { tail -40 /tmp/partial.log; ps axfo pid,etime,args | tail -60; echo "FAIL install $*"; exit 1; }; }
 
 check "the control panel without mail is refused" no platform-build/provision/install.sh --without mail
 check "an unknown component is refused" no platform-build/provision/install.sh --without nonsense

@@ -10,7 +10,7 @@ GitHub runs these on every pull request and before every release. You can run th
 | `python3 apps/presentation/tests/end_to_end.py` | A presenter and a participant in two browsers | Playwright, Chrome, Node.js |
 | `python3 apps/viruspartial/tests/end_to_end.py` | Checking files and hashes | Playwright, Chrome |
 | `python3 apps/control-panel/tests/exercise_packs.py` | Every exercise from start to finish, in rehearsal. `check-platform.sh` runs it too | Python |
-| `python3 apps/control-panel/tests/teams.py` | Two teams side by side in every exercise, in rehearsal: neither sees the other's messages, files or websites. `check-platform.sh` runs it too | Python |
+| `python3 apps/control-panel/tests/teams.py` | Two teams side by side in every exercise, in rehearsal: neither sees the other's messages, files or websites. Also that only the chosen exercise's websites and accounts exist, and that nothing a group did is lost without asking. `check-platform.sh` runs it too | Python |
 | `python3 apps/control-panel/tests/setup_wizard.py` | The first-start wizard, on a computer and a phone. Changes nothing | Playwright, Chrome |
 | `python3 apps/control-panel/tests/slides.py` | The control panel changing the presentation's slides | Node.js |
 | `python3 apps/control-panel/tests/logo.py` | Adding a logo, and where it appears | Playwright, Chrome, Node.js |

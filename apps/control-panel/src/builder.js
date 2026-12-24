@@ -136,10 +136,9 @@ const Builder = (() => {
       <button class="btn danger" data-act="b-delete" ${B.running?"disabled":""}>Delete this exercise</button></div>`;
   }
 
-  const host = s => { try{ return new URL(s.url).hostname; }catch(e){ return s.label.toLowerCase(); } };
   function siteCard(){
-    const all = (S.st.websites||[]).filter(s => !s.protected), listed = B.ex.sites || [], changes = new Set(B.ex.injects.flatMap(i => (i.web||[]).filter(w => w.action !== "on").map(w => w.site)));
-    const rows = [...all.map(s => [host(s), s.title || s.label, changes.has(s.id)]), ...listed.filter(h => !all.some(s => host(s) === h)).map(h => [h, h + " (not on this server)", false])];
+    const all = (S.st.website_choices||[]).filter(s => !s.protected), listed = B.ex.sites || [], changes = new Set(B.ex.injects.flatMap(i => (i.web||[]).filter(w => w.action !== "on").map(w => w.site)));
+    const rows = [...all.map(s => [s.host, s.title || s.label, changes.has(s.id)]), ...listed.filter(h => !all.some(s => s.host === h)).map(h => [h, h + " (not on this server)", false])];
     return rows.length ? `<div class="card"><h2>Websites</h2><p class="small muted" style="margin-top:0">The websites participants visit in this exercise. Any that an inject changes are included already.</p>
       <div class="rolepick" style="margin:0">${rows.map(([h,l,used]) => `<label title="${esc(h)}"><input type="checkbox" data-b="site" value="${esc(h)}" ${used||listed.includes(h)?"checked":""} ${used?"disabled":""}> ${esc(l)}</label>`).join("")}</div></div>` : "";
   }
@@ -203,7 +202,7 @@ const Builder = (() => {
   function injectForm(i, n, p){
     const at = `inj.${n}.`, personas = Object.entries(B.ex.personas).map(([k,v]) => [k, `${v.name} <${shown(v.email)}>`]);
     if(i.from && !B.ex.personas[i.from]) personas.push([i.from, shown(i.from)]);
-    const sites = (S.st.websites||[]).filter(s => !s.protected).map(s => [s.id, s.label]);
+    const sites = (S.st.website_choices||[]).filter(s => !s.protected).map(s => [s.id, s.label]);
     const pages = B.files.filter(f => /\.html?$/i.test(f.path)).map(f => [f.path, base(f.path)]);
     const slide = B.shows[i.id], auto = autoSlide(i);
     return `<div class="b-two">${field("Name", at+"title", i.title, "For your timeline. Participants don't see it.", 'maxlength="120"')}
