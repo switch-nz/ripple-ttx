@@ -46,7 +46,7 @@ const Care = (() => {
     const c = S.st.care;
     if(covers(c)) watch();
     if(c.busy) return covers(c) ? "" : `<div class="alert calm" role="status">${esc(c.title)}. You can carry on. ${esc(c.step)}</div>`;
-    if(!c.state || c.seen) return "";
+    if(!c.state || c.seen || S.st.me.role !== "main") return "";
     const bad = c.state !== "done";
     return `<div class="alert row ${bad ? "" : "calm"}" role="status"><span style="flex:1;min-width:240px">${bad ? "<b>" + (c.state === "undone" ? "Nothing was lost, but it didn't work." : "That didn't work.") + "</b> " : ""}${esc(c.message)}</span>
       ${c.file && !bad ? `<a class="btn primary" style="text-decoration:none" href="api/care/download?file=${encodeURIComponent(c.file)}">Download it</a>` : ""}<button class="btn" data-act="ca-seen">OK</button></div>`;
