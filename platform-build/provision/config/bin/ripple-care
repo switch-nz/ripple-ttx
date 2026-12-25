@@ -14,12 +14,14 @@ A backup holds what people made or chose: settings, exercises, reports, slides, 
 the CTF and shared files. RIPPLE itself isn't in it, so a backup also fits a newer version. The server's own
 sign-in and network address belong to the machine, so they aren't either.
 """
-import fcntl, json, os, pathlib, platform, re, shutil, sqlite3, subprocess, sys, tarfile, tempfile, time, urllib.request
+import base64, fcntl, hashlib, json, os, pathlib, platform, re, shutil, sqlite3, subprocess, sys, tarfile, tempfile, time, urllib.request
 
 P = pathlib.Path
 CARE, BACKUPS, UPDATES = P("/var/lib/ripple/care"), P("/var/lib/ripple/backups"), P("/var/lib/ripple/updates")
 STATUS, JOURNAL, STAGE, STICKS = CARE / "status.json", CARE / "journal.json", CARE / "stage", P("/run/ripple-care")
 PAYLOAD, CACHE = P("/opt/ripple-installer"), P("/opt/ripple/cache")
+# In every version: its files' checksums, and the signature on that list. The key is there once a signed version has been installed
+SUMS, SIGNATURE, KEY = "SHA256SUMS", "SHA256SUMS.sig", P("/usr/local/lib/ripple/update-key.pem")
 PANEL, ETC, SITES, CREDS = P("/var/lib/ripple/control-panel"), P("/etc/ripple"), P("/var/www/html"), P("/root/ripple/credentials.txt")
 AVAILABLE, ENABLED = P("/etc/nginx/sites-available"), P("/etc/nginx/sites-enabled")
 ROUNDCUBE, CTFD, CTFD_DATA = P("/var/lib/roundcube/roundcube.db"), P("/opt/ripple/ctfd"), P("/var/lib/ripple/ctfd")
@@ -34,6 +36,8 @@ WP_CORE = ("wp-admin", "wp-includes", "index.php", "xmlrpc.php", "license.txt", 
 # Chosen on this server, so an update leaves them alone. The rest of build.env comes with the update
 OWN_CHOICES = re.compile(r"(RIPPLE_TLD|RIPPLE_DOMAIN|MAIL_DOMAIN|WP_ADMIN_\w+|PARTICIPANT_SMB_\w+|RIPPLE_ENABLE_\w+|RIPPLE_SOCIAL_SITES|CTFD_USER_MODE|RIPPLE_USER)=")
 BACKUP, UPDATE = ".ripple-backup", ".ripple-update"
+NOT_GENUINE = "RIPPLE can't confirm that this update is genuine, so it won't install it. Download it again from RIPPLE's own downloads page."
+CHANGED = "This update is damaged, or someone has changed it, so nothing was installed. Download it again from RIPPLE's own downloads page."
 MB = 1024 * 1024
 
 
@@ -213,6 +217,47 @@ def first_files(path, wanted):
     return out
 
 
+def signed(sums, signature):
+    """Whether whoever holds RIPPLE's private key signed this list of files."""
+    with tempfile.TemporaryDirectory() as d:
+        try:
+            P(d, "signature").write_bytes(base64.b64decode(signature, validate=True))
+        except ValueError:
+            return False
+        P(d, "sums").write_bytes(sums)
+        return subprocess.run(["openssl", "dgst", "-sha256", "-verify", KEY, "-signature", P(d, "signature"), P(d, "sums")], capture_output=True).returncode == 0
+
+
+def listed(sums):
+    """{file: checksum}"""
+    return {name: checksum for checksum, _, name in (x.partition("  ") for x in sums.decode("utf-8").splitlines())}
+
+
+def check_all(new):
+    """Refuses a version unless it's signed, and every file in it is what the signed list says. It's a copy that nobody else can change."""
+    sums, signature = ((new / n).read_bytes() if (new / n).is_file() and not (new / n).is_symlink() else b"" for n in (SUMS, SIGNATURE))
+    if KEY.exists() and not signed(sums, signature):
+        raise Refused(NOT_GENUINE)
+    if not sums:  # made before versions had a list, for a server that has no key either
+        return
+    found = {}
+    for folder, folders, files in os.walk(new):
+        for p in (P(folder, n) for n in folders + files):
+            if p.is_symlink() or not (p.is_dir() or p.is_file()):
+                raise Refused(CHANGED)
+            if p.is_file():
+                with open(p, "rb") as f:
+                    found[str(p.relative_to(new))] = hashlib.file_digest(f, "sha256").hexdigest()
+    for n in (SUMS, SIGNATURE):
+        found.pop(n, None)
+    try:
+        good = found == listed(sums)
+    except UnicodeDecodeError:
+        good = False
+    if not good:
+        raise Refused(CHANGED)
+
+
 def describe(path):
     """What a file is, and in "problem" why it can't be used here."""
     d = {"name": path.name, "kind": "backup" if path.suffix == BACKUP else "update", "version": "", "problem": "", "size": path.stat().st_size if path.is_file() else 0}
@@ -230,11 +275,21 @@ def describe(path):
             d["problem"] = f"This backup is from a server called {d['domain']}, and this one is {here}."
         return d
     wanted = ["VERSION", "build.env", "provision/config/packages.list"]
+    signing = [SUMS, SIGNATURE]
     if path.is_dir():
-        files = {n: (path / n).read_text(encoding="utf-8") for n in wanted if (path / n).exists()}
+        files = {n: (path / n).read_bytes().decode("utf-8", "replace") for n in signing + wanted if (path / n).is_file()}
         d["name"] = "RIPPLE installer"
     else:
-        files = {k.removeprefix("ripple/"): v for k, v in first_files(path, ["ripple/" + n for n in wanted]).items()}
+        files = {k.removeprefix("ripple/"): v for k, v in first_files(path, ["ripple/" + n for n in signing + wanted]).items()}
+    sums, signature = (files.pop(n, "").encode() for n in signing)
+    d["checked"] = KEY.exists()
+    if len(files) == len(wanted) and (d["checked"] or sums):  # the rest of the files are checked when it's installed, before anything changes
+        if d["checked"] and not signed(sums, signature):
+            d["problem"] = NOT_GENUINE
+            return d
+        if any(listed(sums).get(n) != hashlib.sha256(t.encode()).hexdigest() for n, t in files.items()):
+            d["problem"] = CHANGED
+            return d
     m = re.match(r"RIPPLE (\S+) \(\S+\) Ubuntu (\d+\.\d+)\S* (\w+)", files.get("VERSION", ""))
     if not m or len(files) < len(wanted):
         d["problem"] = "This isn't a RIPPLE update, or it's damaged."
@@ -645,6 +700,16 @@ def stage_update(where):
             print(e, file=sys.stderr)
             shutil.rmtree(new, ignore_errors=True)
             raise Refused("The update is damaged, or the USB stick was taken out. Nothing was changed. Download it again, then try again.")
+    try:
+        step("Checking that the new version is genuine")
+        check_all(new)
+        if not (new / "VERSION").read_text(encoding="utf-8").startswith(f"RIPPLE {d['version']} "):
+            raise Refused(CHANGED)
+        run("find", new, "-type", "d", "-empty", "-delete")  # not on the list, and never needed
+        run("chmod", "-R", "u+rwX,go-w,a-st", new)
+    except BaseException:
+        shutil.rmtree(new, ignore_errors=True)
+        raise
     keep = [x for x in (PAYLOAD / "build.env").read_text(encoding="utf-8").splitlines() if OWN_CHOICES.match(x)]
     names = {x.split("=")[0] for x in keep}
     fresh = [x for x in (new / "build.env").read_text(encoding="utf-8").splitlines() if x.split("=")[0] not in names]

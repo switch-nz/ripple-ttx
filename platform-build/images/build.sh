@@ -28,6 +28,11 @@ source "$HERE/defaults.env"
 [[ -f "$HERE/ripple.env" ]] && source "$HERE/ripple.env"
 set +a
 eval "$_preset" 2>/dev/null || true   # anything already exported (e.g. CI secrets) wins
+unset _preset
+# What updates are signed with. Taken out of the environment, so that only the two steps that sign get it
+signing_key="${RIPPLE_SIGNING_KEY:-}"; unset RIPPLE_SIGNING_KEY
+# shellcheck source=SCRIPTDIR/../provision/config/lib/common.sh
+source "$RIPPLE/provision/config/lib/common.sh"
 
 RIPPLE_GIT_SHA="${RIPPLE_GIT_SHA:-$(git -C "$REPO" rev-parse --short HEAD 2>/dev/null || echo unknown)}"
 RIPPLE_VERSION="${RIPPLE_VERSION:-dev-$(date -u +%Y%m%d)-${RIPPLE_GIT_SHA}}"
@@ -57,16 +62,20 @@ ENVFILE="$WORK/docker.env"
 : > "$ENVFILE"
 for v in RIPPLE_USER RIPPLE_PASSWORD WP_ADMIN_USER WP_ADMIN_PASSWORD WP_ADMIN_EMAIL \
          RIPPLE_TLD RIPPLE_DOMAIN MAIL_DOMAIN PARTICIPANT_SMB_USER PARTICIPANT_SMB_PASSWORD \
-         ${!RIPPLE_ENABLE_@} RIPPLE_SOCIAL_SITES CTFD_USER_MODE ROUNDCUBE_VERSION CYBERCHEF_VERSION CYBERCHEF_COMMIT \
+         ${!RIPPLE_ENABLE_@} RIPPLE_SOCIAL_SITES CTFD_USER_MODE WORDPRESS_VERSION WORDPRESS_SHA256 WP_CLI_VERSION WP_CLI_SHA256 \
+         ROUNDCUBE_VERSION ROUNDCUBE_SHA256 CYBERCHEF_VERSION CYBERCHEF_COMMIT CYBERCHEF_SHA256 \
          CTFD_IMAGE CTFD_DB_IMAGE CTFD_CACHE_IMAGE UBUNTU_VERSION UBUNTU_CODENAME \
-         UBUNTU_AMD64_BASE UBUNTU_PORTS_BASE RIPPLE_VERSION RIPPLE_GIT_SHA; do
+         UBUNTU_AMD64_BASE UBUNTU_PORTS_BASE UBUNTU_AMD64_ISO_SHA256 UBUNTU_ARM64_ISO_SHA256 UBUNTU_PI_IMAGE_SHA256 RIPPLE_VERSION RIPPLE_GIT_SHA; do
   printf '%s=%s\n' "$v" "${!v}" >> "$ENVFILE"
 done
 
-run_builder() {  # run_builder [--pi] <script> [args]
-  local extra=()
-  if [[ "$1" == --pi ]]; then extra=(--privileged -v /dev:/dev); shift; fi
-  docker run --rm --platform linux/amd64 "${extra[@]}" \
+run_builder() {  # run_builder [--pi | --sign] <script> [args]
+  local extra=(--platform linux/amd64)   # never empty: bash 3.2 calls an empty list unset
+  case "$1" in
+    --pi)   extra+=(--privileged -v /dev:/dev); shift ;;
+    --sign) extra+=(--network none -e RIPPLE_SIGNING_KEY); local -x RIPPLE_SIGNING_KEY="$signing_key"; shift ;;
+  esac
+  docker run --rm "${extra[@]}" \
     --env-file "$ENVFILE" -v "$RIPPLE:/src:ro" -v "$OUT:/out" \
     "$BUILDER" bash "/src/images/lib/$1" "${@:2}"
 }
@@ -75,7 +84,7 @@ ensure_arch() {  # make sure the host can run containers for this arch
   local arch="$1"
   docker run --rm --platform "linux/$arch" "$BUILDER_IMAGE" true >/dev/null 2>&1 && return 0
   log "Enabling $arch emulation (binfmt/QEMU)"
-  docker run --privileged --rm tonistiigi/binfmt --install "$arch"
+  docker run --privileged --rm "$BINFMT_IMAGE" --install "$arch"
   docker run --rm --platform "linux/$arch" "$BUILDER_IMAGE" true
 }
 
@@ -97,7 +106,7 @@ fetch_debs() {  # fetch_debs <arch> <manifest>...  offline apt repo, cached by i
 
 log "RIPPLE $RIPPLE_VERSION on Ubuntu Server $UBUNTU_VERSION — targets: ${targets[*]}"
 log "Preparing builder container"
-docker build -q --platform linux/amd64 -t "$BUILDER" -f "$HERE/lib/Dockerfile.builder" "$HERE/lib" >/dev/null
+docker build -q --platform linux/amd64 --build-arg BUILDER_IMAGE="$BUILDER_IMAGE" -t "$BUILDER" -f "$HERE/lib/Dockerfile.builder" "$HERE/lib" >/dev/null
 
 log "Fetching payload (WP-CLI, WordPress, Roundcube)"
 run_builder fetch-payload.sh
@@ -129,12 +138,12 @@ fetch_images() {  # fetch_images <arch>  CTFd's Docker images, saved for offline
   mkdir -p "$dir"
   local img
   for img in "$CTFD_IMAGE" "$CTFD_DB_IMAGE" "$CTFD_CACHE_IMAGE"; do
-    docker pull -q --platform "linux/$arch" "$img"
+    pull_image "$img" "linux/$arch"
   done
   # One architecture at a time: a pull for another arch replaces the local tag
   if ! docker save --platform "linux/$arch" -o "$dir/docker-images.tar" \
-         "$CTFD_IMAGE" "$CTFD_DB_IMAGE" "$CTFD_CACHE_IMAGE" 2>/dev/null; then
-    docker save -o "$dir/docker-images.tar" "$CTFD_IMAGE" "$CTFD_DB_IMAGE" "$CTFD_CACHE_IMAGE"
+         "${CTFD_IMAGE%@*}" "${CTFD_DB_IMAGE%@*}" "${CTFD_CACHE_IMAGE%@*}" 2>/dev/null; then
+    docker save -o "$dir/docker-images.tar" "${CTFD_IMAGE%@*}" "${CTFD_DB_IMAGE%@*}" "${CTFD_CACHE_IMAGE%@*}"
   fi
   echo "$stamp" > "$dir/.stamp"
   ls -lh "$dir/docker-images.tar"
@@ -146,7 +155,7 @@ for arch in amd64 arm64; do
   # shellcheck disable=SC2086
   fetch_debs "$arch" ${!m}
   log "Staging payload for $arch"
-  run_builder stage.sh "$arch"
+  run_builder --sign stage.sh "$arch"
 done
 
 for t in "${targets[@]}"; do
@@ -154,7 +163,7 @@ for t in "${targets[@]}"; do
     iso-amd64) log "Building x86-64 ISO";         run_builder build-iso.sh amd64 ;;
     iso-arm64) log "Building ARM64 ISO";          run_builder build-iso.sh arm64 ;;
     pi)        log "Building Raspberry Pi image"; run_builder --pi build-pi.sh ;;
-    update)    log "Building the update file";    run_builder build-update.sh /src/provision /out/work/payload/cache /out ;;
+    update)    log "Building the update file";    run_builder --sign build-update.sh /src/provision /out/work/payload/cache /out ;;
   esac
 done
 

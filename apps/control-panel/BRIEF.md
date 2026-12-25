@@ -40,7 +40,8 @@ Includes 19 exercise packs, across five sectors and six incident types. `exercis
 - **Backups and updates** (`care.py`, `care.js`): on the Settings tab, through `care_command` (`ripple-care` in `platform-build/provision/config/bin`). It runs in its own service,
   because a restore and an update stop this panel. The page then waits, and says how it went after signing in again. Neither can start until the exercise has ended. An update can also
   come from the new version's installer on a USB stick. **New data that must survive a move to another server** has to be in a folder that `ripple-care` copies (`FOLDERS` and `SETTINGS` there).
-  A backup holds passwords and commands that run as root, so only trusted ones should be restored. Update files aren't signed yet.
+  A backup holds passwords and commands that run as root, so only trusted ones should be restored.
+  Updates are signed. `ripple-care` refuses one that isn't genuine, and tells the page in `checked` whether this server has the key to check with.
 - **Exercises that come with RIPPLE** are replaced by their newer versions in an update, unless someone changed the files by hand. `came_with.json` in the data folder is how it knows.
 - **Network address:** Settings shows it and can fix it, through `network_command` (`ripple-net`). A new address is on trial for 5 minutes: unless
   someone signs in at it and keeps it, `ripple-net` puts the old settings back by itself, even if the panel or the server stops meanwhile. The router

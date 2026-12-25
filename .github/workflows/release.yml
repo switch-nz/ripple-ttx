@@ -6,6 +6,9 @@
 # Optional repository secrets. Any that are unset use platform-build/images/defaults.env:
 #   RIPPLE_PASSWORD      console and SSH password for the "ripple" user
 #   WP_ADMIN_PASSWORD    WordPress admin password (all sites)
+#   RIPPLE_SIGNING_KEY   what updates are signed with: see "Signing updates" in platform-build/images/README.md
+#
+# Other people's actions are named by commit, so that they can't change without us noticing.
 
 name: Release
 
@@ -50,7 +53,7 @@ jobs:
           - name: arm64
             targets: iso-arm64 pi
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Free runner disk space
         run: |
@@ -59,19 +62,32 @@ jobs:
 
       - name: Enable ARM64 emulation
         if: matrix.name == 'arm64'
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
         with:
           platforms: arm64
+          # the same as BINFMT_IMAGE in platform-build/images/defaults.env
+          image: tonistiigi/binfmt@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
 
       - name: Build images
         env:
           S_RIPPLE_PASSWORD: ${{ secrets.RIPPLE_PASSWORD }}
           S_WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          S_SIGNING_KEY: ${{ github.ref == 'refs/heads/main' && secrets.RIPPLE_SIGNING_KEY || '' }}
         run: |
           [ -n "$S_RIPPLE_PASSWORD" ]   && export RIPPLE_PASSWORD="$S_RIPPLE_PASSWORD"
           [ -n "$S_WP_ADMIN_PASSWORD" ] && export WP_ADMIN_PASSWORD="$S_WP_ADMIN_PASSWORD"
           export RIPPLE_VERSION="${{ needs.version.outputs.version }}"
           export RIPPLE_GIT_SHA="${GITHUB_SHA::7}"
+          if [ "$GITHUB_REF" != refs/heads/main ]; then   # nothing is released, so sign it with a key that's thrown away
+            rm -f platform-build/provision/config/update-key.pem
+            S_SIGNING_KEY="$(openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256)"
+          fi
+          if [ -n "$S_SIGNING_KEY" ]; then
+            export RIPPLE_SIGNING_KEY="$S_SIGNING_KEY"
+          else
+            echo "::warning::This version isn't signed, because the repository has no RIPPLE_SIGNING_KEY secret"
+          fi
+          unset S_SIGNING_KEY
           bash platform-build/load-apps.sh   # without this the images have no apps in them
           bash platform-build/images/build.sh ${{ matrix.targets }}
 
@@ -84,42 +100,42 @@ jobs:
 
       - name: Keep pictures of its screen
         if: ${{ !cancelled() && matrix.name == 'x86_64' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: screens
           path: ${{ runner.temp }}/vm/*.ppm
           retention-days: 7
 
       # Each image is kept as it is, not zipped or split, so it's one download
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.name == 'x86_64'
         with:
           path: build/ripple/ripple-*-amd64.iso
           archive: false
           retention-days: 90
           if-no-files-found: error
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.name == 'x86_64'
         with:
           name: update-file
           path: build/ripple/ripple-*.ripple-update
           retention-days: 90
           if-no-files-found: error
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.name == 'arm64'
         with:
           path: build/ripple/ripple-*-arm64.iso
           archive: false
           retention-days: 90
           if-no-files-found: error
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.name == 'arm64'
         with:
           path: build/ripple/ripple-*-pi-arm64.img.xz
           archive: false
           retention-days: 90
           if-no-files-found: error
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: checksums-${{ matrix.name }}
           path: build/ripple/SHA256SUMS
@@ -137,16 +153,16 @@ jobs:
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: checksums
           pattern: checksums-*
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: update-file
           path: dist
@@ -185,6 +201,12 @@ jobs:
             echo
             echo "**Already have RIPPLE?** Download \`ripple-${VERSION}.ripple-update\` below, sign in to the control panel and open Settings, then choose **Choose an update file**. It keeps everything you've set up, and the server doesn't need the internet."
             echo
+            if tar -tzf dist/*.ripple-update | grep -x ripple/SHA256SUMS.sig > /dev/null; then
+              echo "This version is signed, and servers check that before they install it."
+            else
+              echo "> **Not signed.** Servers that already have a signed version won't install this as an update."
+            fi
+            echo
             echo "All three run Ubuntu Server ${UBUNTU_VERSION} LTS. **The ISO installers erase the largest internal disk.**"
             echo
             echo "### Changes"
@@ -201,7 +223,7 @@ jobs:
             echo
             echo "### Components"
             echo "- Ubuntu Server ${UBUNTU_VERSION} LTS (all platforms), base packages refreshed at build time"
-            echo "- Roundcube ${ROUNDCUBE_VERSION}, WordPress (latest at build time)"
+            echo "- Roundcube ${ROUNDCUBE_VERSION}, WordPress ${WORDPRESS_VERSION}, CyberChef ${CYBERCHEF_VERSION}, CTFd ${CTFD_IMAGE%@*}"
             echo "- $(grep -Evc '^\s*(#|$)' platform-build/provision/config/mail-users.list) mailboxes"
             echo
             echo "Each image is one download. You need to be signed in to GitHub, and the links stop working after 90 days."
@@ -210,7 +232,7 @@ jobs:
           } > notes.md
           cat notes.md
 
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: ripple-v${{ env.VERSION }}
           name: RIPPLE ${{ env.VERSION }}

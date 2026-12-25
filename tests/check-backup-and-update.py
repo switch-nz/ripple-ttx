@@ -272,17 +272,19 @@ check("the result is shown until someone has seen it", not end["seen"] and ask("
 
 # --- updates, made from this copy of the repository
 PROVISION = REPO / "platform-build/provision"
+KEY = P("/usr/local/lib/ripple/update-key.pem")
+signing_key = subprocess.run(["openssl", "genpkey", "-algorithm", "EC", "-pkeyopt", "ec_paramgen_curve:P-256"], check=True, capture_output=True, text=True).stdout
 settings = dict(x.split("=", 1) for x in P("/opt/ripple-installer/build.env").read_text().splitlines())
 
 
-def make_update(number, change=lambda folder: None):
+def make_update(number, change=lambda folder: None, key=signing_key):
     folder = WORK / "provision"
     shutil.rmtree(folder, ignore_errors=True)
     shutil.copytree(PROVISION, folder)
     change(folder)
     name = f"2099.01.01-{number}"
     subprocess.run(["bash", "-c", 'set -a; source /opt/ripple-installer/build.env; RIPPLE_VERSION="$1"; UBUNTU_VERSION=26.04.1; RIPPLE_TLD=changed; RIPPLE_ENABLE_SOCIAL=0; bash "$2" "$3" /opt/ripple/cache "$4"',
-                    "bash", name, REPO / "platform-build/images/lib/build-update.sh", folder, WORK], check=True, stdout=subprocess.DEVNULL)
+                    "bash", name, REPO / "platform-build/images/lib/build-update.sh", folder, WORK], check=True, stdout=subprocess.DEVNULL, env=dict(os.environ, RIPPLE_SIGNING_KEY=key))
     return name, (WORK / f"ripple-{name}.ripple-update").read_bytes()
 
 
@@ -300,7 +302,10 @@ def install_update(raw, number):
     return ask("care", {"do": "update", "file": r["file"]})
 
 
+KEY.unlink(missing_ok=True)   # as on a server from before updates were signed
 number, raw = make_update(1, add_words)
+r = upload("first.ripple-update", raw)
+check("before its first signed version, a server says it can't check", r.get("ok") and not r["problem"] and r["checked"] is False, r)
 ask("clock", {"action": "start"})
 r = install_update(raw, number)
 check("an update waits until the exercise is over", not r.get("ok") and "End the exercise" in r.get("error", ""), r)
@@ -314,6 +319,22 @@ check("the update finishes", end["state"] == "done" and ask("care")["version"] =
 check("the new version is running", "NEWER" in page("ripple.rpl", "/control/")[1])
 check("exercises that come with RIPPLE are the new ones", ask("status")["exercise"]["summary"].startswith("NEWER"), ask("status")["exercise"]["summary"])
 everything("the update keeps everything, and this server's own choices")
+check("the first signed version brings the key", KEY.exists() and "PUBLIC KEY" in KEY.read_text())
+for what, key in (("isn't signed", ""), ("someone else signed", subprocess.run(["openssl", "genpkey", "-algorithm", "EC", "-pkeyopt", "ec_paramgen_curve:P-256"], capture_output=True, text=True).stdout)):
+    r = upload("other.ripple-update", make_update(4, add_words, key)[1])
+    check(f"from then on, one that {what} is refused", "is genuine" in str(r.get("problem")), r)
+make_update(4)
+with tempfile.TemporaryDirectory() as d:   # a genuine one, with one script changed afterwards
+    sh("tar", "-xzf", WORK / "ripple-2099.01.01-4.ripple-update", "-C", d)
+    script = P(d, "ripple/provision/scripts/57-viruspartial.sh")
+    script.write_text(script.read_text() + "\ntouch /root/changed-update-ran\n")
+    first = ["ripple/" + n for n in ("SHA256SUMS", "SHA256SUMS.sig", "VERSION", "build.env", "provision/config/packages.list")]
+    sh("tar", "-czf", WORK / "changed", "-C", d, *first, "ripple")
+r = install_update((WORK / "changed").read_bytes(), 4)
+end = wait()
+check("a genuine one that was changed afterwards is refused, before anything on the server changes", end["state"] == "failed" and "changed" in end["message"]
+      and ask("care")["version"] == number and not P("/root/changed-update-ran").exists() and not P("/opt/ripple-installer/new").exists(), (r, end))
+ask("care", {"do": "seen"})
 check("an older version is refused", "older version" in str(upload("old.ripple-update", make_update(0)[1])))
 check("one that needs software this server doesn't have is refused", "new software" in str(
     upload("more.ripple-update", make_update(5, lambda f: (f / "config/packages.list").open("a").write("\ncowsay\n"))[1])))

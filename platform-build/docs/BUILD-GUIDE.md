@@ -241,6 +241,8 @@ login, the sector, the kind of incident, a name, the Wi-Fi details, the time zon
 - A backup is one `.ripple-backup` file with everything people set up or wrote. It isn't tied to a server, so it's also how to move to a new one. It has passwords in it.
 - An update comes from a small `.ripple-update` file, or from the new version's installer on a USB stick, which also brings Ubuntu's updates. Both run the numbered steps
   again with this server's own choices, from `/opt/ripple-installer/build.env`.
+- Every version has a signed list of its files. `ripple-care` checks the copy it made against that list, with the key in `/usr/local/lib/ripple/update-key.pem`, before anything
+  changes. A server gets the key with its first signed version, and until then it installs updates it can't check. To let a test server do that again, delete the key.
 - Both make a backup first. If they fail, the server goes back by itself. If the power goes off, `ripple-care-resume` finishes the job at the next start.
 - The log is `journalctl -u ripple-care -u ripple-care-resume`. Backups are in `/var/lib/ripple/backups`.
 - So every numbered step has to be safe to run again on a server in use, and must bring older data up to date itself.

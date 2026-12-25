@@ -47,4 +47,5 @@ if [[ "$arch" == arm64 ]]; then
 fi
 
 printf 'RIPPLE %s (%s) Ubuntu %s %s\n' "$RIPPLE_VERSION" "$RIPPLE_GIT_SHA" "$UBUNTU_VERSION" "$arch" > "$S/VERSION"
+bash /src/images/lib/sign.sh "$S"   # last, because it covers everything above
 echo "    staged $(du -sh "$S" | cut -f1)"

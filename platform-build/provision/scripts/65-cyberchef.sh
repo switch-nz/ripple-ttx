@@ -9,7 +9,7 @@ ripple_on CYBERCHEF || { echo "==> [65] CyberChef: left out"; exit 0; }
 echo "==> [65] CyberChef ${CYBERCHEF_VERSION}"
 
 zip="$RIPPLE_CACHE/CyberChef_v${CYBERCHEF_VERSION}.zip"
-fetch "https://github.com/gchq/CyberChef/releases/download/v${CYBERCHEF_VERSION}/CyberChef_${CYBERCHEF_COMMIT}.zip" "$zip"
+fetch "https://github.com/gchq/CyberChef/releases/download/v${CYBERCHEF_VERSION}/CyberChef_${CYBERCHEF_COMMIT}.zip" "$zip" "$CYBERCHEF_SHA256"
 
 root=/var/www/cyberchef
 rm -rf "$root"; install -d "$root"

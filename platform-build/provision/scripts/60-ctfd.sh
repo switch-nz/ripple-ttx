@@ -14,6 +14,8 @@ set -euo pipefail
 source "$RIPPLE_CONFIG_DIR/lib/common.sh"
 
 ripple_on CTFD || { echo "==> [60] CTFd: left out"; exit 0; }
+pinned=("$CTFD_IMAGE" "$CTFD_DB_IMAGE" "$CTFD_CACHE_IMAGE")   # with their checksums, for downloading
+CTFD_IMAGE="${CTFD_IMAGE%@*}"; CTFD_DB_IMAGE="${CTFD_DB_IMAGE%@*}"; CTFD_CACHE_IMAGE="${CTFD_CACHE_IMAGE%@*}"
 echo "==> [60] CTFd (${CTFD_IMAGE})"
 
 systemctl enable --now docker
@@ -136,7 +138,7 @@ elif [[ "$RIPPLE_OFFLINE" == 1 ]]; then
   echo "ERROR: offline and $RIPPLE_CACHE/docker-images.tar is missing" >&2
   exit 1
 else
-  docker compose -f "$D/compose.yaml" --env-file "$secret_file" pull
+  for image in "${pinned[@]}"; do pull_image "$image"; done
 fi
 
 # Boot-time unit so CTFd comes up with the platform (and survives docker restarts)

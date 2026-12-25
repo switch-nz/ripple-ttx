@@ -27,7 +27,7 @@ CARE = r'''#!/usr/bin/env python3
 import json, os, pathlib, sys, time
 data = pathlib.Path(os.environ["CARE_DATA"]); store = data / "backups"; status = data / "care/status.json"
 do, args = sys.argv[1], sys.argv[2:]
-about = lambda p: {"name": p.name, "kind": "backup" if p.suffix == ".ripple-backup" else "update", "version": "2026.12.24-30", "size": p.stat().st_size,
+about = lambda p: {"name": p.name, "kind": "backup" if p.suffix == ".ripple-backup" else "update", "version": "2026.12.24-30", "checked": b"signed" in p.read_bytes(), "size": p.stat().st_size,
                    "problem": "This isn't a RIPPLE backup, or it's damaged." if b"broken" in p.read_bytes() else "", **({"made": 1798000000, "why": "manual", "exercise": "Troubled Waters", "platform": "RIPPLE", "domain": "ripple.rpl"} if p.suffix == ".ripple-backup" else {})}
 if do == "info":
     print(json.dumps({"version": "2026.12.24-29", "free": 9e9, "backups": [about(p) for p in sorted(store.glob("*.ripple-backup"))]}))
@@ -166,6 +166,11 @@ try:
         # --- an update that didn't work
         choose(".ripple-update", "ripple-2026.12.24-30.ripple-update", b"new version")
         page.wait_for_selector(".modal >> text=Update to RIPPLE 2026.12.24-30?")
+        check("a server without the key says it can't check an update", "can't check who made this update" in page.inner_text(".modal"))
+        page.click('.modal [data-act="close"]')
+        choose(".ripple-update", "ripple-2026.12.24-30.ripple-update", b"new version, signed")
+        page.wait_for_selector(".modal >> text=Update to RIPPLE 2026.12.24-30?")
+        check("one with it says it will", "checks that the whole update is genuine" in page.inner_text(".modal"))
         page.click('[data-act="ca-go"]')
         page.wait_for_selector("#careCover")
         page.wait_for_selector("#careNote >> text=Nothing was lost, but it didn't work", timeout=20000)

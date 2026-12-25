@@ -27,6 +27,22 @@ C="$PB/provision/config"
 [[ -z "$(lines $C/mail-users.list | grep -Ev '^[^|@ ]+@[^|@ ]+\|[^|]+\|')" ]] && ok mail-users.list || bad "mail-users.list: each line is email|password|Name"
 [[ -z "$(lines $C/shares.list | grep -Ev '^[A-Za-z0-9_-]+\|/[^|]+\|(ro|rw)\|')" ]] && ok shares.list || bad "shares.list: each line is name|path|ro or rw|comment"
 
+check "every download has a fixed version and a checksum" python3 - <<'PY'
+import pathlib, re, sys
+bad = []
+env = dict(x.split('=', 1) for x in pathlib.Path('platform-build/images/defaults.env').read_text().splitlines() if re.match(r'[A-Z]\w*=', x))
+bad += [f'{k} has no checksum' for k, v in env.items() if k.endswith('_IMAGE') and not re.search(r':[^@]+@sha256:[0-9a-f]{64}$', v)]
+bad += [f'{k} is not a checksum' for k, v in env.items() if k.endswith('_SHA256') and not re.fullmatch(r'[0-9a-f]{64}', v)]
+for p in pathlib.Path('platform-build').rglob('*.sh'):
+    for m in re.finditer(r'^\s*fetch (?:[^\n]*\\\n)*[^\n]*', p.read_text(), re.M):
+        if not re.search(r'_SHA256\b|"\$sum"', m[0]):
+            bad.append(f'{p}: no checksum: {m[0].strip()}')
+for p in pathlib.Path('.github/workflows').glob('*.yml'):
+    bad += [f'{p}: name the exact commit: {u}' for u in re.findall(r'uses: (\S+)', p.read_text()) if not u.startswith('./') and not re.search(r'@[0-9a-f]{40}$', u)]
+print('\n'.join(bad)); sys.exit(bool(bad))
+PY
+check "only genuine updates are accepted" python3 tests/check-update-signing.py
+
 # App code
 mapfile -t php < <(find apps "$PB" -name '*.php' -not -path '*/node_modules/*'; find apps -name ripple-skins.sh)
 bad_php=(); for f in "${php[@]}"; do php -l "$f" >/dev/null 2>&1 || bad_php+=("$f"); done

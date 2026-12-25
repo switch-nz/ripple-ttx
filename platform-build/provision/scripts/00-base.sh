@@ -60,6 +60,11 @@ install -m 0755 "$RIPPLE_CONFIG_DIR"/bin/ripple-* /usr/local/sbin/
 install -D -m 0644 "$RIPPLE_CONFIG_DIR/lib/common.sh" /usr/local/lib/ripple/common.sh
 install -m 0644 "$RIPPLE_CONFIG_DIR/lib/social-account.php" /usr/local/lib/ripple/social-account.php
 
+# What an update has to be signed with. An image that wasn't signed has none, and leaves one that's here alone
+if [[ -f "$RIPPLE_CONFIG_DIR/update-key.pem" ]]; then
+  install -m 0644 "$RIPPLE_CONFIG_DIR/update-key.pem" /usr/local/lib/ripple/update-key.pem
+fi
+
 # An update or a restore that a power cut stopped is finished when the server starts again
 cat > /etc/systemd/system/ripple-care-resume.service <<'EOF'
 [Unit]

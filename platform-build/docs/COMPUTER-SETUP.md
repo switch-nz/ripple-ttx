@@ -38,6 +38,8 @@ gh secret set WP_ADMIN_PASSWORD      # WordPress admin on every site
 Without these, each server makes its own when it first starts. The sign-in for `ripple` appears on the server's screen, and on a
 Raspberry Pi also in `ripple-password.txt` on the SD card. The rest are in `/root/ripple/credentials.txt`.
 
+**So that servers can tell your updates are genuine,** also add a signing key: see "Signing updates" in `../images/README.md`.
+
 ## 4. Watch the first build
 
 Merging a pull request that changes the platform starts Release. To follow it:
@@ -74,5 +76,5 @@ bash platform-build/images/build.sh iso-amd64      # result in build/ripple/
 ## Good to know
 - A release takes a long time to build, especially ARM64.
 - Delete old drafts with `gh release delete <name> --cleanup-tag`.
-- Version numbers for Ubuntu, Roundcube, CTFd and CyberChef are in `platform-build/images/defaults.env`. The VirtualBox build also has some in
+- Version numbers and checksums for everything RIPPLE downloads are in `platform-build/images/defaults.env`. The VirtualBox build also has some in
   `platform-build/packer/ripple.pkr.hcl`.

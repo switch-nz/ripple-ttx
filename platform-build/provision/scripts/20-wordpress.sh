@@ -8,13 +8,14 @@ source "$RIPPLE_CONFIG_DIR/lib/common.sh"
 ripple_on WORDPRESS || { echo "==> [20] WordPress sites: left out"; exit 0; }
 echo "==> [20] WordPress sites"
 
-fetch https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar \
-      "$RIPPLE_CACHE/wp-cli.phar"
+fetch "https://github.com/wp-cli/wp-cli/releases/download/v${WP_CLI_VERSION}/wp-cli-${WP_CLI_VERSION}.phar" \
+      "$RIPPLE_CACHE/wp-cli.phar" "$WP_CLI_SHA256"
 install -m 0755 "$RIPPLE_CACHE/wp-cli.phar" /usr/local/bin/wp
 wp --allow-root --info >/dev/null
 
-# Cached core: also lets ripple-wp-site create new sites later while offline
-fetch https://wordpress.org/latest.tar.gz "$RIPPLE_CACHE/wordpress-latest.tar.gz"
+# Cached core: also lets ripple-wp-site create new sites later while offline. "latest" is only
+# its name on the server. The version is in images/defaults.env
+fetch "https://wordpress.org/wordpress-${WORDPRESS_VERSION}.tar.gz" "$RIPPLE_CACHE/wordpress-latest.tar.gz" "$WORDPRESS_SHA256"
 
 # The theme and content for the sites in sites.list
 if [[ -d "$RIPPLE_FILES_DIR/wordpress/theme" ]]; then
