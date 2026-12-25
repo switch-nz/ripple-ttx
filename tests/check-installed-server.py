@@ -156,6 +156,28 @@ passwords = {p["email"]: p["password"] for p in r.get("participants", [])}
 time.sleep(1)
 for user, pw in passwords.items():
     check(f"{user} can sign in to mail", can_sign_in(user, pw))
+
+
+def webmail(user, password, subject):
+    """Signs in to the webmail as a browser does, finds the message with that subject and opens it. Returns its page."""
+    web = urllib.request.build_opener(direct, urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    get = lambda query, data=None, **h: web.open(urllib.request.Request("http://127.0.0.1/?" + query, data, {"Host": "mail.rpl", **h}), timeout=60).read().decode()
+    token = lambda text: re.search(r'"request_token":"([^"]+)"', text)[1]
+    inside = get("_task=login", urllib.parse.urlencode({"_task": "login", "_action": "login", "_token": token(get("_task=login")), "_user": user, "_pass": password}).encode())
+    if '"task":"mail"' not in inside:
+        return "couldn't sign in"
+    found = get("_task=mail&_action=list&_mbox=INBOX&_remote=1", **{"X-Roundcube-Request": token(inside)})
+    row = re.search(r"add_message_row\((\d+)", found) if subject in found else None
+    return get(f"_task=mail&_action=show&_mbox=INBOX&_uid={row[1]}") if row else "the message isn't in the list: " + found[:300]
+
+
+msg = EmailMessage()
+msg["From"], msg["To"], msg["Subject"] = "ben@aquaflow-water.rpl", "ana@ripple.rpl", "Webmail check"
+msg.set_content("Can you read this in a browser?")
+smtplib.SMTP("127.0.0.1").send_message(msg)
+time.sleep(3)
+opened = webmail("ana@ripple.rpl", passwords["ana@ripple.rpl"], "Webmail check")
+check("someone can sign in to the webmail and open a message", "Can you read this in a browser?" in opened, opened[-300:])
 first = next(line.split("|") for line in open("/etc/ripple/mail-users.list") if "|" in line and line[0] != "#")
 check("the platform's own mailboxes still work", can_sign_in(first[0], first[1]))
 check("exercise selected", panel("exercise/select", {"id": PACK["id"] if "id" in PACK else "water-ot-dosing"}).get("ok"), panel("status").get("exercises"))
