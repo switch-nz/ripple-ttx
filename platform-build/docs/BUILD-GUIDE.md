@@ -287,6 +287,9 @@ During an exercise, the control panel posts through `ripple-social`.
   `credentials.txt`. Sign in at `http://ctf.rpl/login`; the name and everything
   else can be changed under Admin Panel > Config. `CTFD_USER_MODE` in
   `images/defaults.env` picks `teams` or `users`.
+- Between exercises, the control panel's reset runs `ripple-ctf-reset`, which
+  clears the scores and keeps the challenges, accounts and teams. To start with
+  new accounts, delete the old ones in CTFd under Admin Panel > Users and Teams.
 - To leave CTFd out (smaller images, less RAM), set `RIPPLE_ENABLE_CTFD=0`.
 
 ### 4.10 — CyberChef (`65-cyberchef.sh`)
