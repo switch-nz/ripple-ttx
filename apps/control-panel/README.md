@@ -2,7 +2,7 @@
 
 Runs an exercise: clock, scheduled and manual injects (email, files, websites, social media posts, news stories), participant accounts, website defacement and outage, soft reset.
 Python and one web page, no dependencies. Code is in `src/`; `src/README.md` is the full manual.
-Includes 19 exercise packs, across five sectors and six incident types. `exercises/README.md` lists them.
+Includes 24 exercise packs, across five sectors and seven incident types. `exercises/README.md` lists them.
 
 **Run safely:** `python3 ripple_panel.py --dry-run`, then http://localhost:8088. Dry-run changes nothing on the system.
 

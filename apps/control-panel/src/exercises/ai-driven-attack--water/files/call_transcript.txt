@@ -1,0 +1,25 @@
+TRAINING EXERCISE - this call is invented
+
+IT SERVICE DESK - CALL WRITTEN OUT FROM THE RECORDING
+Started 04:58, ended 05:12. The caller's number was hidden.
+
+DESK    Service desk, good morning.
+CALLER  Hi, it's Ruta Salveson (Network Operations Manager). Sorry to ring so early.
+DESK    No problem. What's wrong?
+CALLER  I'm locked out, and I have to be ready before everyone gets in.
+DESK    Can I take your staff number?
+CALLER  Of course. (gives the right number)
+DESK    And your manager's name?
+CALLER  (gives the right name straight away)
+DESK    Thanks. You sound tired!
+CALLER  Ha. Yes. It's been a long week.
+DESK    I should really ring you back on your work phone.
+CALLER  I understand. I'm away from my desk and I have to be ready before everyone gets in.
+DESK    OK. I'll read you a temporary password.
+CALLER  Thank you. You've been very helpful. Is there anything else you need from me?
+
+NOTES FROM THE SERVICE DESK
+- The voice sounded exactly right.
+- There was a short pause before every answer, always about the same length.
+- They used the same sentence twice, word for word.
+- There was no background noise at all.

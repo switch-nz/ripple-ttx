@@ -139,9 +139,9 @@ try:
     for offered in (sectors, incidents):
         check("each choice is offered once", len(offered) == len({s.lower() for s in offered}), offered)
         print("Choices:", ", ".join(offered))
-    everywhere = ("Insider threat", "Ransomware", "Third-party breach")
+    everywhere = ("AI-driven attack", "Insider threat", "Ransomware", "Third-party breach")
     gaps = [(s, i) for s in sectors for i in everywhere if not panel.matching_exercises(s, i)]
-    check("every sector has the three main incident types", not gaps, gaps)
+    check("every sector has the four main incident types", not gaps, gaps)
     clashes = [(s, i) for s in sectors for i in incidents if len(panel.matching_exercises(s, i)) > 1]
     check("a sector and an incident type lead to one exercise", not clashes, clashes)
     ok, msg = quietly(panel.finish_setup, {"platform_name": "RIPPLE", "sector": "Water", "incident_type": "Email fraud"}, "")

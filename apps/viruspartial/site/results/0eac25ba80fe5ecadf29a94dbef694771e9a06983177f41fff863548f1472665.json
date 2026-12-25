@@ -1,0 +1,171 @@
+{
+  "sha256": "0eac25ba80fe5ecadf29a94dbef694771e9a06983177f41fff863548f1472665",
+  "sha1": "8b237526b6f21af91a47c391613826aff715eb74",
+  "md5": "bbf0ae26568a50bd72954d9ad2a3a801",
+  "size": 25400,
+  "engines": [
+    {
+      "name": "Aegisline",
+      "verdict": "malicious",
+      "label": "Trojan.VoiceAgent"
+    },
+    {
+      "name": "Baltrum",
+      "verdict": "clean"
+    },
+    {
+      "name": "Brackenfold",
+      "verdict": "malicious",
+      "label": "Trojan.VoiceAgent"
+    },
+    {
+      "name": "Cinderwall",
+      "verdict": "clean"
+    },
+    {
+      "name": "Corvane",
+      "verdict": "malicious",
+      "label": "Trojan.VoiceAgent"
+    },
+    {
+      "name": "Dunlinscan",
+      "verdict": "malicious",
+      "label": "Trojan.VoiceAgent"
+    },
+    {
+      "name": "Ebbtide AV",
+      "verdict": "malicious",
+      "label": "Trojan.VoiceAgent"
+    },
+    {
+      "name": "Fernlock",
+      "verdict": "clean"
+    },
+    {
+      "name": "Gannetry",
+      "verdict": "malicious",
+      "label": "Trojan.VoiceAgent"
+    },
+    {
+      "name": "Halyard Scan",
+      "verdict": "malicious",
+      "label": "Trojan.VoiceAgent"
+    },
+    {
+      "name": "Ironmoss",
+      "verdict": "malicious",
+      "label": "Trojan.VoiceAgent"
+    },
+    {
+      "name": "Kestavar",
+      "verdict": "malicious",
+      "label": "Trojan.VoiceAgent"
+    },
+    {
+      "name": "Lanternfin",
+      "verdict": "clean"
+    },
+    {
+      "name": "Marrowgate",
+      "verdict": "clean"
+    },
+    {
+      "name": "Nightjarre",
+      "verdict": "malicious",
+      "label": "Trojan.VoiceAgent"
+    },
+    {
+      "name": "Ostlery",
+      "verdict": "malicious",
+      "label": "Trojan.VoiceAgent"
+    },
+    {
+      "name": "Peatguard",
+      "verdict": "malicious",
+      "label": "Trojan.VoiceAgent"
+    },
+    {
+      "name": "Quillonex",
+      "verdict": "malicious",
+      "label": "Trojan.VoiceAgent"
+    },
+    {
+      "name": "Rookwatch",
+      "verdict": "malicious",
+      "label": "Trojan.VoiceAgent"
+    },
+    {
+      "name": "Saltmarsh AV",
+      "verdict": "malicious",
+      "label": "Trojan.VoiceAgent"
+    },
+    {
+      "name": "Stoatline",
+      "verdict": "clean"
+    },
+    {
+      "name": "Tarnfield",
+      "verdict": "malicious",
+      "label": "Trojan.VoiceAgent"
+    },
+    {
+      "name": "Thrumcap",
+      "verdict": "malicious",
+      "label": "Trojan.VoiceAgent"
+    },
+    {
+      "name": "Umberlock",
+      "verdict": "clean"
+    },
+    {
+      "name": "Vetchley",
+      "verdict": "malicious",
+      "label": "Trojan.VoiceAgent"
+    },
+    {
+      "name": "Wharfinger",
+      "verdict": "malicious",
+      "label": "Trojan.VoiceAgent"
+    },
+    {
+      "name": "Yarrowseal",
+      "verdict": "clean"
+    },
+    {
+      "name": "Zephyrine",
+      "verdict": "clean"
+    }
+  ],
+  "name": "desk_helper_agent.exe",
+  "type": "Windows program (64-bit)",
+  "summary": "Lets an AI tool use a computer as if it were a person. It is disguised as a help desk program.",
+  "firstSeen": "2026-11-28 02:10 UTC",
+  "lastChecked": "2026-12-14 09:25 UTC",
+  "behaviour": [
+    "Pretends to be a help desk program.",
+    "Sends a picture of the screen to an outside address every second.",
+    "Waits for instructions, then clicks and types on its own.",
+    "Keeps notes on what it has done."
+  ],
+  "network": [
+    {
+      "value": "203.0.113.146",
+      "note": "Sends screen pictures and receives instructions"
+    },
+    {
+      "value": "notes.tallowick.example",
+      "note": "Stores the notes it writes"
+    }
+  ],
+  "notes": [
+    {
+      "author": "night_shift_ir",
+      "date": "2026-12-03",
+      "text": "The notes it writes are very sure of themselves, and about half of them are wrong. Check everything before you repeat it."
+    }
+  ],
+  "details": {
+    "Signed by": "Not signed",
+    "Built": "2026-11-27"
+  }
+}

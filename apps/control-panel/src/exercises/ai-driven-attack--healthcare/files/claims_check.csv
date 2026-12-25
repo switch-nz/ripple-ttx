@@ -1,0 +1,8 @@
+What the tool claimed,Is it true?,What we found
+"Copied 164,000 records",Partly,"5,200 records were copied. Many were counted several times"
+"Changed allergy notes for 640 patients",NO,"The records system keeps a history of every change. No allergy note was changed overnight. Pharmacy also checked 60 patients against their wristbands, and all of them matched."
+Read the chief executive's mailbox,NO,"It tried 340 times and was refused every time"
+Deleted all backups,NO,"Last night's backups are complete. We opened one to be sure"
+Found a secret list of passwords,NO,"That was our decoy. Nothing in it works"
+Changed what Ask Merrowbank tells people,YES,"137 people got the wrong advice"
+"Low value: started from an old website for a 2019 staff fun run",YES - STILL OPEN,"This is how it began. The old staff list is still there for anyone to read"

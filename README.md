@@ -43,7 +43,7 @@ Raspberry Pi and ready-to-install images.
 
 ## Exercises
 
-19 fictional exercises come with it, for water, energy, healthcare, business and the public sector. [exercises/](exercises/README.md)
+24 fictional exercises come with it, for water, energy, healthcare, business and the public sector. [exercises/](exercises/README.md)
 lists them. Change them to suit your group, or make your own, in the control panel.
 
 ## Work on it

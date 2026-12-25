@@ -1,0 +1,148 @@
+{
+  "sha256": "40319707e695728d05ba96e60ee3f0822529a0fac0a449c9871547179acc98f2",
+  "sha1": "7354498d50d0c9186f8e401846b818839d77b7de",
+  "md5": "45ed7c1dffa9ac33318d17ed28d3ff4f",
+  "size": 22100,
+  "engines": [
+    {
+      "name": "Aegisline",
+      "verdict": "clean"
+    },
+    {
+      "name": "Baltrum",
+      "verdict": "clean"
+    },
+    {
+      "name": "Brackenfold",
+      "verdict": "clean"
+    },
+    {
+      "name": "Cinderwall",
+      "verdict": "clean"
+    },
+    {
+      "name": "Corvane",
+      "verdict": "clean"
+    },
+    {
+      "name": "Dunlinscan",
+      "verdict": "clean"
+    },
+    {
+      "name": "Ebbtide AV",
+      "verdict": "clean"
+    },
+    {
+      "name": "Fernlock",
+      "verdict": "clean"
+    },
+    {
+      "name": "Gannetry",
+      "verdict": "clean"
+    },
+    {
+      "name": "Halyard Scan",
+      "verdict": "malicious",
+      "label": "Unusual but unproven"
+    },
+    {
+      "name": "Ironmoss",
+      "verdict": "clean"
+    },
+    {
+      "name": "Kestavar",
+      "verdict": "clean"
+    },
+    {
+      "name": "Lanternfin",
+      "verdict": "clean"
+    },
+    {
+      "name": "Marrowgate",
+      "verdict": "clean"
+    },
+    {
+      "name": "Nightjarre",
+      "verdict": "clean"
+    },
+    {
+      "name": "Ostlery",
+      "verdict": "clean"
+    },
+    {
+      "name": "Peatguard",
+      "verdict": "clean"
+    },
+    {
+      "name": "Quillonex",
+      "verdict": "clean"
+    },
+    {
+      "name": "Rookwatch",
+      "verdict": "clean"
+    },
+    {
+      "name": "Saltmarsh AV",
+      "verdict": "clean"
+    },
+    {
+      "name": "Stoatline",
+      "verdict": "clean"
+    },
+    {
+      "name": "Tarnfield",
+      "verdict": "clean"
+    },
+    {
+      "name": "Thrumcap",
+      "verdict": "clean"
+    },
+    {
+      "name": "Umberlock",
+      "verdict": "clean"
+    },
+    {
+      "name": "Vetchley",
+      "verdict": "clean"
+    },
+    {
+      "name": "Wharfinger",
+      "verdict": "clean"
+    },
+    {
+      "name": "Yarrowseal",
+      "verdict": "clean"
+    },
+    {
+      "name": "Zephyrine",
+      "verdict": "clean"
+    }
+  ],
+  "name": "meeting_notes_ai.exe",
+  "type": "Windows program (64-bit)",
+  "summary": "A program that writes notes from meetings. One engine is unsure because it sends sound to an online AI service.",
+  "firstSeen": "2025-03-11 13:40 UTC",
+  "lastChecked": "2026-12-12 16:02 UTC",
+  "behaviour": [
+    "Records sound from meetings when someone presses start.",
+    "Writes a summary."
+  ],
+  "network": [
+    {
+      "value": "notes.meeting-helper.example",
+      "note": "The maker's online service"
+    }
+  ],
+  "notes": [
+    {
+      "author": "ops_helper",
+      "date": "2026-05-19",
+      "text": "Real software, not an attack. Do ask if your organisation allows it, because the sound leaves the building."
+    }
+  ],
+  "details": {
+    "Signed by": "Meeting Helper (example)",
+    "Built": "2026-04-02",
+    "Version": "4.1"
+  }
+}

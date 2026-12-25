@@ -1,0 +1,8 @@
+What the tool claimed,Is it true?,What we found
+"Copied {{data_count}} records",Partly,"{{real_count}} records were copied. Many were counted several times"
+"{{false_claim_cap}}",NO,"{{false_check}}"
+Read the chief executive's mailbox,NO,"It tried 340 times and was refused every time"
+Deleted all backups,NO,"Last night's backups are complete. We opened one to be sure"
+Found a secret list of passwords,NO,"That was our decoy. Nothing in it works"
+Changed what {{bot_name}} tells people,YES,"137 people got the wrong advice"
+"Low value: started from {{old_site}}",YES - STILL OPEN,"This is how it began. The old staff list is still there for anyone to read"
