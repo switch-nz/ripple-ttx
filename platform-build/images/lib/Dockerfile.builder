@@ -1,4 +1,5 @@
-FROM ubuntu:26.04
+ARG BUILDER_IMAGE
+FROM ${BUILDER_IMAGE}
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       xorriso curl ca-certificates openssl xz-utils \

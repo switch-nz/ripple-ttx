@@ -45,8 +45,8 @@ Output: `output-ripple-ttx/ripple-ttx.ova` plus a `.sha256`.
 - **Stuck at "Waiting for SSH":** set `headless = false` and watch the installer.
   Some SSH auth failures during the install are normal (the live installer runs
   its own sshd), and Packer keeps retrying.
-- **ISO 404:** Ubuntu removes old point releases. Update `iso_url` and `iso_checksum`
-  to the current 26.04.x live-server ISO.
+- **ISO 404:** Ubuntu removes old point releases. Update `iso_url`, and `UBUNTU_AMD64_ISO_SHA256`
+  in `../images/defaults.env`, to the current 26.04.x live-server ISO.
 - **Changing the password:** set both `ssh_password` and `ssh_password_hash`
   (`openssl passwd -6 'new-password'`). The installer needs the hash and Packer needs the plain text.
 - **Packer's HTTP server unreachable on VirtualBox 7:** add

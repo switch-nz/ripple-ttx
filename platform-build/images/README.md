@@ -51,7 +51,7 @@ Silicon).
 ## How it works
 
 1. **Base images** (`fetch-base.sh`): the official Ubuntu live-server ISOs and
-   the Pi image are downloaded and checked against Ubuntu's `SHA256SUMS`. Each
+   the Pi image are downloaded and checked against the checksums in `defaults.env`. Each
    one's published package manifest is saved.
 2. **Offline repo** (`fetch-debs.sh`): a local apt repository holds two things:
    - everything in `provision/config/packages.list`, plus dependencies;
@@ -110,14 +110,39 @@ for participants is the same everywhere until you finish the set-up wizard.
 
 ## Bumping versions
 
-Edit `defaults.env`:
+Nothing RIPPLE downloads updates by itself, so check for security fixes before each release. Every version in
+`defaults.env` has a checksum beside it, and a download that doesn't match stops the build. Change both together:
 
-- **Ubuntu point release:** change `UBUNTU_VERSION` and both base URLs. Ubuntu
-  removes old point releases from its download servers, so a stale pin fails
-  with a clear "not listed in SHA256SUMS" error.
-- **Roundcube:** change `ROUNDCUBE_VERSION`.
+- **WordPress, WP-CLI, Roundcube, CyberChef:** download the new version from the address in `lib/fetch-payload.sh`,
+  run `sha256sum <file>`, and compare it with what the project publishes if it does.
+- **CTFd, MariaDB, Redis, and the build tools' images:** `docker buildx imagetools inspect <name:tag>` shows the
+  digest. Use the one at the top, which covers every kind of computer. `BINFMT_IMAGE` is in `.github/workflows/release.yml` too.
+- **Ubuntu point release:** change `UBUNTU_VERSION`, both base URLs and the three checksums, which are in the
+  `SHA256SUMS` file at each address. Also change `iso_url` in `../packer/ripple.pkr.hcl`. Ubuntu removes old point
+  releases from its download servers, so an old one stops working.
 
-Also change the Packer equivalents in `../packer/ripple.pkr.hcl`.
+Ubuntu's packages aren't in this list. They're the newest at build time, and `apt` checks Ubuntu's signature on them.
+
+## Signing updates
+
+Each version has a list of its files' checksums, signed with a private key. A server that has had a signed version only
+installs updates signed with the same key. The check needs no internet. Without a key everything still builds, but a
+server that has had a signed version refuses it.
+
+To make the key, once, in a terminal (Git Bash on Windows):
+
+```bash
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out ripple-signing-key.pem
+gh secret set RIPPLE_SIGNING_KEY --repo switch-nz/ripple-ttx < ripple-signing-key.pem
+```
+
+Keep `ripple-signing-key.pem` in a password manager, then delete the file. Never put it in the repository or a chat.
+
+- **If it's lost,** servers can't take another update. They need the new image, then a backup restored.
+- **If someone else gets it,** they can make updates that servers accept, so replace it the same way.
+- Its public half goes into every image by itself. To give it to servers set up with `install.sh` as well, save it as
+  `platform-build/provision/config/update-key.pem`. The build then stops if the secret doesn't match it.
+- **If you publish your own version of RIPPLE,** use your own key, and replace that file if it's there.
 
 ## Files
 
@@ -125,7 +150,8 @@ Also change the Packer equivalents in `../packer/ripple.pkr.hcl`.
 build.sh                  host entry point (Docker)
 defaults.env              versions, URLs, default accounts
 lib/Dockerfile.builder    build tools container (ubuntu:26.04)
-lib/fetch-payload.sh      WP-CLI, WordPress, Roundcube
+lib/fetch-payload.sh      WP-CLI, WordPress, Roundcube, CyberChef, checksum-verified
+lib/sign.sh               lists and signs a version's files
 lib/fetch-base.sh         Ubuntu ISO / Pi image + manifest, checksum-verified
 lib/fetch-debs.sh         offline apt repo (runs as the target architecture)
 lib/stage.sh              assembles /ripple: payload, autoinstall, Pi user-data

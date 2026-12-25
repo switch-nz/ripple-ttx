@@ -34,21 +34,49 @@ ripple_packages() {
   grep -Ev '^\s*(#|$)' "$RIPPLE_CONFIG_DIR/packages.list" | awk '{print $1}'
 }
 
-# fetch <url> <dest>: use the cached copy if present, otherwise download
+# matches <file> <sha256>
+matches() { [[ -s "$1" && -n "$2" && "$(sha256sum < "$1")" == "$2  -" ]]; }
+
+# fetch <url> <dest> <sha256>: use the cached copy if it's the right one, otherwise download it.
+# Anything that doesn't match its checksum is never used.
 fetch() {
-  local url="$1" dest="$2"
-  if [[ -s "$dest" ]]; then
+  local url="$1" dest="$2" sum="${3:-}"
+  if [[ ! "$sum" =~ ^[0-9a-f]{64}$ ]]; then
+    echo "ERROR: there is no checksum for $(basename "$dest"). Add it to images/defaults.env" >&2
+    return 1
+  fi
+  if matches "$dest" "$sum"; then
     echo "    using cached $(basename "$dest")"
     return 0
   fi
   if [[ "$RIPPLE_OFFLINE" == 1 ]]; then
-    echo "ERROR: offline and $dest is missing from the image payload" >&2
+    echo "ERROR: offline, and $dest is missing or isn't the version RIPPLE was built with" >&2
     return 1
   fi
+  echo "    fetching $(basename "$dest")"
   install -d "$(dirname "$dest")"
   # Tries again when a download fails, or stops moving for a minute
   curl -fsSL --connect-timeout 30 --speed-limit 1 --speed-time 60 --retry 3 -o "$dest.part" "$url"
+  if ! matches "$dest.part" "$sum"; then
+    echo "ERROR: $url isn't the file it should be, so it wasn't used." >&2
+    echo "       checksum expected: $sum" >&2
+    echo "       checksum received: $(sha256sum < "$dest.part" | cut -c1-64)" >&2
+    rm -f "$dest.part"
+    return 1
+  fi
   mv "$dest.part" "$dest"
+}
+
+# pull_image <name:tag@sha256:...> [platform]: downloads a Docker image, which Docker checks
+# against that checksum, and gives it its plain name
+pull_image() {
+  local plain="${1%@*}"
+  if [[ ! "$1" =~ @sha256:[0-9a-f]{64}$ ]]; then
+    echo "ERROR: there is no checksum for the Docker image $1. Add it to images/defaults.env" >&2
+    return 1
+  fi
+  docker pull -q ${2:+--platform "$2"} "${plain%:*}@${1#*@}"
+  docker tag "${plain%:*}@${1#*@}" "$plain"
 }
 
 # trim <text>: without the spaces around it. (xargs would do, but it stops at
@@ -86,9 +114,12 @@ check_components() {
 # installer_settings: what the scripts need to know, to run them again later. Kept in build.env
 installer_settings() {
   local v
+  # By their plain names, because images loaded from a file don't keep their checksums
+  local CTFD_IMAGE="${CTFD_IMAGE%@*}" CTFD_DB_IMAGE="${CTFD_DB_IMAGE%@*}" CTFD_CACHE_IMAGE="${CTFD_CACHE_IMAGE%@*}"
   for v in RIPPLE_TLD RIPPLE_DOMAIN MAIL_DOMAIN WP_ADMIN_USER WP_ADMIN_PASSWORD WP_ADMIN_EMAIL \
            PARTICIPANT_SMB_USER PARTICIPANT_SMB_PASSWORD ${!RIPPLE_ENABLE_@} RIPPLE_SOCIAL_SITES CTFD_USER_MODE RIPPLE_USER \
-           ROUNDCUBE_VERSION CYBERCHEF_VERSION CYBERCHEF_COMMIT CTFD_IMAGE CTFD_DB_IMAGE CTFD_CACHE_IMAGE \
+           WORDPRESS_VERSION WORDPRESS_SHA256 WP_CLI_VERSION WP_CLI_SHA256 ROUNDCUBE_VERSION ROUNDCUBE_SHA256 \
+           CYBERCHEF_VERSION CYBERCHEF_COMMIT CYBERCHEF_SHA256 CTFD_IMAGE CTFD_DB_IMAGE CTFD_CACHE_IMAGE \
            RIPPLE_VERSION RIPPLE_GIT_SHA; do
     printf '%s=%q\n' "$v" "${!v}"
   done

@@ -13,7 +13,7 @@ PHP_VER="$(cat /etc/ripple/php-version)"
 
 RC_TGZ="$RIPPLE_CACHE/roundcubemail-${ROUNDCUBE_VERSION}-complete.tar.gz"
 fetch "https://github.com/roundcube/roundcubemail/releases/download/${ROUNDCUBE_VERSION}/roundcubemail-${ROUNDCUBE_VERSION}-complete.tar.gz" \
-      "$RC_TGZ"
+      "$RC_TGZ" "$ROUNDCUBE_SHA256"
 rm -rf "$RC"; install -d "$RC"
 tar -xzf "$RC_TGZ" -C "$RC" --strip-components=1
 rm -rf "$RC/installer"

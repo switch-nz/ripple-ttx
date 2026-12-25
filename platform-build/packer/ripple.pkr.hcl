@@ -5,7 +5,7 @@
 packer {
   required_plugins {
     virtualbox = {
-      version = ">= 1.1.0"
+      version = "1.1.6"
       source  = "github.com/hashicorp/virtualbox"
     }
   }
@@ -19,8 +19,8 @@ variable "vm_name" {
 }
 
 // Ubuntu Server LTS — the same base as the ISO and Pi images.
-// When a newer point release ships, bump both values (older point releases are
-// eventually removed from releases.ubuntu.com).
+// When a newer point release ships, change this and images/defaults.env (older point
+// releases are eventually removed from releases.ubuntu.com).
 variable "iso_url" {
   type    = string
   default = "https://releases.ubuntu.com/26.04.1/ubuntu-26.04.1-live-server-amd64.iso"
@@ -28,7 +28,7 @@ variable "iso_url" {
 
 variable "iso_checksum" {
   type    = string
-  default = "file:https://releases.ubuntu.com/26.04.1/SHA256SUMS"
+  default = "" // empty: UBUNTU_AMD64_ISO_SHA256 in images/defaults.env
 }
 
 variable "cpus" {
@@ -113,7 +113,7 @@ source "virtualbox-iso" "ripple" {
   vm_name       = var.vm_name
   guest_os_type = "Ubuntu_64"
   iso_url       = var.iso_url
-  iso_checksum  = var.iso_checksum
+  iso_checksum  = var.iso_checksum != "" ? var.iso_checksum : "sha256:${local.defaults["UBUNTU_AMD64_ISO_SHA256"]}"
 
   cpus                 = var.cpus
   memory               = var.memory
@@ -174,7 +174,8 @@ locals {
   }
   // Settings that only matter to the image builder are not passed in
   build_only = ["RIPPLE_USER", "RIPPLE_PASSWORD", "UBUNTU_VERSION", "UBUNTU_CODENAME",
-                "UBUNTU_AMD64_BASE", "UBUNTU_PORTS_BASE", "BUILDER_IMAGE"]
+                "UBUNTU_AMD64_BASE", "UBUNTU_PORTS_BASE", "UBUNTU_AMD64_ISO_SHA256", "UBUNTU_ARM64_ISO_SHA256",
+                "UBUNTU_PI_IMAGE_SHA256", "BUILDER_IMAGE", "BINFMT_IMAGE"]
 
   // Packer variables (passwords, names) override defaults.env — later entries win
   env = concat(

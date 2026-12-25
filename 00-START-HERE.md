@@ -86,6 +86,7 @@ This repository is public, so these matter before you publish a release for othe
   setup wizard. All the other passwords are generated.
 - Don't publish the VirtualBox image as it is. It is set up before it's shared, so every copy would have the same generated passwords.
   The ISO and Raspberry Pi images are fine, because they set themselves up on first start.
+- Add the key that updates are signed with, before anyone else has a server: see "Signing updates" in `platform-build/images/README.md`.
 - Choose a licence. The webmail plugin is GPLv3+ and the CTFd theme is Apache 2.0, so check they fit it.
 - Decide whether to keep names and looks close to real products: the names Fakebook and VirusPartial, and
   the Outlook and Gmail webmail themes.

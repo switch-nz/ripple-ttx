@@ -115,7 +115,7 @@ const Care = (() => {
       : `<h3>${again ? "Install this version again?" : `Update to RIPPLE ${esc(f.version)}?`}</h3>
         <p>${again ? `This server already has RIPPLE ${esc(f.version)}. Installing it again can fix a part that has stopped working.` : "Everything you've set up is kept."} Email, websites and slides stop for a few minutes, so don't do this while people are using them.</p>
         <p class="small muted">A backup is made first. If the update doesn't work, the server goes back to the version it has now by itself.</p>
-        <p class="small muted">An update can change anything on this server. Only use files from RIPPLE's own downloads page.</p>`);
+        <p class="small muted">${f.checked ? "RIPPLE checks that the whole update is genuine before it changes anything." : "This server can't check who made this update, and an update can change anything on it. Only use files from RIPPLE's own downloads page."}</p>`);
     $(".modal").insertAdjacentHTML("beforeend", `<div class="row" style="margin-top:14px"><button class="btn ghost" data-act="close">Cancel</button><span class="spacer"></span>
       <button class="btn primary" data-act="ca-go" data-do="${restore ? "restore" : "update"}" data-file="${esc(f.file)}">${restore ? "Restore it" : again ? "Install it again" : "Update"}</button></div>`);
   }
