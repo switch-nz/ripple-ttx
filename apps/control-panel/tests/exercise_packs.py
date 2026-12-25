@@ -168,6 +168,23 @@ try:
     quietly(panel.save_site_content)
     check("if the copy fails, the facilitator is told and nothing is offered", step()["disabled"] and "won't undo" in str(panel.state["log"]))
 
+    # The CTF's scores
+    scores = lambda: next((s for s in panel.reset_preview() if s["id"] == "ctf"), None)
+    check("without a CTF, the reset doesn't mention its scores", scores() is None and quietly(panel.reset, ["ctf"]) == [])
+    panel.cfg["ctf_reset_command"] = "clear-scores"
+    panel.run = lambda cmd, **kw: (asked.append(cmd), (works, "said no"))[1]
+    report = quietly(panel.reset, ["ctf"])
+    check("a problem clearing the scores is reported", scores()["default"] and asked[-1] == "clear-scores" and not report[0]["ok"] and report[0]["msg"] == "said no", report)
+    works = True
+    check("the reset clears the scores", quietly(panel.reset, ["ctf"])[0]["ok"])
+    asked.clear()
+    quietly(panel.clear_last_run)
+    check("so does changing the exercise", "clear-scores" in asked, asked)
+    asked.clear()
+    quietly(panel.reset, ["ctf"], "blue")
+    check("resetting one team leaves the scores alone", not asked and "ctf" not in [s["id"] for s in panel.reset_preview("blue")], asked)
+    panel.cfg["ctf_reset_command"] = ""
+
     # Social media and news: every team shares them, so each post goes up once
     fake = tmp / "ripple-social"
     fake.write_text(f"#!/bin/sh\necho \"$1 $(cat)\" >> {tmp}/posted\n[ ! -e {tmp}/broken ] || {{ echo 'the site is down' >&2; exit 1; }}\n")

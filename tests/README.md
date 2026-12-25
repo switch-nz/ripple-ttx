@@ -22,6 +22,7 @@ GitHub runs these on every pull request and before every release. You can run th
 | `python3 apps/control-panel/tests/care.py` | Backups, restoring and updating on the Settings tab, with a stand-in doing the work | Playwright, Chrome |
 | `python3 apps/control-panel/tests/mailboxes.py` | Choosing a mailbox for each role or for each person | Playwright, Chrome |
 | `python3 apps/control-panel/tests/settings.py` | The Settings tab, the facilitator's login and the reminders, on a computer and a phone. Changes nothing | Playwright, Chrome |
+| `python3 apps/control-panel/tests/people.py` | Co-facilitators' and observers' logins: what each can see and do, what the server refuses, and whose name goes on a note | Playwright, Chrome |
 | `python3 apps/control-panel/tests/builder.py` | Making, editing, sharing and running an exercise in the builder, and refusing harmful files | Playwright, Chrome |
 | `sudo python3 tests/check-installed-server.py --wipe` | A whole exercise on an installed server, the reset, two teams side by side, then the first-start wizard | A new **test** RIPPLE server. It wipes participants and changes the password |
 | `python3 tests/check-update-signing.py` | That an update which is unsigned, signed by someone else, changed or incomplete is refused, and that a download which doesn't match its checksum is never used. `check-platform.sh` runs it too | Bash, OpenSSL |

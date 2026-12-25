@@ -20,7 +20,6 @@ import base64
 import fnmatch
 import getpass
 import hashlib
-import hmac
 import ipaddress
 import json
 import mimetypes
@@ -49,6 +48,7 @@ import exercise_builder
 from care import CHUNK, Care, CareProblem
 from exercise_builder import SOCIAL_SITES, Builder, Refused
 from exercise_report import Problem, Reports
+from people import People, PeopleProblem, admin_hash, admin_verify, gen_password
 from ready_check import ReadyCheck
 from team_log import TeamLog
 from team_sheets import Sheets
@@ -129,6 +129,7 @@ DEFAULT_CONFIG = {
     "social_command": "",                 # run with "publish" to post an inject's posts and stories, and "refresh" when an exercise starts. Blank = none on this server
     # Reset
     "site_content_command": "",           # run with "save" when an exercise starts and "restore" on a reset, to undo what was written on websites
+    "ctf_reset_command": "",              # clears the CTF's scores on a reset. Blank = no CTF on this server
     "reset_extra_paths": [],
     "reset_commands": [],
     # System
@@ -140,6 +141,7 @@ DEFAULT_CONFIG = {
     "social_signup": True,                # whether participants can make their own accounts on the social sites
     "admin_user": "ripple",
     "admin_password_hash": "",
+    "admin_people": [],                   # co-facilitators' and observers' logins (people.py)
 }
 EDITABLE = [k for k in DEFAULT_CONFIG if not k.startswith("admin_")]
 DEFAULT_PASSWORD = "ripple"  # every new server's, by the project owner's choice. The panel asks for a new one until it's changed
@@ -148,7 +150,6 @@ EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
 DEFAULT_VHOST_MATCH = r"^[a-z0-9_-]+(\.[a-z0-9_-]+)+$"  # a <name>.<tld>-style folder, at least one dot
 # Lines of the logins file that stay on the server: its own account, and what only its software uses
 PRIVATE_LOGINS = re.compile(r"^(Server sign-in|Control panel)\b|\bdbpass=")
-PW_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
 SESSION_TTL = 12 * 3600
 LOGO_RE = re.compile(r"data:image/png;base64,[A-Za-z0-9+/]+={0,2}")
 MAX_LOGO_CHARS = 1_200_000
@@ -171,30 +172,11 @@ def slug(s: str) -> str:
     return re.sub(r"[^A-Za-z0-9._-]+", "_", str(s)).strip("_") or "x"
 
 
-def gen_password() -> str:
-    return "-".join("".join(secrets.choice(PW_ALPHABET) for _ in range(4)) for _ in range(3))
-
-
 def ssha512(pw: str) -> str:
     """Dovecot {SSHA512} scheme: base64(sha512(pw + salt) + salt)."""
     salt = os.urandom(8)
     digest = hashlib.sha512(pw.encode("utf-8") + salt).digest()
     return "{SSHA512}" + base64.b64encode(digest + salt).decode("ascii")
-
-
-def admin_hash(pw: str) -> str:
-    salt, it = secrets.token_hex(16), 200_000
-    h = hashlib.pbkdf2_hmac("sha256", pw.encode(), salt.encode(), it).hex()
-    return f"pbkdf2_sha256${it}${salt}${h}"
-
-
-def admin_verify(pw: str, stored: str) -> bool:
-    try:
-        _, it, salt, h = stored.split("$")
-        calc = hashlib.pbkdf2_hmac("sha256", pw.encode(), salt.encode(), int(it)).hex()
-        return hmac.compare_digest(calc, h)
-    except Exception:
-        return False
 
 
 def atomic_write(path: Path, data: str, default_mode: int = 0o644) -> None:
@@ -258,12 +240,13 @@ class Panel:
         self.lock = threading.RLock()
         self.config_path = config_path
         self.cli_dry = cli_dry
-        self.cfg = dict(DEFAULT_CONFIG)
+        self.cfg = dict(DEFAULT_CONFIG, admin_people=[])
         if config_path.exists():
             self.cfg.update(json.loads(config_path.read_text(encoding="utf-8")))
         else:
             self.save_config()
-        self.sessions: dict = {}
+        self.sessions: dict = {}  # {cookie: {"until": time, "id": whose it is, blank for the main login}}
+        self.people = People(self)
         self._default_login = ("", False)  # a password hash, and whether it's the default password
         self.services: dict = {}
         self.net: dict = {}  # the server's address, whether it's fixed, and when a change that isn't kept will be undone
@@ -571,11 +554,11 @@ class Panel:
                 return ""
             why = "Adding teams" if teams else "Going back to one group"
         return (f"{why} clears what the last run left behind: messages in the mailboxes, shared files, changes to the exercise's websites, "
-                "social media posts and accounts, and news stories. This can't be undone. Copy anything you want to keep first. The run's report is kept.")
+                "social media posts and accounts, " + ("CTF scores, " if self.cfg.get("ctf_reset_command") else "") + "and news stories. This can't be undone. Copy anything you want to keep first. The run's report is kept.")
 
     def clear_last_run(self) -> None:
         """Nothing of the last group's is left for the next one. The exercise's websites are made again too."""
-        report = self.reset(["run", "mail", "shares", "web", "content", "paths", "commands"])
+        report = self.reset(["run", "mail", "shares", "web", "content", "ctf", "paths", "commands"])
         with self.lock:
             if all(r["ok"] for r in report):
                 self.state["used"] = False
@@ -2189,6 +2172,9 @@ class Panel:
                         "Anything written or added since then is deleted." if kept else
                         "Nothing to undo: no exercise has started since the last reset" if self.cfg.get("site_content_command") else
                         "Not available on this server")},
+            *([{"id": "ctf", "label": "Clear the CTF scores", "default": True,
+                "detail": "Every team starts again from zero. Challenges, and the accounts and teams people made, are kept."}]
+              if self.cfg.get("ctf_reset_command") else []),
             {"id": "paths", "label": "Clear extra state paths", "default": bool(extra), "disabled": not extra,
              "detail": ", ".join(extra) if extra else "None configured (Settings - Reset)"},
             {"id": "commands", "default": True,
@@ -2325,6 +2311,9 @@ class Panel:
                 with self.lock:
                     self.state["site_content_at"] = 0
             report.append({"step": "News and pages", "ok": ok, "msg": "Back as they were when the exercise started" if ok else msg})
+        if "ctf" in steps and self.cfg.get("ctf_reset_command"):
+            ok, msg = self.run(self.cfg["ctf_reset_command"])
+            report.append({"step": "CTF", "ok": ok, "msg": "Scores cleared" if ok and not self.dry else msg})
         if "paths" in steps:
             for p in self.cfg.get("reset_extra_paths", []):
                 try:
@@ -2428,7 +2417,7 @@ class Panel:
             return False, f"The clock couldn't be set. ({msg})"
         jump = now() - before - (time.monotonic() - steady)
         for tok in self.sessions:
-            self.sessions[tok] += jump  # or a big correction would sign everyone out
+            self.sessions[tok]["until"] += jump  # or a big correction would sign everyone out
         self.log("info", "Server's clock set")
         self.save_state()
         return True, "The server's clock is set"
@@ -2620,16 +2609,17 @@ class Panel:
             return "Choose a password with at least 8 characters."
         if not pw and user != self.cfg["admin_user"] and self.default_login():
             return "Choose a new password too."
+        if self.people.taken(user):
+            return "Someone else's login has that username. Choose another."
         return ""
 
     def set_login(self, user: str, pw: str, keep_session: str) -> None:
-        """Also signs out everyone else, because every new server starts with the same login."""
+        """Also signs out everyone else who used it, because every new server starts with the same login."""
         self.cfg["admin_user"] = user
         if pw:
             self.cfg["admin_password_hash"] = admin_hash(pw)
         self.save_config()
-        for tok in [t for t in self.sessions if t != keep_session]:
-            self.sessions.pop(tok, None)
+        self.people.sign_out("", keep_session)
 
     def finish_setup(self, d: dict, session: str):
         """Checks every answer before changing anything."""
@@ -2803,20 +2793,33 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             shutil.copyfileobj(f, self.wfile, CHUNK)
 
+    who = None  # who's asking, once session() has found out
+
     def session(self):
         cookie = self.headers.get("Cookie", "")
         m = re.search(r"rp_session=([A-Za-z0-9_-]+)", cookie)
         if not m:
             return None
-        exp = self.panel.sessions.get(m.group(1))
-        if not exp or exp < now():
+        found = self.panel.sessions.get(m.group(1))
+        self.who = self.panel.people.get(found["id"]) if found and found["until"] >= now() else None
+        if not self.who:
             self.panel.sessions.pop(m.group(1), None)
             return None
         return m.group(1)
 
-    def new_session_headers(self):
+    def kept_out(self, path) -> bool:
+        """Answers for a request from someone who isn't signed in, or whose login can't do that."""
+        if not self.session():
+            self.send_json({"ok": False, "error": "Not signed in"}, 401)
+        elif not self.panel.people.may(self.who, path):
+            self.send_json({"ok": False, "error": "Your login can't do that. Ask whoever has the main login."}, 403)
+        else:
+            return False
+        return True
+
+    def new_session_headers(self, who=""):
         tok = secrets.token_urlsafe(32)
-        self.panel.sessions[tok] = now() + SESSION_TTL
+        self.panel.sessions[tok] = {"until": now() + SESSION_TTL, "id": who}
         return {"Set-Cookie": f"rp_session={tok}; HttpOnly; SameSite=Strict; Path=/; Max-Age={SESSION_TTL}"}
 
     # GET
@@ -2824,7 +2827,7 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         page = {"/": ("ui.html", "text/html"), "/index.html": ("ui.html", "text/html"), "/builder.js": ("builder.js", "text/javascript"),
                 "/sheets.js": ("sheets.js", "text/javascript"), "/report.js": ("report.js", "text/javascript"),
-                "/ready.js": ("ready.js", "text/javascript"),
+                "/ready.js": ("ready.js", "text/javascript"), "/people.js": ("people.js", "text/javascript"),
                 "/care.js": ("care.js", "text/javascript")}.get(path)
         if page:
             body = (BASE / page[0]).read_bytes()
@@ -2848,10 +2851,10 @@ class Handler(BaseHTTPRequestHandler):
                                    "platform_name": self.panel.cfg.get("platform_name"),
                                    "care": self.panel.care.progress(),
                                    "logo": {k: self.panel.logo[k] for k in ("image", "tone")}})
-        if not self.session():
-            return self.send_json({"ok": False, "error": "Not signed in"}, 401)
+        if self.kept_out(path):
+            return
         if path == "/api/status":
-            return self.send_json(self.panel.snapshot())
+            return self.send_json(self.panel.people.view(self.panel.snapshot(), self.who))
         if path == "/api/setup/options":
             return self.send_json(self.panel.setup_options())
         if path == "/api/logins":
@@ -3017,10 +3020,11 @@ class Handler(BaseHTTPRequestHandler):
             P.log("info", "Facilitator login set")
             return self.send_json({"ok": True}, headers=self.new_session_headers())
         if path == "/api/login":
-            known = str(data.get("username", "")).strip().casefold() == P.cfg["admin_user"].casefold()
-            if admin_verify(str(data.get("password", "")), P.cfg.get("admin_password_hash", "")) and known:
-                P._default_login = (P.cfg["admin_password_hash"], data["password"] == DEFAULT_PASSWORD)
-                return self.send_json({"ok": True}, headers=self.new_session_headers())
+            who = P.people.sign_in(str(data.get("username", "")), str(data.get("password", "")))
+            if who:
+                if who["role"] == "main":
+                    P._default_login = (P.cfg["admin_password_hash"], data["password"] == DEFAULT_PASSWORD)
+                return self.send_json({"ok": True}, headers=self.new_session_headers(who["id"]))
             time.sleep(1)
             return self.send_json({"ok": False, "error": "Wrong username or password"}, 403)
         tok = self.session()
@@ -3029,6 +3033,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/logout":
             P.sessions.pop(tok, None)
             return self.send_json({"ok": True}, headers={"Set-Cookie": "rp_session=; Path=/; Max-Age=0"})
+        if self.kept_out(path):
+            return
 
         try:
             res = self.route(path, data, tok)
@@ -3054,8 +3060,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def receive_file(self, path):
         """The file itself is the request's body, because JSON would make it a third bigger."""
-        if not self.session():
-            return self.send_json({"ok": False, "error": "Not signed in"}, 401)
+        if self.kept_out(path):
+            return
         q = {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items()}
         try:
             n = int(self.headers.get("Content-Length", 0))
@@ -3076,9 +3082,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({"ok": False, "error": "The file couldn't be saved. The Log tab says why."}, 500)
 
     def receive_care_file(self):
-        """A backup or an update. Refused before any of it is read, unless a facilitator is signed in."""
-        if not self.session():
-            return self.send_json({"ok": False, "error": "Not signed in"}, 401)
+        """A backup or an update. Refused before any of it is read, unless it comes from the main login."""
+        if self.kept_out("/api/care/upload"):
+            return
         try:
             size = int(self.headers.get("Content-Length", 0))
             self.send_json(self.panel.care.receive(parse_qs(urlparse(self.path).query).get("name", [""])[0], size, self.rfile))
@@ -3090,6 +3096,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def route(self, path, d, tok):
         P = self.panel
+        if path == "/api/people":
+            try:
+                return P.people.change(d)
+            except PeopleProblem as e:
+                return {"ok": False, "error": str(e)}
         if path == "/api/care":
             try:
                 return P.care.change(d)
@@ -3114,7 +3125,7 @@ class Handler(BaseHTTPRequestHandler):
             return {"ok": ok, "message": msg, "error": None if ok else msg}
         if path == "/api/report":
             try:
-                return P.reports.change(d)
+                return P.reports.change(d, self.who)
             except Problem as e:
                 return {"ok": False, "error": str(e)}
         if path == "/api/ready":

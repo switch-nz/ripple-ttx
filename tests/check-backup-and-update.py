@@ -107,6 +107,14 @@ def social_login(user, password):
         return False
 
 
+def panel_opens(user, password):
+    req = urllib.request.Request("http://127.0.0.1/control/api/login", json.dumps({"username": user, "password": password}).encode(), {"Host": "ripple.rpl", "X-Ripple": "1"})
+    try:
+        return urllib.request.build_opener(direct).open(req).status == 200
+    except urllib.error.HTTPError:
+        return False
+
+
 def share_opens(share, user, password):
     r = subprocess.run(["smbclient", f"//127.0.0.1/{share}", "-U", f"{user}%{password}", "-c", "ls"], capture_output=True, text=True)
     return r.returncode == 0 and "note.txt" in r.stdout
@@ -130,6 +138,7 @@ ask("teams", {"teams": [{"name": "Blue"}, {"name": "Red"}]})
 st = settled()
 check("two teams are ready", st["team_setup"]["status"] == "ready", st["team_setup"])
 ask("settings", {"config": {"wifi_name": "Kept Wi-Fi", "platform_name": "Kept"}, "server": {"time_zone": "Pacific/Auckland", "share_password": "Kept-share-1"}})
+helper = ask("people", {"do": "add", "name": "Kept Helper", "role": "co"})["login"]
 made = ask("builder/create", {"title": "Kept exercise", "start": "copy", "from": "water-ot-dosing"})["id"]
 blue = next(t for t in st["teams"] if t["id"] == "blue")
 box = next(p for p in ask("status")["participants"] if p["team"] == "blue")
@@ -160,6 +169,7 @@ def everything(when):
     admin = re.search(r"^Social why: .*administrator: admin / (\S+)", creds, re.M)
     good = {
         "settings": s["config"]["wifi_name"] == "Kept Wi-Fi" and s["config"]["platform_name"] == "Kept",
+        "co-facilitator's login": panel_opens(helper["username"], helper["password"]),
         "time zone": os.readlink("/etc/localtime").endswith("Pacific/Auckland"),
         "exercise": (s["exercise"] or {}).get("id") == "water-ot-dosing" and made in [e["id"] for e in s["exercises"]],
         "teams": [t["id"] for t in s["teams"]] == ["blue", "red"] and s["team_setup"]["status"] == "ready",
@@ -246,6 +256,7 @@ settled()
 ask("exercise/select", {"id": "ransomware--energy", "confirm": True})
 settled()
 ask("builder/delete", {"id": made})
+ask("people", {"do": "delete", "id": ask("status")["people"][0]["id"]})
 ask("settings", {"config": {"wifi_name": "Other", "platform_name": "Other"}, "server": {"time_zone": "UTC", "share_password": "Other-share-1"}})
 ask("password", {"current": login[1], "username": "ripple", "new": "something-else-1"})
 shutil.rmtree(own)

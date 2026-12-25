@@ -9,7 +9,7 @@ Includes 19 exercise packs, across five sectors and six incident types. `exercis
 **Plugs in:** `platform-build/provision/scripts/80-control-panel.sh`, at ripple.rpl/control/ (127.0.0.1:8090, prefix stripped).
 `ripple-panel-setup` writes its first settings.
 
-- **It runs as root, on purpose.** It creates mail accounts, changes websites and resets the platform. Its login is the only protection.
+- **It runs as root, on purpose.** It creates mail accounts, changes websites and resets the platform. Its logins are the only protection.
   Every new server starts with ripple / ripple, so it's easy to begin. That gives whoever has it the whole server, so the wizard offers to change it
   first and every tab shows a reminder until it's changed. The new password needs 8 characters, so the first one can't come back.
 - **Settings, exercise packs and scenario pages** are in `/var/lib/ripple/control-panel`, so an update keeps them.
@@ -79,6 +79,8 @@ Includes 19 exercise packs, across five sectors and six incident types. `exercis
   facilitator turns them on, and each team needs its own code. A reset keeps the codes. **Make new codes** is for when a different group takes over.
 - **Writing on websites:** `site_content_command` is run with `save` when the clock starts from zero and `restore` on a reset. The installer sets it to
   `ripple-wp-rewind`. If the copy fails, the log says so and the reset doesn't offer that step.
+- **CTF scores:** the reset runs `ctf_reset_command`, which the installer sets to `ripple-ctf-reset`. It clears scores and keeps challenges, accounts and teams. The CTF's teams
+  aren't linked to the panel's, so resetting one team leaves the scores alone.
 - **Files:** each role's files go in `\\ripple.rpl\injects\<role>`. The reset empties `injects` and `team`.
 - **Only what the exercise needs is on the server.** Choosing an exercise makes its organisations' websites, mailboxes and social media accounts, and deletes
   the last exercise's. The websites it can make are in `sites_list_file`. CyberChef, social media, news and sites a facilitator added always stay. A new sector in the
@@ -96,9 +98,13 @@ Includes 19 exercise packs, across five sectors and six incident types. `exercis
 - **Shared storylines:** packs named `<type>--<sector>` are made by `scenarios/build.py` from a storyline and a sector's details. Edit those
   parts, not the packs. The server only ever sees finished packs, and `scenarios/` isn't installed.
 - **Logins:** facilitators can see `credentials.txt` (`logins_file`) after signing in, without the server's own account or database passwords.
+- **Other people's logins** (`people.py`, `people.js`): optional ones for co-facilitators, who run the exercise but can't touch the server, and observers, who watch and write notes.
+  They're in `admin_people` in `config.json`, so backups and updates keep them. **Every address the panel answers has to be in one of the lists in `people.py`**: until then only the main login
+  can use it, and `tests/people.py` fails. A new button is hidden from observers until its `data-act` is allowed in `ui.html`'s styles, and anything secret in the status has to be taken out in `People.view()`.
+  A note keeps its writer's name and login (`by`, `by_id`). Both are blank for the main login.
 - **Links must be relative** (`api/...`, not `/api/...`), or they break under `/control/`.
 
-**Test:** `python3 tests/exercise_packs.py` rehearses every pack, `python3 tests/teams.py` runs them with two teams, `python3 tests/mailboxes.py` tries the choice of mailboxes in a browser, and `python3 tests/slides.py` runs them with the real presentation system. `python3 tests/builder.py` tries the builder in a browser. `python3 tests/logo.py` tries the logo. `python3 tests/settings.py` tries the settings. `python3 tests/team_sheets.py` prints team sheets and opens them with a code. `python3 tests/report.py` writes notes, collects feedback and prints a report. `python3 tests/team_log.py` keeps the logs of two teams and puts them in a report. `python3 tests/ready_check.py` breaks things on purpose and tries the ready check. `python3 tests/care.py` tries backups and updates. `python3 tests/setup_wizard.py` tries the wizard in a browser and changes nothing. `tests/check-installed-server.py` at the top of
+**Test:** `python3 tests/exercise_packs.py` rehearses every pack, `python3 tests/teams.py` runs them with two teams, `python3 tests/mailboxes.py` tries the choice of mailboxes in a browser, and `python3 tests/slides.py` runs them with the real presentation system. `python3 tests/builder.py` tries the builder in a browser. `python3 tests/logo.py` tries the logo. `python3 tests/settings.py` tries the settings. `python3 tests/people.py` tries co-facilitators' and observers' logins. `python3 tests/team_sheets.py` prints team sheets and opens them with a code. `python3 tests/report.py` writes notes, collects feedback and prints a report. `python3 tests/team_log.py` keeps the logs of two teams and puts them in a report. `python3 tests/ready_check.py` breaks things on purpose and tries the ready check. `python3 tests/care.py` tries backups and updates. `python3 tests/setup_wizard.py` tries the wizard in a browser and changes nothing. `tests/check-installed-server.py` at the top of
 the repository, on a test server only, runs a whole exercise, resets it and finishes the wizard.
 
 ## What's left

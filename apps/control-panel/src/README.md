@@ -13,9 +13,23 @@ Facilitator console for the RIPPLE offline TTX platform. Python and one web page
 | **Team sheets** | Prints a page for each team with its people, logins and addresses, in the colours of the exercise's organisation. A switch lets teams open the same page on their own screens, with a code for each team. The same code opens the team's log. |
 | **Exercises** | Lists every exercise pack, flags missing files or bad JSON, selects the exercise to run, shows the facilitator briefing. Create and edit your own here: see "Making your own exercise". |
 | **Websites** | Simulate a defacement or an outage on the platform's hosted sites by swapping in an `index.html`, with one-click restore. See below. |
-| **Reset** | Soft reset with a checklist: rewind run, empty mailboxes (`doveadm expunge`), clear shares, restore websites, undo what was written on them since the exercise started, empty extra state paths, run restart commands. Type `RESET` to confirm. |
-| **Settings** | Name, Wi-Fi details for team sheets, time zone, file share password, social media sign-up, logo and facilitator login. Shut down or restart the server. Every path and command is under Advanced. |
+| **Reset** | Soft reset with a checklist: rewind run, empty mailboxes (`doveadm expunge`), clear shares, restore websites, undo what was written on them since the exercise started, clear the CTF scores, empty extra state paths, run restart commands. Type `RESET` to confirm. |
+| **Settings** | Name, Wi-Fi details for team sheets, time zone, file share password, social media sign-up, logo and facilitator login. Make logins for co-facilitators and observers. Shut down or restart the server. Every path and command is under Advanced. |
 | **Log** | Everything that happened, with wall-clock and exercise time. |
+
+### Co-facilitators and observers
+
+Optional, under *Settings → Other people's logins*. Type a name, choose what they can do, and hand over the username and password it shows. Each person's name goes on the notes they write.
+
+| | Main login | Co-facilitator | Observer |
+|---|---|---|---|
+| Follow the exercise, read and print the report, write notes | Yes | Yes | Yes, and change only their own notes |
+| Run the clock, send injects, change websites | Yes | Yes | No |
+| Choose or edit exercises, teams, mailboxes, team sheets, reset | Yes | Yes | No |
+| See participants' and teams' passwords | Yes | Yes | No |
+| Settings, logins, logo, shutting down, backups, updates | Yes | No | No |
+
+A new password or removing a login signs that person out straight away. Lost passwords can't be looked up: make a new one.
 
 ## Try it safely first
 
