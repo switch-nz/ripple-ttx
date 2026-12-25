@@ -172,11 +172,11 @@ def webmail(user, password, subject):
 
 
 msg = EmailMessage()
-msg["From"], msg["To"], msg["Subject"] = "ben@aquaflow-water.rpl", "ana@ripple.rpl", "Webmail check"
+msg["From"], msg["To"], msg["Subject"] = "ben@aquaflow-water.rpl", "dee@ripple.rpl", "Webmail check"
 msg.set_content("Can you read this in a browser?")
 smtplib.SMTP("127.0.0.1").send_message(msg)
 time.sleep(3)
-opened = webmail("ana@ripple.rpl", passwords["ana@ripple.rpl"], "Webmail check")
+opened = webmail("dee@ripple.rpl", passwords["dee@ripple.rpl"], "Webmail check")
 check("someone can sign in to the webmail and open a message", "Can you read this in a browser?" in opened, opened[-300:])
 first = next(line.split("|") for line in open("/etc/ripple/mail-users.list") if "|" in line and line[0] != "#")
 check("the platform's own mailboxes still work", can_sign_in(first[0], first[1]))
