@@ -1,0 +1,15 @@
+name: Temporary - WordPress checksum
+on:
+  push:
+    branches: [claude/project-thread-y5kcrq]
+permissions:
+  contents: read
+jobs:
+  hash:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          curl -fsSLO https://wordpress.org/wordpress-7.2.tar.gz
+          curl -fsSL -o latest.tar.gz https://wordpress.org/latest.tar.gz
+          sha1sum *.tar.gz; sha256sum *.tar.gz
+          tar -xzOf wordpress-7.2.tar.gz wordpress/wp-includes/version.php | grep 'wp_version ='
