@@ -64,6 +64,8 @@ for k in ("services", "reset_commands", "team_reset_commands"):
     cfg[k] += [v for v in defaults[k] if v not in cfg[k]]
 if not cfg.get("site_content_command") and pathlib.Path("/etc/ripple/wordpress.env").exists():
     cfg["site_content_command"] = "/usr/local/sbin/ripple-wp-rewind"
+if not cfg.get("ctf_reset_command") and pathlib.Path("/opt/ripple/ctfd/compose.yaml").exists():
+    cfg["ctf_reset_command"] = "/usr/local/sbin/ripple-ctf-reset"
 if not cfg.get("network_command"):
     cfg["network_command"] = "/usr/local/sbin/ripple-net"
 if not cfg.get("care_command"):

@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# ripple-ctf-reset
+# Clears the CTF's scores for the next group: solves, attempts, awards and
+# opened hints. A challenge whose points went down as people solved it is worth
+# its full points again. Challenges, accounts, teams, pages and settings stay.
+# The control panel's reset runs it. It uses CTFd's own code, inside its container.
+set -euo pipefail
+D=/opt/ripple/ctfd
+[[ -r "$D/compose.yaml" ]] || { echo "The CTF isn't installed"; exit 0; }
+ctfd() { docker compose -f "$D/compose.yaml" --env-file "$D/.env" "$@"; }
+if [[ -z "$(ctfd ps -q --status running ctfd 2>/dev/null)" ]]; then
+  echo "The CTF isn't running, so its scores weren't cleared. Restart the server, then reset again." >&2
+  exit 1
+fi
+
+# CTFd prints a lot as it loads, so that is only shown if something goes wrong
+if ! out="$(ctfd exec -T ctfd python - 2>&1 <<'PY'
+from CTFd import create_app
+
+with create_app().app_context():
+    from CTFd.cache import clear_challenges, clear_standings
+    from CTFd.models import Awards, Challenges, Solves, Submissions, Tracking, Unlocks, db
+    from CTFd.plugins.dynamic_challenges.decay import DECAY_FUNCTIONS
+
+    # The same as "Submissions" under Admin Panel > Config > Reset
+    for kind in (Solves, Submissions, Awards, Unlocks, Tracking):
+        kind.query.delete()
+    # CTFd leaves these at the last group's value until someone solves them again
+    for c in Challenges.query.all():
+        if c.function in DECAY_FUNCTIONS and c.initial is not None:
+            c.value = c.initial
+    db.session.commit()
+    clear_standings()
+    clear_challenges()
+PY
+)"; then
+  echo "The CTF's scores weren't cleared: $(tail -n 1 <<<"$out")" >&2
+  exit 1
+fi
+echo "CTF scores cleared"

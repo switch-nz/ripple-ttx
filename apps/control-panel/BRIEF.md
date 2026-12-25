@@ -78,6 +78,8 @@ Includes 19 exercise packs, across five sectors and six incident types. `exercis
   facilitator turns them on, and each team needs its own code. A reset keeps the codes. **Make new codes** is for when a different group takes over.
 - **Writing on websites:** `site_content_command` is run with `save` when the clock starts from zero and `restore` on a reset. The installer sets it to
   `ripple-wp-rewind`. If the copy fails, the log says so and the reset doesn't offer that step.
+- **CTF scores:** the reset runs `ctf_reset_command`, which the installer sets to `ripple-ctf-reset`. It clears scores and keeps challenges, accounts and teams. The CTF's teams
+  aren't linked to the panel's, so resetting one team leaves the scores alone.
 - **Files:** each role's files go in `\\ripple.rpl\injects\<role>`. The reset empties `injects` and `team`.
 - **Only what the exercise needs is on the server.** Choosing an exercise makes its organisations' websites, mailboxes and social media accounts, and deletes
   the last exercise's. The websites it can make are in `sites_list_file`. CyberChef, social media, news and sites a facilitator added always stay. A new sector in the

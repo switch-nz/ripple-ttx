@@ -6,6 +6,9 @@ The colours and logo here come from the control panel, so use this as the brand 
 
 **Plugs in:** `platform-build/provision/scripts/60-ctfd.sh`, at ctf.rpl. That script is the version shipped with the theme.
 
+**Reset:** the control panel's reset runs `ripple-ctf-reset` (in `platform-build/provision/config/bin`). Solves, attempts, awards and opened hints
+go, and challenges get their full points back. Challenges, accounts, teams, notifications and settings stay.
+
 ## What's left
 1. Install on 26.04 and check the setup wizard, challenge window, scoreboard and an admin page.
 2. Confirm in the browser's network tab that nothing is requested from the internet.
