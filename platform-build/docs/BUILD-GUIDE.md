@@ -196,7 +196,7 @@ sudo platform-build/provision/install.sh ctf                     # add one later
 - There's no TLS: this is a closed exercise network.
 
 ### 4.6 — Webmail (`40-roundcube.sh`)
-- Roundcube 1.7.5 at `mail.rpl` (1.6 doesn't support PHP 8.5), using SQLite.
+- Roundcube 1.7.7 at `mail.rpl` (1.6 doesn't support PHP 8.5), using SQLite.
   Users log in with their full address.
 - Custom skins, such as the Outlook- and Gmail-style themes, go in
   `provision/files/roundcube-skins/<skin>/`. They must suit Roundcube 1.7.
