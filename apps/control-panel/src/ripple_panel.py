@@ -129,6 +129,7 @@ DEFAULT_CONFIG = {
     "social_command": "",                 # run with "publish" to post an inject's posts and stories, and "refresh" when an exercise starts. Blank = none on this server
     # Reset
     "site_content_command": "",           # run with "save" when an exercise starts and "restore" on a reset, to undo what was written on websites
+    "ctf_reset_command": "",              # clears the CTF's scores on a reset. Blank = no CTF on this server
     "reset_extra_paths": [],
     "reset_commands": [],
     # System
@@ -571,11 +572,11 @@ class Panel:
                 return ""
             why = "Adding teams" if teams else "Going back to one group"
         return (f"{why} clears what the last run left behind: messages in the mailboxes, shared files, changes to the exercise's websites, "
-                "social media posts and accounts, and news stories. This can't be undone. Copy anything you want to keep first. The run's report is kept.")
+                "social media posts and accounts, " + ("CTF scores, " if self.cfg.get("ctf_reset_command") else "") + "and news stories. This can't be undone. Copy anything you want to keep first. The run's report is kept.")
 
     def clear_last_run(self) -> None:
         """Nothing of the last group's is left for the next one. The exercise's websites are made again too."""
-        report = self.reset(["run", "mail", "shares", "web", "content", "paths", "commands"])
+        report = self.reset(["run", "mail", "shares", "web", "content", "ctf", "paths", "commands"])
         with self.lock:
             if all(r["ok"] for r in report):
                 self.state["used"] = False
@@ -2189,6 +2190,9 @@ class Panel:
                         "Anything written or added since then is deleted." if kept else
                         "Nothing to undo: no exercise has started since the last reset" if self.cfg.get("site_content_command") else
                         "Not available on this server")},
+            *([{"id": "ctf", "label": "Clear the CTF scores", "default": True,
+                "detail": "Every team starts again from zero. Challenges, and the accounts and teams people made, are kept."}]
+              if self.cfg.get("ctf_reset_command") else []),
             {"id": "paths", "label": "Clear extra state paths", "default": bool(extra), "disabled": not extra,
              "detail": ", ".join(extra) if extra else "None configured (Settings - Reset)"},
             {"id": "commands", "default": True,
@@ -2325,6 +2329,9 @@ class Panel:
                 with self.lock:
                     self.state["site_content_at"] = 0
             report.append({"step": "News and pages", "ok": ok, "msg": "Back as they were when the exercise started" if ok else msg})
+        if "ctf" in steps and self.cfg.get("ctf_reset_command"):
+            ok, msg = self.run(self.cfg["ctf_reset_command"])
+            report.append({"step": "CTF", "ok": ok, "msg": "Scores cleared" if ok and not self.dry else msg})
         if "paths" in steps:
             for p in self.cfg.get("reset_extra_paths", []):
                 try:
