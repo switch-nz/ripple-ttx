@@ -63,6 +63,7 @@ jobs:
       - run: python3 apps/control-panel/tests/team_sheets.py
       - run: python3 apps/control-panel/tests/mailboxes.py
       - run: python3 apps/control-panel/tests/settings.py
+      - run: python3 apps/control-panel/tests/people.py
       - run: python3 apps/control-panel/tests/builder.py
       - run: python3 apps/control-panel/tests/report.py
       - run: python3 apps/control-panel/tests/quick_notes.py

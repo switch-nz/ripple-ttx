@@ -71,8 +71,8 @@ const Report = (() => {
       <div class="card"><div class="row"><h2 style="margin:0;flex:1">Notes</h2><button class="btn" data-act="rp-note">+ Note</button></div>
         ${blank ? `<p class="small" id="rpBlank"><b>${blank} quick ${blank === 1 ? "note has" : "notes have"} no detail yet.</b> ${blank === 1 ? "It's" : "They're"} left out of the printed report until you add some.</p>` : ""}
         ${notes.length ? notes.map(n => `<div class="rp-note k-${esc(n.kind)}"><b class="rp-time">${when(n.el)}</b><div style="flex:1;min-width:0"><div class="rp-text">${n.text ? esc(n.text) : `<span class="muted">No detail yet.${before(n) ? ` Just before this: ${esc(before(n))}` : ""}</span>`}</div>
-            <div class="small muted">${[d.kinds[n.kind], teamOf(n.team), r.objectives.find(o => o.id === n.objective)?.text].filter(Boolean).map(esc).join(" · ")}</div></div>
-            <button class="btn sm ghost" data-act="rp-note" data-id="${n.id}">${n.text ? "Edit" : "Add detail"}</button></div>`).join("")
+            <div class="small muted">${[d.kinds[n.kind], teamOf(n.team), r.objectives.find(o => o.id === n.objective)?.text, n.by && "by " + n.by].filter(Boolean).map(esc).join(" · ")}</div></div>
+            ${watching() && n.by_id !== S.st.me.id ? "" : `<button class="btn sm ghost" data-act="rp-note" data-id="${n.id}">${n.text ? "Edit" : "Add detail"}</button>`}</div>`).join("")
           : `<p class="muted">Write down what you see as it happens. Each note keeps the exercise time, and there's a button on the Run tab too. Participants never see them.</p>`}</div>
 
       ${firsts(r)}
@@ -97,6 +97,10 @@ const Report = (() => {
       ${feedback(r)}
     </div>`;
     if(top) $(".rp-logs")?.scrollTo(0, top);
+    if(watching()){   // an observer reads the report, and changes only their own notes
+      for(const el of document.querySelectorAll("#view [data-rp], #rpFull, #rpOpen")) el.disabled = true;
+      for(const el of document.querySelectorAll("#rpObj, #rpAct")) el.parentElement.remove();
+    }
   }
 
   function firsts(r){

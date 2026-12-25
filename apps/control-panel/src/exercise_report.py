@@ -189,13 +189,19 @@ class Reports:
         r = self.read(rid)
         return dict(r, firsts=[dict(f, said=in_words(f)) for f in r["firsts"]])
 
-    def change(self, d: dict) -> dict:
-        """One change to one report. Each is small, so two facilitators can write at the same time."""
-        do = {"note": self._note, "note-delete": self._delete("notes"), "objective": self._objective, "objective-delete": self._delete("objectives"),
+    def change(self, d: dict, who: dict = None) -> dict:
+        """One change to one report. Each is small, so two facilitators can write at the same time. who: whose login it came from (people.py)."""
+        who = who or {"id": "", "name": "", "role": "main"}
+        do = {"note": lambda r, d: self._note(r, d, who), "note-delete": self._delete("notes"), "objective": self._objective, "objective-delete": self._delete("objectives"),
               "action": self._action, "action-delete": self._delete("actions"), "summary": self._summary, "log-pick": self._pick, "full-log": self._full_log, "answer-delete": self._delete("feedback")}.get(d.get("do"))
         with self.p.lock:
             rid = str(d.get("id") or self.current())
             r = self.read(rid)
+            if who["role"] == "observer":
+                if d.get("do") not in ("note", "note-delete"):
+                    raise Problem("Observers can only write notes.")
+                if d.get("item") and not any(n["id"] == d["item"] and n.get("by_id") == who["id"] for n in r["notes"]):
+                    raise Problem("You can only change your own notes.")
             if d.get("do") == "delete":
                 if rid == self.current() and self.p.state["clock"]["status"] in ("running", "paused"):
                     raise Problem("End the exercise before deleting its report.")
@@ -242,7 +248,7 @@ class Reports:
     def _team(self, r, value) -> str:
         return value if value in [t["id"] for t in r["teams"]] else ""
 
-    def _note(self, r, d):
+    def _note(self, r, d, who):
         words = text(d.get("text"), 4000)
         if not words and not d.get("quick"):  # a quick note is one tap, and the words can come later
             raise Problem("Write something first.")
@@ -250,7 +256,7 @@ class Reports:
             el = min(max(0, int(d["el"])), 360000)
         except (KeyError, TypeError, ValueError):
             el = round(self.p.elapsed()) if r["id"] == self.current() else r["length"]
-        n = self._one(r["notes"], d.get("item"), {}, MAX_NOTES)
+        n = self._one(r["notes"], d.get("item"), {"by": who["name"], "by_id": who["id"]}, MAX_NOTES)  # who wrote it stays, whoever edits it
         n.update(el=el, kind=d.get("kind") if d.get("kind") in KINDS else "note", text=words, team=self._team(r, d.get("team")),
                  objective=d.get("objective") if d.get("objective") in [o["id"] for o in r["objectives"]] else "")
 
@@ -375,7 +381,7 @@ class Reports:
 
         def about(n):
             bits = [clock(n["el"])] + ([names[n["team"]]] if n["team"] in names else []) + ([f"objective {number[n['objective']]}"] if n["objective"] in number else [])
-            return ", ".join(bits)
+            return ", ".join(bits + ([f"noted by {n['by']}"] if n.get("by") else []))
         for kind, title in (("well", "What went well"), ("improve", "What to improve"), ("decision", "Decisions")):
             these = [n for n in by_time if n["kind"] == kind]
             if these:
@@ -426,7 +432,7 @@ class Reports:
 
         what = [(e["el"], 0, escape(e["text"]) + (f' <span class="more">({escape(", ".join(e["teams"]))})</span>' if e["teams"] else "")) for e in r["events"]]
         # Says who wrote each line: the facilitators' notes and a team's own log can disagree
-        what += [(n["el"], 1, f'<b>{KINDS[n["kind"]]}{escape(": " + names[n["team"]]) if n["team"] in names else ""}.</b> {escape(n["text"])} <span class="more">(facilitator\'s note)</span>') for n in by_time]
+        what += [(n["el"], 1, f'<b>{KINDS[n["kind"]]}{escape(": " + names[n["team"]]) if n["team"] in names else ""}.</b> {escape(n["text"])} <span class="more">({escape(n["by"]) if n.get("by") else "facilitator"}\'s note)</span>') for n in by_time]
         what += [(e["el"], 2, f'<b>{LOG_KINDS[e["kind"]]}{escape(": " + names[e["team"]]) if e["team"] in names else ""}.</b> {escape(e["text"])} <span class="more">(team\'s log)</span>')
                  for e in r["log"] if e["pick"]]
         what += [(f["el"], 3, f'{f"<b>{escape(names[f["team"]])}.</b> " if f["team"] in names else ""}{escape(in_words(f))} <span class="more">(recorded automatically)</span>') for f in r["firsts"]]
