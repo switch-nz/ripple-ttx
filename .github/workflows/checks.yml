@@ -66,6 +66,7 @@ jobs:
       - run: python3 apps/control-panel/tests/people.py
       - run: python3 apps/control-panel/tests/builder.py
       - run: python3 apps/control-panel/tests/report.py
+      - run: python3 apps/control-panel/tests/quick_notes.py
       - run: python3 apps/control-panel/tests/team_log.py
       - run: python3 apps/control-panel/tests/ready_check.py
       - run: python3 apps/control-panel/tests/care.py

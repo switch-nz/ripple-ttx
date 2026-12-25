@@ -1,6 +1,7 @@
 "use strict";
 /* The Report tab: notes, results, actions and participants' feedback for each run, and the page to print. Uses the helpers in ui.html. */
 const Report = (() => {
+  const last = {};   // the quick note this device last made about each team
   let d = null, seen = "", chosen = "", logOf = "*";   // chosen: the report being looked at, blank for the latest. logOf: the team whose log is shown, * for all
 
   async function load(){
@@ -21,7 +22,32 @@ const Report = (() => {
   const when = sec => { const m = Math.floor(sec/60); return Math.floor(m/60) + ":" + String(m%60).padStart(2,"0"); };
   const day = t => new Date(t*1000).toLocaleString([], {day:"numeric", month:"long", year:"numeric", hour:"numeric", minute:"2-digit"});
   const pick = (options, value) => options.map(([v,l]) => `<option value="${esc(v)}" ${v === value ? "selected" : ""}>${esc(l)}</option>`).join("");
+  // What had just happened, to jog the memory of somebody finishing a quick note later
+  const before = n => d.report.events.filter(e => ["inject","adhoc","web"].includes(e.kind) && e.el <= n.el && (!e.teams.length || !n.team || e.teams.includes(teamOf(n.team)))).at(-1)?.text || "";
   const teamOf = id => d.report.teams.find(t => t.id === id)?.name || "";
+
+  /* The Run tab: one tap for each team, and what it has been seen to do */
+  function quickCard(){
+    const {id, teams} = S.st.report;
+    if(!id || !teams.length) return "";
+    return `<div class="card" id="quickNotes"><h2>Quick notes</h2>
+      <p class="small muted" style="margin-top:0">One tap keeps the exercise time. Add the detail now or later. Participants never see these.</p>
+      ${teams.map(t => { const n = last[t.id]?.rid === id && last[t.id], who = t.name || "The team";
+        const did = [t.replies && `Replied to ${t.replies} ${t.replies === 1 ? "email" : "emails"}, last at ${when(t.reply)}`, t.post != null && `First posted at ${when(t.post)}`, t.site != null && `First changed its website at ${when(t.site)}`].filter(Boolean);
+        return `<div class="rp-quick"><div class="rp-who"><b>${esc(who)}</b><div class="small muted">${did.join(" · ") || "No replies or posts seen yet"}</div></div>
+          <div class="row"><button class="btn" data-act="rp-quick" data-kind="well" data-team="${esc(t.id)}" aria-label="Went well: ${esc(who)}">Went well</button><button class="btn" data-act="rp-quick" data-kind="improve" data-team="${esc(t.id)}" aria-label="To improve: ${esc(who)}">To improve</button></div>
+          ${n ? `<div class="small rp-noted k-${n.kind}" role="status">Noted at ${when(n.el)}: <b>${n.kind === "well" ? "went well" : "to improve"}</b> <button class="btn sm" data-act="rp-note" data-id="${n.id}">Add detail</button><button class="btn sm ghost" data-act="rp-undo" data-id="${n.id}" data-team="${esc(t.id)}">Undo</button></div>` : ""}</div>`; }).join("")}</div>`;
+  }
+  async function quick(el){
+    const {kind, team} = el.dataset, rid = S.st.report.id;
+    el.disabled = true;   // so a double tap is one note
+    chosen = "";
+    if(await change({id: rid, do:"note", quick:true, kind, team})){
+      const n = d.report.notes.at(-1);
+      last[team] = {id: n.id, el: n.el, kind, rid};
+      if(S.tab === "run") render();
+    }else el.disabled = false;
+  }
 
   function draw(){
     const r = d.report;
@@ -30,6 +56,7 @@ const Report = (() => {
       return;
     }
     const cols = r.teams.length ? r.teams : [{id:"", name:""}], notes = [...r.notes].sort((a,b) => b.el - a.el);
+    const blank = notes.filter(n => !n.text).length;
     const live = r.id === d.current && ["running","paused"].includes(S.st.clock.status);
     const top = $(".rp-logs")?.scrollTop || 0;   // a new entry mustn't move the one being read
     $("#view").innerHTML = `<div class="grid">
@@ -42,10 +69,13 @@ const Report = (() => {
       </div>
 
       <div class="card"><div class="row"><h2 style="margin:0;flex:1">Notes</h2><button class="btn" data-act="rp-note">+ Note</button></div>
-        ${notes.length ? notes.map(n => `<div class="rp-note k-${esc(n.kind)}"><b class="rp-time">${when(n.el)}</b><div style="flex:1;min-width:0"><div class="rp-text">${esc(n.text)}</div>
+        ${blank ? `<p class="small" id="rpBlank"><b>${blank} quick ${blank === 1 ? "note has" : "notes have"} no detail yet.</b> ${blank === 1 ? "It's" : "They're"} left out of the printed report until you add some.</p>` : ""}
+        ${notes.length ? notes.map(n => `<div class="rp-note k-${esc(n.kind)}"><b class="rp-time">${when(n.el)}</b><div style="flex:1;min-width:0"><div class="rp-text">${n.text ? esc(n.text) : `<span class="muted">No detail yet.${before(n) ? ` Just before this: ${esc(before(n))}` : ""}</span>`}</div>
             <div class="small muted">${[d.kinds[n.kind], teamOf(n.team), r.objectives.find(o => o.id === n.objective)?.text, n.by && "by " + n.by].filter(Boolean).map(esc).join(" · ")}</div></div>
-            ${watching() && n.by_id !== S.st.me.id ? "" : `<button class="btn sm ghost" data-act="rp-note" data-id="${n.id}">Edit</button>`}</div>`).join("")
+            ${watching() && n.by_id !== S.st.me.id ? "" : `<button class="btn sm ghost" data-act="rp-note" data-id="${n.id}">${n.text ? "Edit" : "Add detail"}</button>`}</div>`).join("")
           : `<p class="muted">Write down what you see as it happens. Each note keeps the exercise time, and there's a button on the Run tab too. Participants never see them.</p>`}</div>
+
+      ${firsts(r)}
 
       ${logs(r)}
 
@@ -71,6 +101,12 @@ const Report = (() => {
       for(const el of document.querySelectorAll("#view [data-rp], #rpFull, #rpOpen")) el.disabled = true;
       for(const el of document.querySelectorAll("#rpObj, #rpAct")) el.parentElement.remove();
     }
+  }
+
+  function firsts(r){
+    if(!r.firsts.length) return "";
+    return `<div class="card"><h2>First responses</h2><p class="small muted" style="margin-top:0">Recorded automatically. It sees replies made with the Reply button, posts from the organisation's own account and changes made with the team's website login, so a team may have done more than this.</p>
+      <div class="rp-logs">${[...r.firsts].sort((a,b) => b.el - a.el).map(f => `<div class="rp-note"><b class="rp-time">${when(f.el)}</b><div style="flex:1;min-width:0">${teamOf(f.team) ? `<b>${esc(teamOf(f.team))}.</b> ` : ""}${esc(f.said)}</div></div>`).join("")}</div></div>`;
   }
 
   function logs(r){
@@ -116,7 +152,10 @@ const Report = (() => {
     if(!d || S.tab !== "report") try{ await load(); }catch(e){ return toast(e.message, true); }
     const r = d.report, n = r?.notes.find(x => x.id === item) || {kind:"note", text:"", team:"", objective:"", el: r?.id === d.current ? at : r?.length};
     if(!r) return;
-    openModal(`<h3>${item ? "Edit note" : "Note"}</h3>
+    if(item && !r.notes.some(x => x.id === item)) return toast("That note has been deleted.", true);
+    const jog = item && !n.text && before(n);
+    openModal(`<h3>${!item ? "Note" : n.text ? "Edit note" : "Add detail"}</h3>
+      ${jog ? `<p class="small muted">Just before this: ${esc(jog)}</p>` : ""}
       <label class="f"><span>What did you see?</span><textarea id="rpText" maxlength="4000" style="min-height:120px;font-family:var(--sans);font-size:15px">${esc(n.text)}</textarea></label>
       <div class="rolepick" role="radiogroup" aria-label="Kind of note">${Object.entries(d.kinds).map(([k,l]) => `<label><input type="radio" name="rpKind" value="${k}" ${k === n.kind ? "checked" : ""}> ${esc(l)}</label>`).join("")}</div>
       <div class="row" style="gap:10px;flex-wrap:nowrap;align-items:flex-start"><label class="f" style="flex:0 0 110px"><span>Exercise time</span><input type="text" id="rpAt" inputmode="numeric" value="${when(n.el)}"></label>
@@ -131,7 +170,11 @@ const Report = (() => {
     const body = {do:"note", item: el.dataset.id, text: $("#rpText").value, kind: document.querySelector("[name=rpKind]:checked")?.value,
       el: typed === when(was) ? was : (+m[1]*60 + +m[2])*60, team: $("#rpTeam")?.value, objective: $("#rpAbout")?.value};
     el.disabled = true;
-    if(await change(body)){ closeModal(); toast("Note saved"); } else el.disabled = false;
+    if(await change(body)){
+      closeModal(); toast("Note saved");
+      for(const t in last) if(last[t].id === body.item) delete last[t];   // finished with
+      if(S.tab === "run") render();
+    } else el.disabled = false;
   }
 
   document.addEventListener("click", async e => {
@@ -139,6 +182,11 @@ const Report = (() => {
     if(!/^rp-/.test(act || "")) return;
     const {id, kind} = el.dataset;
     if(act === "rp-note") return noteModal(id);
+    if(act === "rp-quick") return quick(el);
+    if(act === "rp-undo"){
+      if(await change({id: S.st.report.id, do:"note-delete", item: id})){ delete last[el.dataset.team]; if(S.tab === "run") render(); }
+      return;
+    }
     if(act === "rp-pick") return change({do:"log-pick", item: id, on: !!el.dataset.on});
     if(act === "rp-save") return saveNote(el);
     if(act === "rp-add"){
@@ -147,7 +195,11 @@ const Report = (() => {
     }
     if(act === "rp-del"){
       if(!confirm(kind === "note" ? "Delete this note?" : `Remove this ${kind} from the report?`)) return;
-      if(await change({do: kind + "-delete", item: id}) && kind === "note") closeModal();
+      if(await change({do: kind + "-delete", item: id}) && kind === "note"){
+        closeModal();
+        for(const t in last) if(last[t].id === id) delete last[t];
+        if(S.tab === "run") render();
+      }
       return;
     }
     if(act === "rp-delete" && confirm("Delete this report, with its notes and feedback? You can't get it back.") && await change({do:"delete"})) chosen = "";
@@ -164,5 +216,5 @@ const Report = (() => {
   document.addEventListener("keydown", e => {
     if(e.key === "Enter" && /^rp(Obj|Act)$/.test(e.target.id)) e.target.nextElementSibling.click();
   });
-  return {show};
+  return {show, quickCard};
 })();

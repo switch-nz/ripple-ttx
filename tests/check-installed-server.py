@@ -475,6 +475,27 @@ check("an inject goes to one team only", r.get("ok") and inbox("ana.blue@blue.ri
 r = panel("inject/fire", {"id": drop})
 time.sleep(4)
 check("then to the rest", r.get("ok") and len(inbox("ana.blue@blue.ripple.rpl", "Pass-blue-1")) == 1 and len(inbox("ana.kakapo@kakapo.ripple.rpl", "Pass-kakapo-1")) == 1, r)
+# Blue answers the email and posts, and Kākāpō changes a page, all as people would
+m = imaplib.IMAP4("127.0.0.1")
+m.login("ana.blue@blue.ripple.rpl", "Pass-blue-1")
+m.select("INBOX")
+asked = re.search(r"<\S+>", m.fetch("1", "(BODY.PEEK[HEADER.FIELDS (MESSAGE-ID)])")[1][0][1].decode())[0]
+m.logout()
+msg = EmailMessage()
+msg["From"], msg["To"], msg["Subject"], msg["In-Reply-To"], msg["References"] = "Ana <ana.blue@blue.ripple.rpl>", "soc@blue.ripple.rpl", "Re: answered", asked, asked
+msg.set_content("On it")
+smtplib.SMTP("127.0.0.1").send_message(msg)
+sh("mariadb", "-e", "INSERT INTO fakebook_db.posts(user_id, content, created_at) SELECT id, 'BLUE SAYS', UNIX_TIMESTAMP() FROM fakebook_db.users WHERE username = 'aquaflow_water_blue'")
+if "aquaflow-water.rpl" in sites:
+    its = lambda *a: sh("runuser", "-u", "www-data", "--", "wp", "--path=/var/www/html/kakapo.aquaflow-water.rpl", *a)
+    its("post", "update", its("post", "list", "--post_type=page", "--name=contact", "--field=ID"), "--post_content=Call us on the new number", "--user=team-kakapo")
+want = {("blue", "reply"), ("blue", "post")} | ({("kakapo", "site")} if "aquaflow-water.rpl" in sites else set())
+seen = lambda: {(f["team"], f["kind"]) for f in panel("report")["report"]["firsts"]}
+for _ in range(40):
+    if seen() == want:
+        break
+    time.sleep(1)
+check("the report records each team's first reply, post and website change", seen() == want, (panel("report")["report"]["firsts"], [x["msg"] for x in panel("status")["log"] if "first" in x["msg"]]))
 for t, to in (("blue", "facilitator@ripple.rpl"), ("kakapo", "facilitator@kakapo.ripple.rpl"), ("blue", "soc@blue.ripple.rpl")):
     msg = EmailMessage()
     msg["From"], msg["To"], msg["Subject"] = f"Ana <ana.{t}@{t}.ripple.rpl>", to, f"Question from {t}"

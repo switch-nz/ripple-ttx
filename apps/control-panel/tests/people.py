@@ -144,7 +144,7 @@ try:
         obs.screenshot(path=SHOTS / "people-observer.png")
         check("an observer has two tabs", tabs(obs) == ["Run", "Report"], tabs(obs))
         seen = obs.locator("#appView button[data-act]:visible, #appView a[data-act]:visible").evaluate_all("l => [...new Set(l.map(e => e.dataset.act))].sort()")
-        check("and no buttons that change the exercise", seen == ["filter", "logout", "rp-note", "toggle"], seen)
+        check("and no buttons that change the exercise", seen == ["filter", "logout", "rp-note", "rp-quick", "toggle"], seen)
         check("the switches are locked", obs.locator('[data-act="auto"]').is_disabled())
         status = ask(obs, "/api/status")[1]
         check("the exercise is there to follow, without anyone's passwords", status["exercise"]["injects"] and status["participants"] and status["teams"]
@@ -181,6 +181,14 @@ try:
         obs.click('#modal [data-act="rp-del"]')
         obs.wait_for_selector("#modal .modal", state="detached")
         check("an observer can delete their own", len(ask(obs, "/api/report")[1]["report"]["notes"]) == 3)
+        obs.click('[data-tab="run"]')
+        obs.locator('[data-act="rp-quick"]').first.click()
+        obs.wait_for_selector('[data-act="rp-undo"]:visible')
+        last = ask(obs, "/api/report")[1]["report"]["notes"][-1]
+        check("an observer's quick note says who made it", (last["text"], last["by"]) == ("", "Ben"), last)
+        obs.click('[data-act="rp-undo"]')
+        obs.wait_for_selector('[data-act="rp-undo"]', state="detached")
+        check("and can be undone", len(ask(obs, "/api/report")[1]["report"]["notes"]) == 3)
         printed = ask(obs, "/api/report/print?id=" + ask(obs, "/api/report")[1]["report"]["id"])[1]
         check("the printed report names the writers", "(Ana Smith's note)" in printed and "(facilitator's note)" in printed)
 

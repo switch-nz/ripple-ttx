@@ -72,6 +72,10 @@ if not cfg.get("care_command"):
     cfg["care_command"] = "/usr/local/sbin/ripple-care"
 if not cfg.get("social_command") and social:
     cfg["social_command"] = "/usr/local/sbin/ripple-social"
+if not cfg.get("posts_command") and (social or pathlib.Path("/etc/ripple/wordpress.env").exists()):
+    cfg["posts_command"] = "/usr/local/sbin/ripple-team-posts"
+if not cfg.get("mail_replies_command") and "dovecot" in known:
+    cfg["mail_replies_command"] = 'doveadm fetch -u {to} "hdr.in-reply-to hdr.references" mailbox * NOT HEADER From {to}'
 if "sites_list_file" not in cfg and pathlib.Path("/etc/ripple/wordpress.env").exists():
     cfg["sites_list_file"] = "/etc/ripple/sites.list"
 if not cfg.get("slides_url") and "ripple-slidesynq" in known:

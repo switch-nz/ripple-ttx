@@ -84,6 +84,8 @@ label.f>span{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
 .rp-note{display:flex;gap:14px;align-items:flex-start;padding:11px 0 11px 12px;border-left:4px solid var(--line);margin-top:10px}
 .rp-note.k-well{border-color:var(--green)} .rp-note.k-improve{border-color:var(--amber)} .rp-note.k-decision{border-color:var(--accent)}
 .rp-time{font-family:var(--mono);min-width:3.2em} .rp-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.rp-quick{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)} .rp-who{flex:1 1 240px;min-width:0;overflow-wrap:anywhere}
+.rp-noted{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;border-left:4px solid var(--amber);padding-left:10px} .rp-noted.k-well{border-color:var(--green)}
 .rp-obj{display:flex;flex-wrap:wrap;gap:12px 20px;padding:13px 0;border-top:1px solid var(--line)} .rp-obj textarea{min-height:58px;margin-top:8px;font-family:var(--sans);font-size:14px}
 .rp-rates{display:grid;gap:8px;width:170px;align-content:start} .rp-rates label span{display:block;margin-bottom:2px}
 .rp-logs{max-height:520px;overflow:auto}
@@ -263,7 +265,7 @@ details.collapse.setup>summary .sum-title{font-weight:600;color:var(--muted)}
 .pe-pick input{margin-top:3px;width:18px;height:18px;accent-color:var(--accent);flex:none}
 /* What someone's login can't do isn't shown. The server refuses it as well: people.py has the lists.
    An observer sees only the buttons named here, so a new one stays hidden from them until it's added */
-[data-role=observer] :is(button,a)[data-act]:not([data-act=logout],[data-act=close],[data-act=filter],[data-act=toggle],[data-act=rp-note],[data-act=rp-save],.modal [data-act=rp-del]),
+[data-role=observer] :is(button,a)[data-act]:not([data-act=logout],[data-act=close],[data-act=filter],[data-act=toggle],[data-act=rp-note],[data-act=rp-save],[data-act=rp-quick],[data-act=rp-undo],.modal [data-act=rp-del]),
 [data-role=co] :is([data-act=login-change],[data-act=clock-set],[data-act=power],[data-act=net-change],[data-act=pw-change]),
 [data-role]:not([data-role=main]) [data-tab-go=settings], [data-role=observer] [data-tab-go]:not([data-tab-go=run],[data-tab-go=report]),
 [data-role=observer] .run-only{display:none!important}
@@ -825,6 +827,7 @@ function renderRun(){
       <div class="card" id="nextCard"></div>
     </div>
     ${watching() ? "" : Ready.card()}
+    ${Report.quickCard()}
     ${st.team_logs.length ? `<div class="small" id="logLine"><b>Note takers</b> ${st.team_logs.map(t => `<span style="margin-left:12px">${t.name ? `${esc(t.name)}: ` : ""}${t.takers ? esc(t.takers) : `<span class="st-held" style="padding:2px 8px;border-radius:99px">nobody yet</span>`}${t.entries ? `, ${t.entries} ${t.entries === 1 ? "entry" : "entries"}` : ""}</span>`).join("")} <a href="#" data-tab-go="report" style="margin-left:12px">Read the logs</a></div>` : ""}
     <div class="row"><h2 style="margin:0;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)">Inject timeline</h2><span class="spacer"></span>
       <div class="filters">${["all","pending","done"].map(f => `<button class="${S.filter===f?"on":""}" data-act="filter" data-f="${f}">${f[0].toUpperCase()+f.slice(1)}</button>`).join("")}</div></div>
@@ -1245,6 +1248,10 @@ const FIELDS = [
     ["postfix_virtual_file","Postfix virtual alias map (optional)","text","Leave blank to disable persona aliasing. Add a postmap for it below if you use it."],
     ["after_account_change","Commands after saving accounts","list","One per line. Run without a shell."],
     ["mail_wipe_commands","Mailbox wipe commands (per participant)","list","Placeholders: {email} {local} {domain}."],
+  ], "setup"],
+  ["Report", [
+    ["mail_replies_command","Command that shows what teams have replied to","text","Records when each team first replied to an email. Placeholder: {to}, the facilitator's address. Blank turns it off."],
+    ["posts_command","Command that finds what teams have published","text","Records each team's first social media post and first change to its website. Blank turns it off."],
   ], "setup"],
   ["Slides", [
     ["slides_url","Presentation system","text","Where the panel reaches it, e.g. http://127.0.0.1:8080. Blank leaves the slides alone."],

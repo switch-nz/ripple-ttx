@@ -48,6 +48,7 @@ import exercise_builder
 from care import CHUNK, Care, CareProblem
 from exercise_builder import SOCIAL_SITES, Builder, Refused
 from exercise_report import Problem, Reports
+from first_responses import FirstResponses
 from people import People, PeopleProblem, admin_hash, admin_verify, gen_password
 from ready_check import ReadyCheck
 from team_log import TeamLog
@@ -96,6 +97,7 @@ DEFAULT_CONFIG = {
     "team_reset_commands": [],            # run when one team is reset. Placeholder: {team}
     "mail_folder_command": "doveadm mailbox create -s -u {to} {folder}",  # a folder for each team in the facilitator's mailbox
     "mail_sort_command": "doveadm move -u {to} {folder} mailbox INBOX HEADER From {sender}",
+    "mail_replies_command": "",           # prints which messages the mail in the facilitator's mailbox answers, to record each team's first replies. Blank = don't
     "mail_folder_wipe_command": "doveadm expunge -u {to} mailbox {folder} all",
     # File shares
     "shares_root": "/srv/ripple/shares",
@@ -127,6 +129,7 @@ DEFAULT_CONFIG = {
     "site_looks_dir": "/opt/ripple/wordpress",  # the websites' colours and pictures, for the look of the sheets
     # Social media and news
     "social_command": "",                 # run with "publish" to post an inject's posts and stories, and "refresh" when an exercise starts. Blank = none on this server
+    "posts_command": "",                  # finds each team's first post and first change to its website (ripple-team-posts). Blank = not recorded
     # Reset
     "site_content_command": "",           # run with "save" when an exercise starts and "restore" on a reset, to undo what was written on websites
     "ctf_reset_command": "",              # clears the CTF's scores on a reset. Blank = no CTF on this server
@@ -255,6 +258,7 @@ class Panel:
         self.sheets = Sheets(self)
         self.reports = Reports(self)
         self.team_log = TeamLog(self)
+        self.firsts = FirstResponses(self)
         self.ready = ReadyCheck(self)
         self.care = Care(self)
         self._catalogue = (None, [])
@@ -299,6 +303,8 @@ class Panel:
             "sheets_online": False,
             "sheets_note": "",
             "report": "",          # the report that this run is written to
+            "awaiting": {},        # emails sent in this run that a team hasn't replied to yet: {message id: which, to whom and when}
+            "own_posts": [],       # what the panel posted on social media in this run
             "care_seen": 0,        # the backup, restore or update whose result the facilitator has seen
             "note_takers": {},     # team id: the people that team chose to keep its log
             "feedback_open": "",   # the report that participants' feedback goes in, while the form is open
@@ -959,6 +965,8 @@ class Panel:
         if ok:
             what = {"pause": "Exercise paused", "resume": "Exercise carried on", "end": "Exercise ended",
                     "adjust": f"Clock moved {'on' if seconds >= 0 else 'back'} {abs(int(seconds)) // 60} min"}.get(action)
+            if action == "adjust":
+                self.firsts.clock_moved(seconds)
             if action == "start":
                 self.reports.begin(self.active())
             elif what:
@@ -970,6 +978,7 @@ class Panel:
             if action == "start" and self.cfg.get("social_command"):
                 threading.Thread(target=self.refresh_public, daemon=True).start()
         elif ok and action == "end":
+            threading.Thread(target=self.firsts.look, daemon=True).start()  # for a reply sent in the last few seconds
             shown = self.show_slide("debrief")
             if shown:
                 self.log("info", shown)
@@ -1023,6 +1032,7 @@ class Panel:
         self.state["clock"] = {"status": "ready", "started_at": 0, "elapsed_before": 0}
         self.state["injects"] = {}
         self.state["adhoc"] = []
+        self.state["awaiting"] = {}
         self.state["report"] = ""  # it's kept, but nothing more is written to it by itself
 
     # ---- injects
@@ -1186,10 +1196,12 @@ class Panel:
         want = [r for r in inj["to_roles"] if r.strip().lower() != "all"]
         have = {p.get("role", "").strip().lower() for p in people}
         instead = f", to everyone because nobody has the role {' or '.join(want)}" if people and want and not have & {r.strip().lower() for r in want} else ""
-        self.send_mail(name, addr, to, fill(inj["subject"]), fill(inj["body"]), fill(inj["body_html"]), attachments, inj["priority"])
+        sent = self.send_mail(name, addr, to, fill(inj["subject"]), fill(inj["body"]), fill(inj["body_html"]), attachments, inj["priority"])
+        self.firsts.sent(sent, inj["id"], inj["title"], team)
         return True, f"Email to {len(to)} recipient(s)" + instead + (f" + {len(attachments)} attachment(s)" if attachments else "")
 
-    def send_mail(self, from_name, from_addr, to, subject, body, body_html="", attachments=(), priority="normal"):
+    def send_mail(self, from_name, from_addr, to, subject, body, body_html="", attachments=(), priority="normal") -> str:
+        """Returns the message's id, which a reply to it will name."""
         msg = EmailMessage()
         msg["From"] = formataddr((from_name, from_addr))
         msg["To"] = ", ".join(to)
@@ -1210,9 +1222,10 @@ class Panel:
             out = self.local_path(self.cfg["outbox_dir"])
             out.mkdir(parents=True, exist_ok=True)
             (out / f"{time.strftime('%Y%m%d-%H%M%S')}-{slug(subject)[:40]}-{secrets.token_hex(2)}.eml").write_bytes(bytes(msg))
-            return
+            return msg["Message-ID"]
         with smtplib.SMTP(self.cfg["smtp_host"], int(self.cfg["smtp_port"]), timeout=20) as s:
             s.send_message(msg)
+        return msg["Message-ID"]
 
     def share_dir(self, role: str, team: str = "") -> Path:
         role = re.sub(r"[/\\\x00]", "_", role).lstrip(".") or "_"  # exercises can come from other people: stay in the share
@@ -1812,6 +1825,7 @@ class Panel:
         """Puts posts and stories on the public sites. Returns whether it worked, and what happened."""
         fill = lambda d: {k: safe_fill(v, values) if isinstance(v, str) else v for k, v in d.items()}
         what = {"social": [fill(p) for p in social], "news": [fill(p) for p in news]}
+        self.firsts.posted([p["text"] for p in what["social"]])
         done = " and ".join(f"{len(v)} {word if len(v) == 1 else words}" for v, word, words in ((social, "post", "posts"), (news, "news story", "news stories")) if v)
         if self.dry:
             out = self.local_path(self.cfg["outbox_dir"])
@@ -1878,6 +1892,7 @@ class Panel:
         if not batches:
             return False, "No recipients selected"
         self.state["used"] = True
+        key = "extra-" + secrets.token_hex(4)
         for team, to in batches:
             from_addr = (data.get("from_email") or "").strip().replace("{domain}", self.cfg["mail_domain"])
             if team and from_addr.endswith("@" + self.cfg["mail_domain"]):
@@ -1888,8 +1903,10 @@ class Panel:
             fill = lambda text: self.for_team(safe_fill(text, ph), team, sites)
             subject = fill(data.get("subject", ""))
             try:
-                self.send_mail(data.get("from_name", ""), from_addr, to, subject, fill(data.get("body", "")),
-                               priority="high" if data.get("high") else "normal")
+                message_id = self.send_mail(data.get("from_name", ""), from_addr, to, subject, fill(data.get("body", "")),
+                                            priority="high" if data.get("high") else "normal")
+                if team or teams == [""]:  # typed addresses can be anybody's
+                    self.firsts.sent(message_id, key, subject, team)
                 sent += len(to)
             except Exception as e:
                 problems.append(f"{self.team_name(team)}: {e}" if team else str(e))
@@ -1916,6 +1933,8 @@ class Panel:
                     pass
             if tick % 10 == 3 and self.state["teams"]:
                 threading.Thread(target=self.sort_mail, daemon=True).start()
+            if tick % 10 == 6 and self.state["clock"]["status"] in ("running", "paused") and self.reports.current():
+                threading.Thread(target=self.firsts.look, daemon=True).start()
             if tick % 30 == 5 and not self.logo["on_slides"] and self.cfg.get("slides_url"):
                 threading.Thread(target=self.send_logo, daemon=True).start()  # never holds up an inject
             due = []
