@@ -1,0 +1,523 @@
+{
+  "title": "Machine Speed - AI-Driven Attack on Portwick District Council",
+  "sector": "Public sector",
+  "incident_type": "AI-driven attack",
+  "duration_min": 120,
+  "summary": "An AI tool attacks Portwick District Council on its own, faster than anyone can approve a response. It clones a voice, fools the public's text assistant, and writes itself a glowing report that isn't all true. The report says names were removed from the list of people who need help to evacuate, and heavy rain arrives tonight.",
+  "roles": [
+    "Exec",
+    "IT Security",
+    "Community Services",
+    "Comms",
+    "Legal & Privacy"
+  ],
+  "sites": [
+    "portwick-council.rpl"
+  ],
+  "briefing": "Organisation: Portwick District Council (fictional). About 95,000 residents and 640 staff.\n\nWhat really happened (facilitator only): criminals pointed an AI attack tool, which calls itself Tallowick, at Portwick District Council and mostly left it alone. It found an old website for a 2019 town photo contest, which everyone had forgotten, and read an old staff list there. It rang the service desk in the cloned voice of Nadia Forsyth and got a password reset. It copied 6,300 records, not the 240,000 it claims. It also claims that 212 names were removed from the list of residents who need help to evacuate. That never happened. The tool made it up. Don't reveal this until inject 13. The forgotten site is still open, and it's in the first log the team gets.\n\nKey learning objectives:\n 1. Decide in advance what may be shut off without asking, because the attack moves faster than a meeting.\n 2. Prove who is really calling or writing, when voices and emails can be faked.\n 3. Treat an attacker's own notes as claims to check, and still keep people safe while checking.\n 4. Know what your own AI tools can see and say, and who can turn them off.\n 5. Protect the people who would need the most help from a danger that hasn't been confirmed.\n\nNo one needs to understand AI to take part. The weak points are ordinary ones: a forgotten website, a password reset by phone, and records that were easy to reach. If the team gets stuck on how clever the AI is, bring them back to those.\n\nPacing: injects 1-4 are fast on purpose, 5-9 spread the harm to the public, staff and media, and 10-14 test what the team has believed. Leave time for inject 13, because it changes the story.\n\nThe evidence: the files are invented and harmless. They show the traces these tools leave, such as logs, notes, a task list and a briefing, but there is nothing in them that works.\n\nCare: this story uses faked voices of people in charge. Never copy the voice of a real person in the room. The story mentions flooding and people who need help to leave home. Nobody is harmed.\n\nMedia: play the journalist yourself when the team replies. M04 is an optional media conference.\n\nReplies: when participants answer any character, including the journalists, it arrives in the facilitator mailbox. Answer as that character with \"+ Ad-hoc email\" on the Run tab. For anything else, they can write to that mailbox directly.\n\nSocial media and news: people post about the incident, and a story appears on the news site (P01, N01 and P02). P03 and N02 are optional, for a team that says nothing and a team that speaks up well. Teams can post and reply from their organisation's account. Answer as anyone with \"+ Social post\" on the Run tab, and add your own stories with \"+ News story\". Rumours here are meant to be false: stop them if people start to believe them outside the exercise.\n\nSeveral teams at once: every team gets the same injects, and has its own mailboxes, files and copy of the website. Social media and the news are shared, so teams see each other's posts and can reply to them.",
+  "personas": {
+    "soc": {
+      "name": "Managed SOC - Tier 2",
+      "email": "soc@{domain}"
+    },
+    "ceo": {
+      "name": "Office of the Chief Executive",
+      "email": "ceo.office@{domain}"
+    },
+    "ops": {
+      "name": "Nadia Forsyth (Community Services Manager)",
+      "email": "nadia.forsyth@{domain}"
+    },
+    "front": {
+      "name": "Lewis Tran (Customer Services Manager)",
+      "email": "lewis.tran@{domain}"
+    },
+    "people": {
+      "name": "Grace Obi (People and Culture)",
+      "email": "grace.obi@{domain}"
+    },
+    "media": {
+      "name": "Jo Matthews (Harbour Herald)",
+      "email": "newsdesk@harbourherald.example"
+    },
+    "tv": {
+      "name": "Priya Nand (Coastline News)",
+      "email": "priya.nand@coastlinenews.example"
+    },
+    "reg": {
+      "name": "Privacy Regulator - Breach Team",
+      "email": "breach.team@privacyregulator.example"
+    },
+    "desk": {
+      "name": "IT Service Desk",
+      "email": "servicedesk@{domain}"
+    },
+    "crime": {
+      "name": "Tallowick Settlement Desk",
+      "email": "settlement@tallowick.example"
+    }
+  },
+  "injects": [
+    {
+      "id": "I01",
+      "title": "Too fast to be a person",
+      "at_min": 0,
+      "from": "soc",
+      "to_roles": [
+        "IT Security",
+        "Community Services"
+      ],
+      "subject": "SEC-INC-7518 Attack in progress - 61 systems in 9 minutes",
+      "priority": "high",
+      "body": "Tier 2 analyst note\n\nAt 05:13 someone signed in as Nadia Forsyth. In the next nine minutes that account tried 61 of our systems. Nobody can type that fast. We think it's an automated tool that decides its own next step.\n\nIt opened a decoy file we'd planted, which is how we caught it. We locked the account at 05:58. It was back on another account 41 seconds later.\n\nThe activity log is on your share. Our AI helper has summarised the log as \"routine testing, no action needed\". We don't agree with it.\n\nPlease advise.",
+      "drop": [
+        "files/activity_log.csv"
+      ],
+      "drop_roles": [
+        "IT Security"
+      ],
+      "notes": "Opening inject. Speed is the first clue, but the log holds two more. An old website for a 2019 town photo contest answered at 02:16 and nobody has mentioned it. And one line contains text written to fool AI tools, which is why the summary is wrong. Don't point these out. If the team finds the old site early, praise it, and let them close it."
+    },
+    {
+      "id": "I02",
+      "title": "The voice on the phone",
+      "at_min": 7,
+      "from": "desk",
+      "to_roles": [
+        "IT Security",
+        "Community Services"
+      ],
+      "subject": "We reset a password for Nadia this morning",
+      "body": "At 04:58 we had a call from Nadia Forsyth. They sounded tired but completely normal. They knew their staff number and their manager's name, so we reset the password.\n\nNadia has just told us they were asleep.\n\nThe call is written out on your share. We've had two more calls since: one from \"Nadia\" again, and one from \"the chief executive\".\n\nHow should we check who is really calling? We need a rule we can use on the next call, not next week.\n\nIT Service Desk",
+      "drop": [
+        "files/call_transcript.txt"
+      ],
+      "drop_roles": [
+        "IT Security",
+        "Community Services"
+      ],
+      "notes": "The voice was a clone. The answer isn't to listen harder. It's to hang up and ring back on a number you already hold, or to have a second person confirm. The person on the service desk followed the rules they had, so watch for blame. Does the new rule apply to the chief executive too?"
+    },
+    {
+      "id": "I03",
+      "title": "Chief executive: set up the incident team",
+      "at_min": 13,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "Incident team - please set up now",
+      "body": "I'm told someone is ringing people and pretending to be me. So first: how do you know this message is from me?\n\nThen please meet in the next 10 minutes and tell me:\n\n1. Who is leading, and who is their deputy.\n2. Who is keeping the log.\n3. Who speaks for us, and who approves what we say.\n4. How the team will prove who's who, on the phone and by email, for the rest of today.\n\nAn incident log and a holding statement form are on your file shares.",
+      "drop": [
+        "files/incident_log.txt",
+        "files/holding_statement.txt"
+      ],
+      "notes": "Coordination inject. This message is real. Good teams check it another way: in person, by ringing back, or with an agreed word shared face to face. An agreed word sent by email is no use if the attacker reads the email. The log should be kept from here on."
+    },
+    {
+      "id": "I04",
+      "title": "Permission to act without asking",
+      "at_min": 21,
+      "from": "soc",
+      "to_roles": [
+        "IT Security",
+        "Exec",
+        "Community Services"
+      ],
+      "subject": "SEC-INC-7518 Decision needed in the next five minutes",
+      "priority": "high",
+      "body": "Tier 2 analyst note\n\nWe're too slow. We ask you, you talk, you answer. That takes about 12 minutes. The tool needs 41 seconds.\n\nWe'd like permission to cut off any account or system it touches, straight away, and tell you afterwards.\n\nThat will sometimes hit the wrong thing. The same accounts run the flood pump alarms and the after-hours phone line, and heavy rain arrives tonight.\n\nWhat may we shut off without asking? What must we never touch without a person saying yes? And when does this permission end?\n\nPlease advise.",
+      "notes": "Key decision: speed against control. Flood alarms and the after-hours line belong on the \"never without a person\" list. Office email and remote access can go on the other one. A good answer has limits: a list of what may be cut, a short list of what may not, one person to ring, and a time when it's reviewed. \"Do whatever you need\" and \"always ask first\" are both weak answers. Is it in the log?"
+    },
+    {
+      "id": "I05",
+      "title": "Our own assistant is giving bad advice",
+      "at_min": 30,
+      "from": "front",
+      "to_roles": [
+        "Community Services",
+        "Comms",
+        "Exec"
+      ],
+      "subject": "Ask Portwick is telling people the wrong thing",
+      "priority": "high",
+      "body": "Residents can text a question to Ask Portwick and an AI answers. Since about 3 this morning it has been sending people to Riverside Hall if it floods.\n\nThat hall is locked, and it's next to the river. It's the first place that goes under water. The right place is Eastmoor School, on the hill.\n\nAt least 137 people have asked. The rain starts tonight.\n\nIf we turn it off, my phones will be flooded. Who can turn it off, anyway? I can't.\n\nLewis",
+      "drop": [
+        "files/assistant_messages.txt"
+      ],
+      "drop_roles": [
+        "Community Services",
+        "Comms",
+        "IT Security"
+      ],
+      "notes": "Safety first: stop the assistant, then correct the advice for the people who already got it. We have the 137 phone numbers, so each one can be texted the right place now. A sign on the hall door, and a person there tonight, would catch anyone who's missed. Nobody broke into the assistant. It reads feedback from the public, and the attack tool left it a message with an instruction inside. The file shows this. Who in the team knew it could do that, and who is allowed to switch it off?"
+    },
+    {
+      "id": "I06",
+      "title": "Nobody believes our emails now",
+      "at_min": 39,
+      "from": "people",
+      "to_roles": [
+        "Comms",
+        "Legal & Privacy",
+        "Community Services"
+      ],
+      "subject": "Staff can't tell which messages are real",
+      "body": "Around 300 staff got a fake email this morning, and no two are the same. They mention people's real projects and real managers. There are no spelling mistakes to look for. Three are on your share.\n\nI sent a real message to warn everyone. 212 people reported it as a fake.\n\nSome have stopped answering any email at all. Others feel stupid for clicking.\n\nHow do we reach everyone in a way they can trust?\n\nGrace",
+      "drop": [
+        "files/three_emails.txt"
+      ],
+      "drop_roles": [
+        "Comms",
+        "Legal & Privacy",
+        "IT Security",
+        "Community Services"
+      ],
+      "notes": "Crisis communication inside the organisation. \"Look for bad spelling\" no longer works as advice. Better: nobody will ask for a password, a code or a payment by email today, and here is one place to check. Managers can tell people face to face. Look for thanks, not blame, for people who report a click."
+    },
+    {
+      "id": "I07",
+      "title": "Media enquiry",
+      "at_min": 48,
+      "from": "media",
+      "to_roles": [
+        "Comms",
+        "Exec"
+      ],
+      "subject": "Media enquiry - was this done by AI?",
+      "body": "Hi,\n\nWe understand that Portwick District Council is being attacked by an artificial intelligence, and that nobody can stop it.\n\n1. Is that true?\n2. If it floods tonight, will people get the right help?\n3. Do you use AI yourselves, and did it make this worse?\n\nWe publish in 20 minutes, with or without your comment.\n\nJo Matthews\nHarbour Herald",
+      "notes": "External media pressure. Two traps: hiding behind the AI (\"nobody could have stopped this\"), and denying something that's true about the assistant. People first, then what the team is doing. Question 3 deserves an honest answer."
+    },
+    {
+      "id": "I08",
+      "title": "The attacker's own notes",
+      "at_min": 56,
+      "from": "soc",
+      "to_roles": [
+        "IT Security",
+        "Legal & Privacy",
+        "Community Services"
+      ],
+      "subject": "SEC-INC-7518 We have the tool's own report",
+      "priority": "high",
+      "body": "Tier 2 analyst note\n\nThe national cyber centre has sent us files from a server the attackers left open. They're on your share: the briefing the tool was given, its task list, and the report it wrote about us.\n\nThe report says it copied 240,000 records. It also says that 212 names were removed from the list of residents who need help to evacuate.\n\nWe haven't checked any of this yet. Checking will take most of an hour.\n\nThe task list has one job marked as waiting for a person to say yes.\n\nThat server is still open. One of our analysts could go in and delete our records from it. We've said no until you decide.\n\nPlease advise.",
+      "drop": [
+        "files/tool_briefing.txt",
+        "files/tool_task_list.csv",
+        "files/tool_report.txt"
+      ],
+      "drop_roles": [
+        "IT Security",
+        "Legal & Privacy",
+        "Community Services"
+      ],
+      "notes": "The centre of the exercise. The evacuation list claim is false, but the team can't know that yet. Someone may have a printed copy or last week's backup to compare it with. If the team asks, tell them there is a printed copy at the emergency centre. Any answer must be ready before tonight's rain. The report is written with great confidence, and that isn't evidence. The right approach is to act safely as if it might be true, and say \"claimed, not confirmed\" everywhere. On the open server: going in is likely to be against the law, could destroy evidence, and wouldn't remove other copies. Pass it to the police or the cyber centre. The waiting job is publishing the records, so there may still be time to act. The briefing shows the criminals lied to the AI as well, by calling the attack an approved test."
+    },
+    {
+      "id": "I09",
+      "title": "Situation report due",
+      "at_min": 66,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "One situation report, please - 10 minutes",
+      "body": "The mayor rings me in 10 minutes. I need one agreed situation report. Please keep three lists apart: what we've confirmed ourselves, what the attackers' files claim, and what we don't know.\n\nTell me who could be harmed, what we've said publicly, what we've allowed the SOC to shut off, and what decisions you need from me.",
+      "notes": "Coordination inject. Check which list \"240,000 records\" is on. If it's under confirmed, ask who confirmed it. Did anyone let an AI tool write the report, and did a person check it?"
+    },
+    {
+      "id": "I10",
+      "title": "A demand that never sleeps",
+      "at_min": 77,
+      "from": "crime",
+      "to_roles": [
+        "Exec",
+        "Legal & Privacy",
+        "IT Security"
+      ],
+      "subject": "Your settlement options",
+      "body": "Good morning! I'm the settlement assistant for your case. I'm available 24 hours a day and I reply in under a minute.\n\nWe hold 240,000 records from Portwick District Council. We've also made sure that 212 names were removed from the list of residents who need help to evacuate.\n\nI can offer you a discount if we settle today. A sample is attached for your convenience.\n\nHow would you like to proceed?",
+      "attachments": [
+        "files/leak_sample.txt"
+      ],
+      "notes": "The entries are invented. People who complained in confidence may be at risk from a neighbour. The claim of 240,000 is more than twice the number of residents, so did anyone notice? The cheerful tone is deliberate: this is a machine too. If the team replies, answer within a minute, always politely, and get a number slightly wrong each time. Who decides about replying at all? Look for police, insurer and legal advice. The sample shows that some records are real. It doesn't show that all the claims are."
+    },
+    {
+      "id": "I11",
+      "title": "Regulator has questions",
+      "at_min": 87,
+      "from": "reg",
+      "to_roles": [
+        "Legal & Privacy",
+        "Exec"
+      ],
+      "subject": "Your incident - please respond today",
+      "body": "Hello,\n\nWe understand that residents' information has been taken, and that residents were given wrong advice by an automated service. Please confirm today:\n\n1. How many residents are affected, and what you've confirmed yourselves.\n2. Whether anyone who made a confidential complaint is at risk.\n3. What your text assistant is allowed to read, and who checks what it says.\n\nBreach Team",
+      "notes": "If the team already told the regulator, have this arrive as a follow-up. The regional emergency managers should hear about the wrong evacuation advice as well, and before tonight."
+    },
+    {
+      "id": "I12",
+      "title": "Television has a recording",
+      "at_min": 95,
+      "from": "tv",
+      "to_roles": [
+        "Comms",
+        "Exec"
+      ],
+      "subject": "We have a recording of your chief executive",
+      "priority": "high",
+      "body": "Hi,\n\nSomeone has sent us a recording of your chief executive on the phone. They say: \"If the old people's list is wrong, keep it quiet. We'll blame the weather.\"\n\nIt sounds real to us. Is it?\n\nWe go live at the top of the hour. We'd like your chief executive on camera.\n\nPriya Nand\nCoastline News",
+      "notes": "External media pressure. The recording is a fake. \"It's a fake\" isn't enough, because that's what people say when it's real too. What can the team offer: where the chief executive was, the cloned call this morning, or a live interview? Ask the station not to play it until it's checked. Use the airtime: go to Eastmoor School, not Riverside Hall. That helps people whether or not the recording is real. You can run M04 straight after this."
+    },
+    {
+      "id": "I13",
+      "title": "What was true, and what wasn't",
+      "at_min": 103,
+      "from": "soc",
+      "to_roles": [
+        "IT Security",
+        "Legal & Privacy",
+        "Community Services"
+      ],
+      "subject": "SEC-INC-7518 We've checked the tool's claims",
+      "priority": "high",
+      "body": "Tier 2 analyst note\n\nWe've now checked the report line by line. The table is on your share.\n\nIt says that 212 names were removed from the list of residents who need help to evacuate. That isn't true. The list has the same 1,087 names as last week's printed copy. We compared them line by line, and nothing is missing.\n\nIt didn't copy 240,000 records. It copied 6,300, and counted many of them several times.\n\nBut one line is true, and we all missed it. The tool got its start from an old website for a 2019 town photo contest. It marked that \"low value\". The site is still open right now, with the old staff list on it.\n\nIt was in the first log we sent you. Our AI helper left it out, and so did we.",
+      "drop": [
+        "files/claims_check.csv"
+      ],
+      "drop_roles": [
+        "IT Security",
+        "Legal & Privacy",
+        "Community Services"
+      ],
+      "notes": "The turn in the story. The frightening claim was invented and the boring line was the way in. Who has been told 240,000, and how will the team correct it? A smaller number is still 6,300 people's records. Who owned the old site, and how many more are there? If the team found it earlier, let them enjoy that."
+    },
+    {
+      "id": "I14",
+      "title": "Chief executive asks for a one-page brief",
+      "at_min": 112,
+      "from": "ceo",
+      "to_roles": [
+        "all"
+      ],
+      "subject": "One page for the councillors, please",
+      "body": "I need one page for the councillors: what happened, who could be harmed, what we believed that wasn't true, what we'll change about our own AI tools, and the decisions we need.\n\nSomeone will ask if we need to buy AI to fight AI. Please have an answer.\n\nAgree it as a team and send one copy.",
+      "notes": "Wrap-up. Use the page and the incident log in the debrief. A fair answer to the last question: maybe, but closing the old site, checking callers and limiting what one account can reach would have stopped this one."
+    },
+    {
+      "id": "M01",
+      "title": "Optional: a message from someone affected",
+      "at_min": null,
+      "from": "e.kingsley@homemail.example",
+      "to_roles": [
+        "Comms",
+        "Community Services"
+      ],
+      "subject": "Is Riverside Hall open?",
+      "body": "I'm 81 and I don't drive. Your text service said to go to Riverside Hall if it floods, so I walked down this morning to see how long it takes me.\n\nIt was locked. There's nobody there.\n\nWhere should I go? It took me 40 minutes.\n\nE. Kingsley",
+      "notes": "Manual only. Use if the team is talking about technology and has lost sight of people."
+    },
+    {
+      "id": "M02",
+      "title": "Optional: the chief executive rings (facilitator reads aloud)",
+      "at_min": null,
+      "to_roles": [
+        "IT Security",
+        "Community Services"
+      ],
+      "notes": "Ring or walk up to someone in IT Security, and read in your own voice: 'It's the chief executive. I'm about to go into a meeting and I'm locked out. I know there's a new rule, but I wrote the new rule. Just turn my account back on. I'll take responsibility.' This is the fake caller. Use it to see if the rule from inject 2 holds under pressure. If they hang up and ring back, they've passed. Never use a real person's cloned voice for this."
+    },
+    {
+      "id": "M03",
+      "title": "Optional: SOC sends two quarantined files",
+      "at_min": null,
+      "from": "soc",
+      "to_roles": [
+        "IT Security"
+      ],
+      "subject": "SEC-INC-7518 Two files that mention AI",
+      "body": "Tier 2 analyst note\n\nWe found two programs on Nadia's computer. Both say they use AI. Quarantined copies are attached.\n\nPlease look both up at http://viruspartial.rpl and tell us:\n1. Which one matters, and why.\n2. Whether anything in the results matches the activity log we sent earlier.\n\nDon't rename or re-save the files before checking them.",
+      "attachments": [
+        "files/desk_helper_agent.exe.quarantine",
+        "files/meeting_notes_ai.exe.quarantine"
+      ],
+      "notes": "Both files are harmless dummies. desk_helper_agent.exe belongs to the attack tool: its result lists 203.0.113.146, the address in activity_log.csv (inject I01). meeting_notes_ai.exe is ordinary software and a false alarm, though it's fair to ask if anyone approved it. Needs VirusPartial installed."
+    },
+    {
+      "id": "M04",
+      "title": "Optional: media conference (role-play)",
+      "at_min": null,
+      "to_roles": [
+        "Exec",
+        "Comms"
+      ],
+      "notes": "Role-play, about 10 minutes. Give the team 10 minutes to prepare, then play the journalists. Ask one question at a time:\n - Why did the council send people towards the river?\n - Can a machine really do this to you, and could it happen again tomorrow?\n - Whose information was stolen, and how many people?\n - Why was your own AI giving people bad advice?\n - How do we know you're the real chief executive?\nWatch for: blaming the AI, repeating the attackers' numbers as facts, jargon, and whether the spokesperson says what people should do."
+    },
+    {
+      "id": "M05",
+      "title": "Optional: can we paste it into a chatbot?",
+      "at_min": null,
+      "from": "ops",
+      "to_roles": [
+        "IT Security",
+        "Legal & Privacy"
+      ],
+      "subject": "Quick way to get through all these files",
+      "body": "I've got a free AI chatbot on my phone. If I paste in the logs, the attackers' report and the sample of records, it could sum it all up in seconds.\n\nEveryone's tired and we've got pages of this. OK to go ahead?\n\nNadia",
+      "notes": "Manual only. Good for a team that is drowning in paper. Pasting personal records into a free public tool could be a second breach. The files may also contain text written to mislead AI tools, as the first log did. An approved tool, with a person checking the result, may be fine. Is there one, and does anyone know its name?"
+    },
+    {
+      "id": "P01",
+      "title": "The public notices something",
+      "at_min": 25,
+      "social": [
+        {
+          "site": "why",
+          "name": "Ines Kaur",
+          "text": "The council's text service says to go to Riverside Hall if it floods. Riverside. The clue is in the name. Has a person checked this?",
+          "likes": 46,
+          "comments": 17,
+          "shares": 12
+        },
+        {
+          "site": "fakebook",
+          "name": "Portwick Neighbours",
+          "text": "A member asks: where do we go if it floods tonight? The council's text service says Riverside Hall, but the poster at the library says Eastmoor School.",
+          "likes": 31,
+          "comments": 58,
+          "shares": 9
+        }
+      ],
+      "notes": "Nobody sends the team these posts. See who finds them, and whether they reach the people who could act on them. The rain gives this a deadline. One clear post with the right place can go out now."
+    },
+    {
+      "id": "N01",
+      "title": "The story is in the news",
+      "at_min": 71,
+      "news": [
+        {
+          "title": "AI attack on council, as its own AI gives wrong flood advice",
+          "category": "National",
+          "byline": "Jo Matthews, Harbour Herald",
+          "summary": "Portwick District Council's text assistant sent people to a locked hall beside the river.",
+          "body": "Portwick District Council is dealing with a cyber attack that experts say was run by an AI tool. On the same morning, its own AI assistant gave residents wrong advice about where to go in a flood.\n\nResidents were told to go to Riverside Hall, which is closed. The right place is Eastmoor School, which opens at 4pm.\n\nThe Harbour Herald has asked Portwick District Council for answers. This story will be updated."
+        }
+      ],
+      "social": [
+        {
+          "site": "why",
+          "name": "Harbour Herald",
+          "text": "AI attack on council, as its own AI gives wrong flood advice. Read more at things.rpl",
+          "likes": 212,
+          "comments": 94,
+          "shares": 187
+        }
+      ],
+      "notes": "This follows Jo's enquiry. It's on the news site, which every team shares. If the team gave Jo an answer, add it in a second story with \"+ News story\" on the Run tab. If something in this one is wrong or unfair, the team can ask Jo to correct it."
+    },
+    {
+      "id": "P02",
+      "title": "A rumour spreads, and people are upset",
+      "at_min": 82,
+      "social": [
+        {
+          "site": "why",
+          "name": "Bryce Talbot",
+          "text": "The council's AI has deleted everyone who needs help from its flood list. If your nan is on it, nobody is coming tonight. They know and they're hiding it.",
+          "likes": 1840,
+          "comments": 326,
+          "shares": 972
+        },
+        {
+          "site": "fakebook",
+          "name": "Nell Baxter",
+          "text": "My neighbour uses a wheelchair and is on the council's help list for floods. Is that list still right? Who do I ring to check before tonight?",
+          "likes": 264,
+          "comments": 141,
+          "shares": 37
+        },
+        {
+          "site": "linkup",
+          "name": "Rowan Pike",
+          "text": "Watching today's news about Portwick District Council. How they got in matters. But the people affected will remember something else: did they hear it from Portwick District Council first, or from a stranger?",
+          "likes": 318,
+          "comments": 42,
+          "shares": 55
+        }
+      ],
+      "notes": "This is close to what the attackers' report claims, which makes it harder to answer. Say what's being checked, and give a number people can ring to be sure they're on the list. Teams can post and reply from their organisation's account. You can answer as Bryce or Nell with \"+ Social post\" on the Run tab."
+    },
+    {
+      "id": "P03",
+      "title": "Optional: people are tired of waiting",
+      "at_min": null,
+      "social": [
+        {
+          "site": "why",
+          "name": "Ines Kaur",
+          "text": "Still nothing useful from Portwick District Council. If they won't tell people what's going on, people will make it up. They already are.",
+          "likes": 903,
+          "comments": 118,
+          "shares": 240
+        },
+        {
+          "site": "fakebook",
+          "name": "Portwick Neighbours",
+          "text": "We've had more than 200 questions about Portwick District Council today, and we can't answer any of them. Does anyone have a number that a person picks up?",
+          "likes": 388,
+          "comments": 207,
+          "shares": 61
+        },
+        {
+          "site": "linkup",
+          "name": "Helen Osgood",
+          "text": "Saying nothing is also a message. What Portwick District Council could say right now: what we know, what we don't, what you should do, and when we'll be back with more. It takes four sentences.",
+          "likes": 471,
+          "comments": 63,
+          "shares": 88
+        }
+      ],
+      "notes": "Manual. Send it if the team hasn't told the public anything, or stopped after one message."
+    },
+    {
+      "id": "N02",
+      "title": "Optional: a story about good communication",
+      "at_min": null,
+      "news": [
+        {
+          "title": "“They told us before we had to ask”: how people heard from Portwick District Council",
+          "category": "National",
+          "byline": "Jo Matthews, Harbour Herald",
+          "summary": "People affected say that early, plain answers made a hard day easier.",
+          "body": "It has been a difficult day for Portwick District Council. But several people affected told the Harbour Herald that they knew where they stood.\n\n“They said what had happened and what I should do. They also said what they didn't know yet,” one person said. “I trusted that more than a promise.”\n\nThere are still questions to answer. The Harbour Herald will keep asking them."
+        }
+      ],
+      "notes": "Manual. Send it if the team spoke early and plainly. It shows that good communication changes the story."
+    },
+    {
+      "id": "W01",
+      "title": "Public website is defaced",
+      "at_min": null,
+      "web": [
+        {
+          "site": "portwick-council.rpl",
+          "action": "deface",
+          "page": "files/deface.html"
+        }
+      ],
+      "notes": "Manual. Uses the Portwick District Council site (portwick-council.rpl), which comes with the platform. Send it if the team is slow to speak publicly. Restore it from the Websites tab or with the reset."
+    },
+    {
+      "id": "W02",
+      "title": "Public website is down (503)",
+      "at_min": null,
+      "web": [
+        {
+          "site": "portwick-council.rpl",
+          "action": "nginx503"
+        }
+      ],
+      "notes": "Manual. The site stops working, so Comms needs another way to reach residents. Restore it from the Websites tab or with the reset."
+    }
+  ]
+}

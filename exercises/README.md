@@ -2,18 +2,18 @@
 
 Scenario packs for the general release go here, one folder each. They must be fictional and contain no client material.
 
-The packs so far are with the control panel, in `apps/control-panel/src/exercises/`. There are 19, and the setup wizard picks one from
+The packs so far are with the control panel, in `apps/control-panel/src/exercises/`. There are 24, and the setup wizard picks one from
 a sector and an incident type. The incident type sets the story. The sector sets the leaked data, who must be told, and the repercussions.
 
-| | Third-party breach | Ransomware | Insider threat | Others |
-|---|---|---|---|---|
-| **Water** | Weakest Link | Locked Out | One of Us | Murky Waters (control system attack) |
-| **Energy** | Weakest Link | Locked Out | One of Us | Dark Grid (control system attack) |
-| **Healthcare** | Weakest Link | Downtime | One of Us | |
-| **Business** | Weakest Link | Locked Out | One of Us | Paid in Full (email fraud) |
-| **Public sector** | Weakest Link | Locked Out | One of Us | False Alarm (account takeover) |
+| | Third-party breach | Ransomware | Insider threat | AI-driven attack | Others |
+|---|---|---|---|---|---|
+| **Water** | Weakest Link | Locked Out | One of Us | Machine Speed | Murky Waters (control system attack) |
+| **Energy** | Weakest Link | Locked Out | One of Us | Machine Speed | Dark Grid (control system attack) |
+| **Healthcare** | Weakest Link | Downtime | One of Us | Machine Speed | |
+| **Business** | Weakest Link | Locked Out | One of Us | Machine Speed | Paid in Full (email fraud) |
+| **Public sector** | Weakest Link | Locked Out | One of Us | Machine Speed | False Alarm (account takeover) |
 
-Weakest Link, Locked Out and One of Us are shared storylines, made into packs from `apps/control-panel/scenarios/`. To change one, or add a
+Weakest Link, Locked Out, One of Us and Machine Speed are shared storylines, made into packs from `apps/control-panel/scenarios/`. To change one, or add a
 sector or incident type, see "Shared storylines" in `apps/control-panel/src/README.md`. These five were each written for one sector:
 
 | Sector | Exercise | Organisation | What happens |
@@ -24,7 +24,11 @@ sector or incident type, see "Shared storylines" in `apps/control-panel/src/READ
 | Business | Paid in Full | Tidewell Homewares | Invoice fraud, a watched mailbox and stolen customer details |
 | Public sector | False Alarm | Portwick District Council | A false evacuation alert, hours before a real storm |
 
-Each has its own slides, which change by themselves as injects are sent. Each runs for two hours and practises crisis communication, coordination inside the team, and pressure from the media
+In Machine Speed, an AI tool attacks by itself: it clones a voice, tricks the organisation's own text assistant, and writes a report about its
+success that isn't all true. Participants get the traces such tools leave: an activity log, the written-out call, tailored emails, and the
+tool's briefing, task list and report. All of it is invented, and none of it works as a tool or a prompt. Keep it that way.
+
+Every exercise has its own slides, which change by themselves as injects are sent. Each runs for two hours and practises crisis communication, coordination inside the team, and pressure from the media
 and the public. The public's part happens on the social media and news sites: worried questions, a rumour, and a news story. None needs the OT
 simulator. Several teams can take the same exercise on one server, but they share its clock, social media and news site.
 
