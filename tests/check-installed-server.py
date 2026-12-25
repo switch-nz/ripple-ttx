@@ -333,6 +333,36 @@ if "aquaflow-water.rpl" in sites:  # someone edits the water company's site duri
     wp("option", "update", "blogname", "CHANGED")
     wp("post", "delete", wp("post", "list", "--post_type=page", "--name=contact", "--field=ID"), "--force")
     check("a site can be edited during the exercise", written() != was and b"WRITTEN DURING" in page("aquaflow-water.rpl", "/news/")[1])
+CTF = os.path.exists("/etc/nginx/sites-enabled/ctf.rpl")
+if CTF:  # a facilitator adds two challenges, and a team solves them
+    def ctf_api(who, path, data=None, method=None):
+        nonce = re.search(r"""['"]csrfNonce['"]:\s*"([^"]+)""", who.open("http://127.0.0.1:8000/login" if who is not ctf else "http://127.0.0.1:8000/admin/challenges").read().decode())[1]
+        body = json.dumps(data).encode() if data is not None else None
+        r = urllib.request.Request("http://127.0.0.1:8000/api/v1/" + path, body, {"CSRF-Token": nonce, "Content-Type": "application/json"}, method=method)
+        return json.load(who.open(r))["data"]
+
+    def ctf_form(who, path, **fields):
+        fields["nonce"] = re.search(r"""['"]csrfNonce['"]:\s*"([^"]+)""", who.open("http://127.0.0.1:8000" + path).read().decode())[1]
+        who.open("http://127.0.0.1:8000" + path, urllib.parse.urlencode(fields).encode()).read()
+
+    def ctf_player(n):
+        who = urllib.request.build_opener(direct, urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        ctf_form(who, "/register", name=f"player{n}", email=f"player{n}@ripple.rpl", password="play-the-ctf")
+        ctf_form(who, "/teams/new", name=f"Team {n}", password="play-the-ctf")
+        return who
+
+    dynamic = {"type": "dynamic", "initial": 500, "minimum": 100, "decay": 2, "function": "linear"}
+    ids = [ctf_api(ctf, "challenges", {"name": n, "category": "Test", "description": "Test", "state": "visible", **kind})["id"]
+           for n, kind in (("Fixed", {"type": "standard", "value": 100}), ("Falling", dynamic))]
+    for i in ids:
+        ctf_api(ctf, "flags", {"challenge_id": i, "content": "RIPPLE{yes}", "type": "static", "data": ""})
+    players = [ctf_player(1), ctf_player(2)]
+    solve = lambda who, i, flag="RIPPLE{yes}": ctf_api(who, "challenges/attempt", {"challenge_id": i, "submission": flag})["status"]
+    solve(players[0], ids[0], "wrong")
+    solved = [solve(who, i) for who in players for i in ids]
+    worth = lambda: [ctf_api(ctf, f"challenges/{i}")["value"] for i in ids]
+    board = lambda: [(t["name"], t["score"]) for t in ctf_api(ctf, "scoreboard")]
+    check("teams score in the CTF", solved == ["correct"] * 4 and len(board()) == 2 and worth()[1] < 500, (solved, board(), worth()))
 panel("web/set", {"site": "why", "action": "deface"})
 sh("mariadb", "-e", "INSERT INTO why_db.posts(user_id, content, created_at) SELECT id, 'PARTICIPANT POST', 1 FROM why_db.users WHERE is_admin = 0 LIMIT 1")
 note = panel("report", {"do": "note", "text": "Written during the exercise", "kind": "well"})
@@ -348,6 +378,10 @@ check("ending the exercise shows the debrief", slide()[1] == "debrief", slide()[
 steps = [s["id"] for s in panel("reset/preview")["steps"] if s.get("default") and not s.get("disabled")]
 r = panel("reset", {"steps": steps, "confirm": "RESET"})
 check("reset finishes", r.get("ok") and all(x["ok"] for x in r["report"]), r)
+if CTF:
+    check("the reset clears the CTF's scores", board() == [] and ctf_api(ctf, "submissions") == [], board())
+    check("its challenges stay, worth their full points", worth() == [100, 500], worth())
+    check("its teams stay, and can solve them again", solve(players[0], ids[0]) == "correct" and board() == [("Team 1", 100)], board())
 time.sleep(1.5)
 if "aquaflow-water.rpl" in sites:
     check("the reset turns that website on again", supplier())
