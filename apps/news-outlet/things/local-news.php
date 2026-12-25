@@ -76,9 +76,9 @@ function things_local_news(): array
             '"I just picked a side," she said.',
          ]],
         [60, 'Business', 'Direct flights to Port Alban take off', 'Nadia Osei',
-         'SouthBank Air is flying twice a day from SkyHarbour. The trip takes just over three hours.',
+         'SouthBank Air is flying twice a day from Kittiwake. The trip takes just over three hours.',
          [
-            'Travellers from SkyHarbour International Airport can now fly straight to Port Alban, without a change of plane.',
+            'Travellers from Kittiwake International Airport can now fly straight to Port Alban, without a change of plane.',
             'SouthBank Air will fly the route twice a day. The trip takes 3 hours and 10 minutes.',
             'The airport has also put new scanners in all its security lanes, so laptops can stay in bags. It says morning queues are about four minutes shorter.',
          ]],

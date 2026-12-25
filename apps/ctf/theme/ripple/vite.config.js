@@ -32,6 +32,10 @@ export default defineConfig({
               dest: "static/webfonts",
             },
             {
+              src: "./assets/fonts/OFL.txt",
+              dest: "static/webfonts",
+            },
+            {
               src: "./assets/img/**",
               dest: "static/img",
             },

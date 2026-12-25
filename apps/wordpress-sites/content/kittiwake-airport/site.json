@@ -1,15 +1,15 @@
 {
-  "title": "SkyHarbour International Airport",
+  "title": "Kittiwake International Airport",
   "kind": "organisation",
   "about": "The airport",
-  "tagline": "Flights, parking and help at SkyHarbour.",
+  "tagline": "Flights, parking and help at Kittiwake.",
   "font_head": "dm-sans",
   "font_body": "dm-sans",
-  "logo_text": "SkyHarbour",
+  "logo_text": "Kittiwake",
   "phone": "0800 555 0170",
-  "email": "hello@skyharbour-airport.rpl",
+  "email": "hello@kittiwake-airport.rpl",
   "address": [
-    "Terminal Road, SkyHarbour"
+    "Terminal Road, Kittiwake"
   ],
   "menu": [
     [
@@ -407,7 +407,7 @@
     },
     {
       "slug": "about",
-      "title": "About SkyHarbour",
+      "title": "About Kittiwake",
       "intro": ""
     },
     {

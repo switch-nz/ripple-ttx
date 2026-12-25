@@ -29,7 +29,7 @@ so they produce the same platform.
 ## Changing the platform
 
 App code lives in `../apps/`. Run `load-apps.sh` before every build, so the installer gets the current version. On GitHub this happens
-automatically: a change that reaches `main` builds new images as a draft release. See `docs/COMPUTER-SETUP.md`.
+automatically: a change that reaches `main` builds new images as a draft release. See [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 | To… | Edit |
 |---|---|
@@ -48,7 +48,7 @@ automatically: a change that reaches `main` builds new images as a draft release
 provision/    shared: scripts/ (run in order), config/ (lists, helpers), files/
 images/       offline image builder (Docker) → ISO x86-64, ISO ARM64, Pi .img.xz
 packer/       VirtualBox .ova build
-docs/         COMPUTER-SETUP.md — getting the repo and CI running
+docs/         BUILD-GUIDE.md — installing, networking and what the server runs
 ```
 
 ## On a running RIPPLE server

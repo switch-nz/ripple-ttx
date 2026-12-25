@@ -274,7 +274,7 @@ During an exercise, the control panel posts through `ripple-social`.
 - A pretend file checker at `viruspartial.rpl`, with prepared results. Static files only, in
   `/var/www/html/viruspartial.rpl/`. Skipped if its code isn't present.
 - To add a result to a running server, copy its files into that folder's `results/`.
-  See `apps/viruspartial/BRIEF.md`.
+  See `apps/viruspartial/README.md`.
 
 ### 4.9 — CTFd (`60-ctfd.sh`)
 - CTFd 3.8.9, MariaDB and Redis via Docker Compose, managed by the

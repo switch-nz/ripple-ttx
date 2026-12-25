@@ -10,7 +10,7 @@ check() { local what="$1"; shift; local out; if out="$("$@" 2>&1)"; then ok "$wh
 lines() { grep -Ev '^\s*(#|$)' "$1"; }
 
 # Scripts
-mapfile -t scripts < <(find "$PB" tests apps -name '*.sh' -not -path '*/node_modules/*' -not -name ripple-skins.sh; find "$PB/provision/config/bin" -type f)
+mapfile -t scripts < <(find "$PB" tests apps -name '*.sh' -not -path '*/node_modules/*'; find "$PB/provision/config/bin" -type f)
 shell_only=(); for s in "${scripts[@]}"; do head -1 "$s" | grep -q python || shell_only+=("$s"); done; scripts=("${shell_only[@]}")
 check "ShellCheck (${#scripts[@]} scripts)" shellcheck -x -S warning "${scripts[@]}"
 for s in "${scripts[@]}"; do [[ -x "$s" || "$s" == */lib/* ]] || bad "$s is not executable"; done
@@ -44,7 +44,7 @@ PY
 check "only genuine updates are accepted" python3 tests/check-update-signing.py
 
 # App code
-mapfile -t php < <(find apps "$PB" -name '*.php' -not -path '*/node_modules/*'; find apps -name ripple-skins.sh)
+mapfile -t php < <(find apps "$PB" -name '*.php' -not -path '*/node_modules/*')
 bad_php=(); for f in "${php[@]}"; do php -l "$f" >/dev/null 2>&1 || bad_php+=("$f"); done
 [[ ${#bad_php[@]} -eq 0 ]] && ok "PHP syntax (${#php[@]} files)" || bad "PHP syntax: ${bad_php[*]}"
 check "Python syntax" python3 -c "

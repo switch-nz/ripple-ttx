@@ -44,7 +44,7 @@
       {"hours": 42, "text": "Last month was our busiest ever. More than half of what left was apples, timber and wool, grown within three hours of this wharf.", "likes": 147, "comments": 11, "shares": 20},
       {"hours": 105, "text": "We're recruiting two marine pilots. Long training, early starts, and the best office view in the region.", "likes": 84, "comments": 14, "shares": 27}
     ]},
-    "skyharbour_airport": {"name": "SkyHarbour International Airport", "about": "Flights, parking and help at SkyHarbour. Flight times are on our website.", "website": "http://skyharbour-airport.rpl/", "color": "#3a2d7d", "followers": 19500, "industry": "Airlines & Aviation", "location": "Harbour City", "posts": [
+    "kittiwake_airport": {"name": "Kittiwake International Airport", "about": "Flights, parking and help at Kittiwake. Flight times are on our website.", "website": "http://kittiwake-airport.rpl/", "color": "#3a2d7d", "followers": 19500, "industry": "Airlines & Aviation", "location": "Harbour City", "posts": [
       {"hours": 43, "text": "The panels on our cargo shed roof now power 1,840 runway lights. It took two years, 14 suppliers and a lot of ladders.", "likes": 181, "comments": 13, "shares": 22},
       {"hours": 108, "text": "We're hiring for the terminal team. If you're calm at 5am, we would like to meet you.", "likes": 77, "comments": 15, "shares": 18}
     ]},

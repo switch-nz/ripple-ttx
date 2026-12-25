@@ -1,4 +1,30 @@
-# Social Media Training Platforms — PHP + MariaDB/MySQL edition
+# Social media sites
+
+Three separate PHP and MariaDB apps: `why/` (like X), `fakebook/` (like Facebook) and `linkup/` (like LinkedIn, built around company pages).
+
+## In RIPPLE
+
+The sites ship with invented accounts only: demo people from `seed.php`, and the exercises' region from `data/world.json`.
+Several files, such as `common.js`, are the same in all three, so a fix usually needs making three times.
+
+**Plugs in:** `platform-build/provision/scripts/55-social.sh`, at why.rpl, fakebook.rpl and linkup.rpl.
+Every team shares these sites. `ripple-teams` gives the exercise's organisation an account on each site for each team, such as `aquaflow_water_blue`, using the app's own code through `config/lib/social-account.php`, so check that file when accounts or company pages change.
+
+**What's there before an exercise:** `data/world.json` has the region's residents, media and community pages with their posts, and the
+organisations with theirs. `world.php` adds the people when a site is set up or reset. An organisation gets its account only while an exercise uses it:
+`ripple-teams` does that, and gives teams that play the same organisation different posts. Its key is its website's name with underscores.
+
+**During an exercise:** the control panel sends posts through `ripple-social`, which runs each site's `publish.php`. An account is made for a name
+that's new. When the clock starts, the starting posts are moved forward in time so they look recent.
+
+**Reset:** `ripple-social-reset` runs `reset-exercise.php --yes --seed` on each site, then `ripple-teams accounts`. `tests/check-social-sites.sh`
+checks that everything comes back exactly as it was.
+
+To load your own organisations and posts, see [EXERCISE-README.md](EXERCISE-README.md).
+
+The rest of this page is for running the sites by themselves, without RIPPLE.
+
+---
 
 Three **independent, self-hosted** social networks for offline training / simulation.
 Each platform is its own standalone PHP application with its own database, so you can
