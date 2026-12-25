@@ -78,7 +78,7 @@
       {"hours": 36, "text": "28,400 containers crossed the wharf last month. That's a record. The forklift drivers would like a lie-down.", "likes": 121, "comments": 10, "shares": 16},
       {"hours": 70, "text": "All 24 penguin boxes on the breakwater are taken. Please keep dogs on a lead.", "likes": 389, "comments": 35, "shares": 72}
     ]},
-    "skyharbour_airport": {"name": "SkyHarbour International Airport", "about": "Flights, parking and help at SkyHarbour. Flight times are on our website.", "website": "http://skyharbour-airport.rpl/", "color": "#3a2d7d", "followers": 19500, "industry": "Airlines & Aviation", "location": "Harbour City", "posts": [
+    "kittiwake_airport": {"name": "Kittiwake International Airport", "about": "Flights, parking and help at Kittiwake. Flight times are on our website.", "website": "http://kittiwake-airport.rpl/", "color": "#3a2d7d", "followers": 19500, "industry": "Airlines & Aviation", "location": "Harbour City", "posts": [
       {"hours": 6, "text": "All five security lanes have new scanners, so laptops stay in your bag. Please still take the soup out.", "likes": 156, "comments": 22, "shares": 31},
       {"hours": 34, "text": "Direct flights to Port Alban, twice a day. 3 hours 10 minutes, or one long film.", "likes": 98, "comments": 17, "shares": 26},
       {"hours": 68, "text": "Our runway lights now run on solar power during the day, and the batteries take over at night.", "likes": 143, "comments": 12, "shares": 19}

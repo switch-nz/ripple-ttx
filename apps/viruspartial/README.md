@@ -1,10 +1,9 @@
 # VirusPartial
 
 A pretend file checker. A participant chooses a suspicious file from the exercise, or looks up a hash, and sees a prepared result page if
-one exists, or "No results" if not. Nothing is really scanned, and a file never leaves the participant's device. For public release.
+one exists, or "No results" if not. Nothing is really scanned, and a file never leaves the participant's device.
 
-Built new in December 2026 to replace an earlier version, which copied VirusTotal's look. This one has its own design, and every
-engine name is invented. Keep it that way.
+It has its own design, and every engine name is invented. Keep it that way: it mustn't look like a real service.
 
 | Folder | What it holds |
 |---|---|
@@ -37,10 +36,4 @@ with that exercise's logs. The other is a false alarm.
 ## Tested
 In Chrome against nginx at `http://viruspartial.rpl`: choosing and dropping files, all three hash types, unknown files, direct links, phone
 width, and results containing hostile markup. The control panel can deface it, take it offline and restore it.
-Not tested: Firefox, Safari, or a full build on Ubuntu 26.04.
-
-## What's left
-1. Test it as part of a full platform build.
-2. Let an exercise pack carry its own results, so choosing an exercise in the control panel loads them.
-3. Let the control panel release a result as a timed inject.
-4. Decide whether to keep the name, which is close to VirusTotal's.
+Not tested: Firefox or Safari.

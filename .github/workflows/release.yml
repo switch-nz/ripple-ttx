@@ -239,7 +239,7 @@ jobs:
           body_path: notes.md
           target_commitish: ${{ github.sha }}
           # Drafts are visible only to you. Change to false once "Before a public
-          # release" in 00-START-HERE.md is done.
+          # release" in ROADMAP.md is done.
           draft: true
           files: |
             dist/SHA256SUMS
