@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""ripple-team-posts     finds what each team has published since an exercise started
+
+Run by the control panel every few seconds, so it has to be quick, and it changes nothing. Standard input says what to look for:
+
+  {"since": 1766620800, "teams": [{"id": "blue", "account": "aquaflow_water_blue", "login": "team-blue", "sites": ["blue.aquaflow-water.rpl"]}]}
+
+account is the team's on the social sites, login the one it has on its websites. The answer has what it found, oldest first:
+
+  {"blue": {"posts": [{"site": "why", "text": "..."}], "page": {"host": "blue.aquaflow-water.rpl", "title": "Our water is safe"}}}
+
+A page counts if the team's login wrote it or changed it, and it's published. Sites that aren't installed are skipped.
+"""
+import json, pathlib, re, subprocess, sys, time
+
+SOCIAL = ("why", "fakebook", "linkup")
+NAME, HOST = re.compile(r"[a-z0-9_-]+"), re.compile(r"[a-z0-9-]+(?:\.[a-z0-9-]+)+")
+problems = []
+
+
+def rows(query):
+    """Each row of the answer is one JSON object."""
+    r = subprocess.run(["mariadb", "-N", "--raw", "--default-character-set=utf8mb4"], input=query, capture_output=True, text=True, timeout=30)
+    if r.returncode:
+        problems.append(r.stderr.strip()[-200:])
+        return []
+    return [json.loads(line) for line in r.stdout.splitlines()]
+
+
+d = json.load(sys.stdin)
+since = int(d["since"])
+utc = time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(since))  # WordPress keeps its times as text
+found = {}
+for team in d["teams"]:
+    posts, page = [], None
+    if NAME.fullmatch(team["account"]):
+        for app in SOCIAL:
+            if (pathlib.Path("/var/www") / app / "api.php").exists():
+                posts += [dict(p, site=app) for p in rows(
+                    f"SELECT JSON_OBJECT('t', p.created_at, 'text', p.content) FROM {app}_db.posts p JOIN {app}_db.users u ON u.id = p.user_id "
+                    f"WHERE u.username = '{team['account']}' AND p.starter = 0 AND p.created_at >= {since} ORDER BY p.created_at, p.id LIMIT 20;")]
+    for host in team["sites"]:
+        config = pathlib.Path("/var/www/html") / host / "wp-config.php"
+        if page or not HOST.fullmatch(host) or not NAME.fullmatch(team["login"]) or not config.exists():
+            continue
+        db = re.search(r"define\(\s*'DB_NAME',\s*'([A-Za-z0-9_]+)'", config.read_text(encoding="utf-8"))
+        # WordPress keeps a revision for every change, with who made it. Autosaves aren't on the website yet
+        got = rows(f"SELECT JSON_OBJECT('title', p.post_title) FROM {db[1]}.wp_posts p JOIN {db[1]}.wp_users u ON u.user_login = '{team['login']}' "
+                   "WHERE p.post_status = 'publish' AND p.post_type IN ('post', 'page') AND ("
+                   f"(p.post_author = u.ID AND p.post_date_gmt >= '{utc}') OR (p.post_modified_gmt >= '{utc}' AND EXISTS (SELECT 1 FROM {db[1]}.wp_posts r WHERE r.post_parent = p.ID "
+                   f"AND r.post_type = 'revision' AND r.post_author = u.ID AND r.post_date_gmt >= '{utc}' AND r.post_name NOT LIKE '%autosave%'))) "
+                   "ORDER BY p.post_modified_gmt LIMIT 1;") if db else []
+        if got:
+            page = {"host": host, "title": got[0]["title"]}
+    found[team["id"]] = {"posts": [{"site": p["site"], "text": p["text"]} for p in sorted(posts, key=lambda p: p["t"])[:20]], "page": page}
+print(json.dumps(found))
+if problems:
+    sys.exit("; ".join(dict.fromkeys(problems)))

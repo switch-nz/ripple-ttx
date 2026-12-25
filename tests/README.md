@@ -17,6 +17,7 @@ GitHub runs these on every pull request and before every release. You can run th
 | `python3 apps/control-panel/tests/logo.py` | Adding a logo, and where it appears | Playwright, Chrome, Node.js |
 | `python3 apps/control-panel/tests/team_sheets.py` | Making teams, printing their sheets, opening one with a team's code, and that no team sees another's | Playwright, Chrome |
 | `python3 apps/control-panel/tests/report.py` | Notes, results, participants' feedback and the printed report, and that nobody else can read them | Playwright, Chrome |
+| `python3 apps/control-panel/tests/quick_notes.py` | One-tap notes about each team, and the record of its first reply, post and website change | Playwright, Chrome |
 | `python3 apps/control-panel/tests/team_log.py` | Two teams and one group keeping their logs, that no team sees another's, and what the facilitator puts in the report | Playwright, Chrome |
 | `python3 apps/control-panel/tests/ready_check.py` | The "Ready to start?" check: that it notices each thing broken on purpose, names the right fix, and leaves nothing behind | Playwright, Chrome |
 | `python3 apps/control-panel/tests/care.py` | Backups, restoring and updating on the Settings tab, with a stand-in doing the work | Playwright, Chrome |

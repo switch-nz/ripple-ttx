@@ -12,6 +12,7 @@ import secrets
 import time
 from html import escape
 
+from exercise_builder import SOCIAL_SITES
 from team_sheets import PLAIN, qr_svg
 
 KINDS = {"well": "Went well", "improve": "To improve", "decision": "Decision", "note": "Note"}
@@ -56,10 +57,24 @@ def new_id() -> str:
     return secrets.token_hex(4)
 
 
+def in_words(f: dict) -> str:
+    """What first_responses.py recorded, in words, to follow the team's name."""
+    if f["kind"] == "reply":
+        return f"First reply to \"{f['text']}\", {minutes(f['after'])} after it was sent"
+    if f["kind"] == "post":
+        return f"First post on social media, on {SOCIAL_SITES.get(f['key'], f['key'])}: \"{f['text']}\""
+    return f"First change to its website, {f['key']}: \"{f['text']}\""
+
+
+def minutes(seconds: int) -> str:
+    return f"{seconds // 60} min" if seconds >= 60 else "under a minute"
+
+
 class Reports:
     def __init__(self, panel):
         self.p = panel
         self.rev = 0  # goes up with every change, so open panels know to fetch again
+        self._teams = (None, [])
 
     # ---- files
     def folder(self):
@@ -70,7 +85,7 @@ class Reports:
             if not ID.fullmatch(str(rid)):
                 raise ValueError
             r = json.loads((self.folder() / f"{rid}.json").read_text(encoding="utf-8"))
-            return dict({"log": [], "takers": {}, "full_log": True}, **r)  # what reports from before teams kept logs don't have
+            return dict({"log": [], "takers": {}, "full_log": True, "firsts": []}, **r)  # what older reports don't have
         except (OSError, ValueError):
             raise Problem("That report isn't here any more.") from None
 
@@ -95,8 +110,9 @@ class Reports:
                 self.write({"id": rid, "title": ex["title"], "sector": ex.get("sector", ""), "incident_type": ex.get("incident_type", ""), "started": time.time(), "ended": 0, "length": 0,
                             "rehearsal": self.p.dry, "teams": [{"id": t["id"], "name": t["name"]} for t in self.p.state["teams"]], "summary": "",
                             "objectives": [{"id": new_id(), "text": o, "ratings": {}, "comment": ""} for o in objectives(ex.get("briefing", ""))],
-                            "actions": [], "notes": [], "events": [], "feedback": [], "log": [], "takers": dict(self.p.state["note_takers"]), "full_log": True})
+                            "actions": [], "notes": [], "events": [], "feedback": [], "log": [], "firsts": [], "takers": dict(self.p.state["note_takers"]), "full_log": True})
                 self.p.state.update(report=rid, feedback_open="")
+                self.p.firsts.begin()
             except (OSError, Problem) as e:
                 self.p.state["report"] = ""
                 self.p.log("error", f"This exercise won't have a report: {e}")
@@ -109,7 +125,7 @@ class Reports:
             r = self.read((self.ids() or [""])[0])
         except Problem:
             return
-        if max(r["length"], *(e["el"] for e in r["events"]), 0) < 120 and not (r["notes"] or r["log"] or r["actions"] or r["feedback"] or r["summary"]
+        if max(r["length"], *(e["el"] for e in r["events"]), 0) < 120 and not (r["notes"] or r["firsts"] or r["log"] or r["actions"] or r["feedback"] or r["summary"]
                                                                             or any(o["ratings"] or o["comment"] for o in r["objectives"])):
             (self.folder() / f"{r['id']}.json").unlink(missing_ok=True)
 
@@ -133,7 +149,26 @@ class Reports:
     # ---- the Report tab
     def brief(self) -> dict:
         """For the panel's status: enough to know when to fetch again."""
-        return {"id": self.current(), "rev": self.rev, "feedback": self.p.state.get("feedback_open", "")}
+        return {"id": self.current(), "rev": self.rev, "feedback": self.p.state.get("feedback_open", ""), "teams": self.by_team()}
+
+    def by_team(self) -> list:
+        """For the Run tab: what each team in this run has been seen to do."""
+        with self.p.lock:
+            now = (self.current(), self.rev)
+            if self._teams[0] != now:
+                rows = []
+                try:
+                    r = self.read(now[0]) if now[0] else None
+                except Problem:
+                    r = None
+                for t in (r["teams"] or [{"id": "", "name": ""}]) if r else []:
+                    mine = [f for f in r["firsts"] if f["team"] == t["id"]]
+                    replies = [f for f in mine if f["kind"] == "reply"]
+                    at = lambda kind: next((f["el"] for f in mine if f["kind"] == kind), None)
+                    rows.append({"id": t["id"], "name": t["name"], "replies": len(replies), "reply": replies[-1]["el"] if replies else None, "reply_to": replies[-1]["text"] if replies else "",
+                                 "post": at("post"), "site": at("site")})
+                self._teams = (now, rows)
+            return self._teams[1]
 
     def view(self, rid: str = "") -> dict:
         with self.p.lock:
@@ -147,8 +182,12 @@ class Reports:
                 except (Problem, KeyError):
                     continue
             address = self.address()
-            return {"ok": True, "reports": past, "report": self.read(rid) if rid else None, "current": self.current(), "kinds": KINDS, "log_kinds": LOG_KINDS, "ratings": RATINGS,
+            return {"ok": True, "reports": past, "report": self._shown(rid) if rid else None, "current": self.current(), "kinds": KINDS, "log_kinds": LOG_KINDS, "ratings": RATINGS,
                     "questions": QUESTIONS, "comments": COMMENTS, "feedback_open": self.p.state.get("feedback_open", ""), "address": address, "log_address": self.p.team_log.address(), "qr": self._qr()}
+
+    def _shown(self, rid: str) -> dict:
+        r = self.read(rid)
+        return dict(r, firsts=[dict(f, said=in_words(f)) for f in r["firsts"]])
 
     def change(self, d: dict) -> dict:
         """One change to one report. Each is small, so two facilitators can write at the same time."""
@@ -205,7 +244,7 @@ class Reports:
 
     def _note(self, r, d):
         words = text(d.get("text"), 4000)
-        if not words:
+        if not words and not d.get("quick"):  # a quick note is one tap, and the words can come later
             raise Problem("Write something first.")
         try:
             el = min(max(0, int(d["el"])), 360000)
@@ -332,7 +371,7 @@ class Reports:
             out += f'<section><h2>Objectives</h2><table><thead><tr><th>Objective</th>{"".join(f"<th>{escape(n)}</th>" for n in cols.values())}</tr></thead><tbody>{rows}</tbody></table></section>'
 
         number = {o["id"]: i for i, o in enumerate(r["objectives"], 1)}
-        by_time = sorted(r["notes"], key=lambda n: n["el"])
+        by_time = sorted((n for n in r["notes"] if n["text"]), key=lambda n: n["el"])  # a quick note that nobody finished says nothing to a reader
 
         def about(n):
             bits = [clock(n["el"])] + ([names[n["team"]]] if n["team"] in names else []) + ([f"objective {number[n['objective']]}"] if n["objective"] in number else [])
@@ -341,6 +380,19 @@ class Reports:
             these = [n for n in by_time if n["kind"] == kind]
             if these:
                 out += f"<section><h2>{title}</h2><ul class=\"notes\">" + "".join(f'<li>{para(n["text"])}<span class="more">{escape(about(n))}</span></li>' for n in these) + "</ul></section>"
+
+        if r["firsts"]:
+            cols = names or {"": "The team"}
+            seen = {(f["team"], f["kind"], f["key"] if f["kind"] == "reply" else ""): f for f in r["firsts"]}
+            rows = [(f'Reply to “{f["text"]}”', "reply", f["key"]) for f in {f["key"]: f for f in r["firsts"] if f["kind"] == "reply"}.values()]
+            rows += [(title, kind, "") for title, kind in (("Post on social media", "post"), ("Change to its website", "site")) if any(f["kind"] == kind for f in r["firsts"])]
+
+            def cell(f):
+                return "Not seen" if not f else f"{minutes(f['after'])} later" if f["kind"] == "reply" else f"at {clock(f['el'])}"
+            out += ('<section><h2>First responses</h2><p class="more">Recorded automatically. Only replies made with the Reply button, posts from the organisation\'s own account and changes made with '
+                    'the team\'s website login are seen, so “Not seen” doesn\'t mean that a team did nothing.</p><table><thead><tr><th>First</th>' + "".join(f"<th>{escape(n)}</th>" for n in cols.values())
+                    + "</tr></thead><tbody>" + "".join(f"<tr><td>{escape(title)}</td>" + "".join(f"<td>{cell(seen.get((t, kind, key)))}</td>" for t in cols) + "</tr>" for title, kind, key in rows)
+                    + "</tbody></table></section>")
 
         def log_of(team, picked):
             these = [e for e in r["log"] if e["team"] == team and (e["pick"] or not picked)]
@@ -377,6 +429,7 @@ class Reports:
         what += [(n["el"], 1, f'<b>{KINDS[n["kind"]]}{escape(": " + names[n["team"]]) if n["team"] in names else ""}.</b> {escape(n["text"])} <span class="more">(facilitator\'s note)</span>') for n in by_time]
         what += [(e["el"], 2, f'<b>{LOG_KINDS[e["kind"]]}{escape(": " + names[e["team"]]) if e["team"] in names else ""}.</b> {escape(e["text"])} <span class="more">(team\'s log)</span>')
                  for e in r["log"] if e["pick"]]
+        what += [(f["el"], 3, f'{f"<b>{escape(names[f["team"]])}.</b> " if f["team"] in names else ""}{escape(in_words(f))} <span class="more">(recorded automatically)</span>') for f in r["firsts"]]
         if what:
             out += ('<section><h2>Timeline</h2><table class="times"><thead><tr><th>Time</th><th>What happened</th></tr></thead><tbody>'
                     + "".join(f"<tr><td>{clock(el)}</td><td>{t}</td></tr>" for el, _, t in sorted(what, key=lambda w: w[:2])) + "</tbody></table></section>")
