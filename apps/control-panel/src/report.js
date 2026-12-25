@@ -43,8 +43,8 @@ const Report = (() => {
 
       <div class="card"><div class="row"><h2 style="margin:0;flex:1">Notes</h2><button class="btn" data-act="rp-note">+ Note</button></div>
         ${notes.length ? notes.map(n => `<div class="rp-note k-${esc(n.kind)}"><b class="rp-time">${when(n.el)}</b><div style="flex:1;min-width:0"><div class="rp-text">${esc(n.text)}</div>
-            <div class="small muted">${[d.kinds[n.kind], teamOf(n.team), r.objectives.find(o => o.id === n.objective)?.text].filter(Boolean).map(esc).join(" · ")}</div></div>
-            <button class="btn sm ghost" data-act="rp-note" data-id="${n.id}">Edit</button></div>`).join("")
+            <div class="small muted">${[d.kinds[n.kind], teamOf(n.team), r.objectives.find(o => o.id === n.objective)?.text, n.by && "by " + n.by].filter(Boolean).map(esc).join(" · ")}</div></div>
+            ${watching() && n.by_id !== S.st.me.id ? "" : `<button class="btn sm ghost" data-act="rp-note" data-id="${n.id}">Edit</button>`}</div>`).join("")
           : `<p class="muted">Write down what you see as it happens. Each note keeps the exercise time, and there's a button on the Run tab too. Participants never see them.</p>`}</div>
 
       ${logs(r)}
@@ -67,6 +67,10 @@ const Report = (() => {
       ${feedback(r)}
     </div>`;
     if(top) $(".rp-logs")?.scrollTo(0, top);
+    if(watching()){   // an observer reads the report, and changes only their own notes
+      for(const el of document.querySelectorAll("#view [data-rp], #rpFull, #rpOpen")) el.disabled = true;
+      for(const el of document.querySelectorAll("#rpObj, #rpAct")) el.parentElement.remove();
+    }
   }
 
   function logs(r){
