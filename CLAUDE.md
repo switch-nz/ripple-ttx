@@ -1,10 +1,10 @@
-# Rules for every RIPPLE thread
+# Rules for working on RIPPLE
 
-Read `00-START-HERE.md` for the map, then the BRIEF.md of the app you're working on.
+Read `CONTRIBUTING.md` for the map, then the README.md of the app you're working on.
 
 ## Priority
-Get the whole platform installed and working first, following the plan in `00-START-HERE.md`. Don't start on new exercises or the OT
-simulator until the project owner says so.
+Get the whole platform installed and working first, following `ROADMAP.md`. New exercises and the OT simulator
+come after that.
 
 ## Who this is for
 - The general public. Everything here must be generic, fictional and safe to publish. No client, employer or private exercise material.
@@ -21,11 +21,11 @@ simulator until the project owner says so.
 
 ## Where things go
 - Edit app code in `apps/` only. `platform-build/provision/files/` holds copies that `load-apps.sh` replaces.
-- Don't work outside your thread's folder. If another part must change, say what and why.
+- Keep a change to one app where you can. If another part must change, say what and why.
 - Every component has a `RIPPLE_ENABLE_` switch and must install without the others. Record passwords with `credential` from `common.sh`,
-  and never ship a fixed one. The one exception, by the project owner's choice, is the control panel's starting login (ripple / ripple),
+  and never ship a fixed one. The one deliberate exception is the control panel's starting login (ripple / ripple),
   which the panel keeps asking to have changed.
-- When an app changes how it plugs in, update its BRIEF.md in the same piece of work.
+- When an app changes how it plugs in, update its README.md in the same piece of work.
 - Run the checks in `tests/` before finishing, and add to them when you add a feature.
 - Test before saying something works, and list what you couldn't test.
 

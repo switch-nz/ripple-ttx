@@ -2,8 +2,7 @@
 
 Live slides: the presenter clicks and every participant's browser follows. Node.js, no dependencies. Code is in `app/`.
 
-Version 2.0 joins SlideSynq v1.4 (access control, safe editing) with Ripple v1.8 (branding, themes). `app/README.md` lists what
-came from where. Don't go back to v1.8: it sent speaker notes to every participant's browser.
+`app/README.md` is the manual. Speaker notes must never be sent to a participant's browser.
 
 **Run:** `PORT=3000 node app/server/server.js`. The presenter link, with its key, is printed at startup. Participants use `/audience`.
 
@@ -21,9 +20,3 @@ or `px`. Windows with no room for a readable 16:9 slide, such as phones, get a s
 
 **The logo** in the corner of every slide is one setting for the whole server, set with `setLogo` on `/api/state`. The control panel does
 that. It isn't part of a deck, so exporting or sharing a deck doesn't carry it.
-
-## What's left
-1. Test with 30-40 participants on a Raspberry Pi 4.
-2. Optionally rename the `slidesynq` service, folder and settings to match the RIPPLE name.
-3. Add a logo button here, for servers without the control panel. Today they have to send `setLogo` themselves.
-4. Consider using the exact RIPPLE logo and fonts from `apps/ctf/`, so all the apps match.

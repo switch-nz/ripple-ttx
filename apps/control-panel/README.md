@@ -111,9 +111,3 @@ Includes 24 exercise packs, across five sectors and seven incident types. `exerc
 
 **Test:** `python3 tests/exercise_packs.py` rehearses every pack, `python3 tests/teams.py` runs them with two teams, `python3 tests/mailboxes.py` tries the choice of mailboxes in a browser, and `python3 tests/slides.py` runs them with the real presentation system. `python3 tests/builder.py` tries the builder in a browser. `python3 tests/logo.py` tries the logo. `python3 tests/settings.py` tries the settings. `python3 tests/people.py` tries co-facilitators' and observers' logins. `python3 tests/team_sheets.py` prints team sheets and opens them with a code. `python3 tests/report.py` writes notes, collects feedback and prints a report. `python3 tests/quick_notes.py` makes quick notes and records first responses. `python3 tests/team_log.py` keeps the logs of two teams and puts them in a report. `python3 tests/ready_check.py` breaks things on purpose and tries the ready check. `python3 tests/care.py` tries backups and updates. `python3 tests/setup_wizard.py` tries the wizard in a browser and changes nothing. `tests/check-installed-server.py` at the top of
 the repository, on a test server only, runs a whole exercise, resets it and finishes the wizard.
-
-## What's left
-1. Decide about shared files: every participant can open every role's folder in `injects`. Separate shares would keep roles apart.
-2. Let the reset empty the platform's own mailboxes too.
-3. Add exercise packs for ports and airports, whose websites are already in `sites.list`.
-4. Teams can open each other's public websites and write to each other, because they are on one network. Nothing tells them not to.

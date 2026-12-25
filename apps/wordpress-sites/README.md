@@ -5,7 +5,7 @@ Ordinary-looking websites for the fictional organisations in the exercises. They
 | Site | Who | Used by |
 |---|---|---|
 | aquaflow-water, northgrid-energy, merrowbank-hospital, tidewell-homewares, portwick-council | The organisation in each sector | Every exercise in that sector |
-| portmaris, skyharbour-airport | A port and an airport | Nothing yet |
+| portmaris, kittiwake-airport | A port and an airport | Nothing yet |
 | kestrel-automation | The water plants' control systems | Murky Waters |
 | fernbrook-systems, candlewick-metering, larkpost-health, parcelwren, counterleaf-forms | One supplier for each sector | Third-party breach |
 | locksmiths | A criminal group's leak site | Ransomware. Off until the criminals' message is sent |

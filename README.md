@@ -41,6 +41,12 @@ Raspberry Pi and ready-to-install images.
 
 **Only use it on a closed exercise network.** It has no encryption, and some default passwords are public.
 
+## Exercises
+
+24 fictional exercises come with it, for water, energy, healthcare, business and the public sector. [exercises/](exercises/README.md)
+lists them. Change them to suit your group, or make your own, in the control panel.
+
 ## Work on it
 
-Start with [00-START-HERE.md](00-START-HERE.md), then the `BRIEF.md` of the part you want to change.
+[CONTRIBUTING.md](CONTRIBUTING.md) says what's where and how to test a change. [ROADMAP.md](ROADMAP.md) lists what's planned and what
+isn't finished.

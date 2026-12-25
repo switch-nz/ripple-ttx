@@ -77,7 +77,7 @@
       {"hours": 39, "text": "Penguin news: all 24 nesting boxes on the breakwater have tenants. Please keep dogs on a lead and torches off.", "likes": 412, "comments": 48, "shares": 97},
       {"hours": 74, "text": "A record month for exports: 28,400 containers. Thank you to everyone who worked it.", "likes": 134, "comments": 15, "shares": 18}
     ]},
-    "skyharbour_airport": {"name": "SkyHarbour International Airport", "about": "Flights, parking and help at SkyHarbour. Flight times are on our website.", "website": "http://skyharbour-airport.rpl/", "color": "#3a2d7d", "followers": 19500, "industry": "Airlines & Aviation", "location": "Harbour City", "posts": [
+    "kittiwake_airport": {"name": "Kittiwake International Airport", "about": "Flights, parking and help at Kittiwake. Flight times are on our website.", "website": "http://kittiwake-airport.rpl/", "color": "#3a2d7d", "followers": 19500, "industry": "Airlines & Aviation", "location": "Harbour City", "posts": [
       {"hours": 9, "text": "Laptops can stay in your bag. All five security lanes have new scanners, and the morning queue is about four minutes shorter.", "likes": 171, "comments": 36, "shares": 42},
       {"hours": 40, "text": "You can now fly direct to Port Alban, twice a day, with SouthBank Air.", "likes": 126, "comments": 53, "shares": 33},
       {"hours": 77, "text": "Flying for the first time, or flying nervous? Ask for a green lanyard at the information desk and we'll walk you through.", "likes": 264, "comments": 29, "shares": 81}

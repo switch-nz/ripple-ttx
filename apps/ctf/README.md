@@ -50,6 +50,11 @@ event name take the accent (RIPP**LE**). Multi-word names stay plain.
   end. It turns amber in the last 15 minutes.
 * **Charts** use the RIPPLE palette and redraw when a player flips light/dark.
 
+## Resetting
+
+The control panel's reset runs `ripple-ctf-reset` (in `platform-build/provision/config/bin`). Solves, attempts, awards and opened hints
+go, and challenges get their full points back. Challenges, accounts, teams, notifications and settings stay.
+
 ## Changing the theme
 
 Player theme (Vite + Bootstrap 5.3, same toolchain as CTFd's core theme):
@@ -81,3 +86,4 @@ the setup wizard and an admin page; those are where upstream changes would show.
 
 The theme is derived from CTFd's core theme and keeps its Apache 2.0 licence
 (`theme/ripple/LICENSE`).
+Manrope and JetBrains Mono are under the SIL Open Font License (`OFL.txt` beside each copy). Font Awesome Free's licence is at the top of the built stylesheet.
